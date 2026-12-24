@@ -2,7 +2,7 @@
 import { WATER, near } from './castle.js';
 import { balloonAt } from './guests.js';
 import { GLOW, INK, WHITE, bayer, chance, clamp, facing, lamp, mix, puff, ramp, range, tinted } from './pixels.js';
-import { love, river, shown, sky } from './stages.js';
+import { beside, love, river, shown, sky } from './stages.js';
 import { SKIN } from './village.js';
 import { BANK, afloat, mirror, splash } from './water.js';
 import { glide } from './wonders.js';
@@ -33,7 +33,7 @@ export const TALES = {
     every: [410, 170],
     cast: {
       baron: { layer: 'sky', takes: 10, paint: paintBaron, place: (scene, start, takes) => balloonAt(scene, start) === null ? sky(scene, start, takes) : null },
-      shapes: { layer: 'clouds', takes: 56, paint: paintShape, place: clouds },
+      shapes: { layer: 'clouds', takes: 56, paint: paintShape, place: (scene, start, takes, turn) => beside(scene, turn, formOf(turn)[0].length) },
     },
   },
 };
@@ -195,13 +195,6 @@ const doubled = rows => rows.flatMap((row, y) => [0, 1].map(lower => [...row].fl
 })).join('')));
 const CLOUDS = SHAPES.map(doubled);
 const formOf = turn => CLOUDS[Math.floor(chance(turn, 42) * CLOUDS.length)];
-
-/** Beside the castle, on narrow screens above it. */
-function clouds({ left, width }, start, takes, turn) {
-  const wide = formOf(turn)[0].length, spans = [[2, left + 114 - wide], [left + 286, width - wide - 14]].filter(([from, to]) => to >= from);
-  const [from, to] = spans[Math.floor(chance(turn, 43) * spans.length)] ?? [4, width - wide - 14];
-  return Math.round(from + (to - from) * chance(turn, 45));
-}
 
 /** For a while a cloud looks like something. */
 function paintShape(p, scene, { turn, x: start, time, takes }) {

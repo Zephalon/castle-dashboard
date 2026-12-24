@@ -15,6 +15,7 @@ import { Moments } from './moments.js';
 import { audience, paintKing, paintLookout } from './court.js';
 import { gateShow, paintGate, paintGateShow } from './gate.js';
 import { duel, paintDuel } from './knights.js';
+import { VERSION, numeral } from './version.js';
 import { Watch } from './watch.js';
 
 const CREAM = [246, 236, 220], ALARM = [214, 58, 52];
@@ -23,6 +24,7 @@ const RAINBOW = [[236, 98, 92], [244, 158, 84], [248, 222, 110], [112, 200, 128]
 const SKY_BANDS = 26, WATER_BANDS = 7, FOG_STEPS = 9, HORIZON = 130, REFLECTION = 0.62;
 const THUNDER = 110;   // steps of the animation between two flashes
 const BLEND = [56, 260];   // steps in which the picture turns into its next version, [usually, when snow or decoration comes or goes]
+const EMBLEM = numeral(VERSION), FLAG = Math.max(13, EMBLEM[0].length + 6);   // on the flag and how long that has to be
 const FADE = 40;           // steps in which guests appear or leave
 
 const starsAt = (count, next = random(42)) => range(count, () => ({ x: next(), y: next() ** 1.3, rank: next(), phase: Math.floor(next() * 40), big: next() > 0.93 }));
@@ -32,7 +34,7 @@ export class Scene {
   constructor(canvas) {
     this.view = new Painter(canvas);
     this.planes = { far: this.view, middle: this.view, fore: this.view };   // usually everything is on one canvas, see `split()`
-    this.margin = 0;
+    this.margin = this.sink = 0;  // columns at both sides and rows above and below that are out of sight
     this.sky = new Layer();
     this.hills = new Layer();
     this.land = new Layer();
@@ -61,11 +63,11 @@ export class Scene {
 
   /**
    * Puts parts of the picture on canvases of their own, so they can move: `far` (sky and mountains) and `middle` (hills) lie behind the view,
-   * `fore` (river traffic, rain) before it. `margin` columns and rows stay hidden beyond the edges.
+   * `fore` (river traffic, rain) before it. `margin` columns and `sink` rows stay hidden beyond the edges.
    */
-  split(canvases, margin) {
+  split(canvases, margin, sink) {
     this.planes = Object.fromEntries(Object.entries(canvases).map(([name, canvas]) => [name, new Painter(canvas)]));
-    this.margin = margin;
+    Object.assign(this, { margin, sink });
     this.glass = new Painter();   // everything above the river once more in one piece, for the reflection
   }
 
@@ -74,9 +76,9 @@ export class Scene {
     const unit = Math.max(1, Math.floor(Math.min(width * ratio / SIZE.terrace, (height - headroom) * ratio / SIZE.tall)) - back);
     this.scale = unit / ratio;
     this.width = Math.ceil(width / this.scale) + 2 * this.margin;
-    this.height = Math.ceil(height / this.scale) + this.margin;
+    this.height = Math.ceil(height / this.scale) + 2 * this.sink;
     this.left = Math.floor(this.width / 2) - SIZE.width / 2;
-    this.top = this.height - SIZE.height;
+    this.top = this.height - this.sink - SIZE.height;
   }
 
   /**
@@ -136,7 +138,7 @@ export class Scene {
       pane.beacon = pane.y === Math.min(...this.windows.filter(({ id }) => id === pane.id).map(({ y }) => y));
     }
     const depths = range(WATER_BANDS + 1, i => mix(water0, water1, i / WATER_BANDS));
-    for (let y = WATER; y < SIZE.height; y++) {
+    for (let y = WATER; y < SIZE.height + this.sink; y++) {
       for (let x = -left; x < width - left; x++) this.land.dot(x, y, depths[Math.floor(clamp((y - WATER) / 18) * (WATER_BANDS - 0.01) + bayer(x, y))]);
     }
     for (const layer of [this.hills, this.land, this.front]) gild(layer, state.mountains);
@@ -159,7 +161,7 @@ export class Scene {
   /** Larger dithered areas are prepared once and only moved afterwards. */
   drawWeather() {
     const { width, top, colours, state } = this, { snow, ice, water0, sky2 } = colours;
-    const depth = SIZE.height - WATER, next = random(8);
+    const depth = SIZE.height + this.sink - WATER, next = random(8);
     this.ice.reset(width, depth);
     if (state.frost > 1) {
       const tones = [mix(ice, water0, 0.35), mix(ice, water0, 0.55)];
@@ -419,10 +421,11 @@ export class Scene {
       p.faded(0.55 - age / 60, () => p.blob(CHIMNEY[0] + Math.round(age * 0.12 * drift + Math.sin(age * 0.5 + i)), CHIMNEY[1] - Math.round(age), age > 14 ? 2 : 1, [0.95, 0.5, 0.3].map(share => this.steam(share))));
     });
     // Flag, faster in strong wind
-    const [poleX, poleY] = SPIRES.flag, folds = [[236, 92, 66], [208, 62, 46], [158, 40, 42]].map(this.dim());
-    range(13, x => {
-      const wave = Math.sin(tick * 0.3 + this.blown * 0.07 - x * 0.65);
-      p.rect(poleX + 1 + x, poleY + Math.round(wave * Math.min(1, x / 4) * 1.3), 1, 8, folds[wave > 0.35 ? 0 : wave > -0.5 ? 1 : 2]);
+    const [poleX, poleY] = SPIRES.flag, folds = [[236, 92, 66], [208, 62, 46], [158, 40, 42]].map(this.dim()), gold = [[255, 214, 92], [250, 200, 74], [232, 176, 62]].map(this.dim(0, 0.3));
+    range(FLAG, x => {
+      const wave = Math.sin(tick * 0.3 + this.blown * 0.07 - x * 0.65), y = poleY + Math.round(wave * Math.min(1, x / 4) * 1.3), fold = wave > 0.35 ? 0 : wave > -0.5 ? 1 : 2;
+      p.rect(poleX + 1 + x, y, 1, 8, folds[fold]);
+      EMBLEM.forEach((row, line) => row[x - 3] === '#' && p.dot(poleX + 1 + x, y + 1 + line, gold[fold]));
     });
     if (this.numbered && since.zigbee !== undefined) {
       const [x, y] = SPIRES.zigbee;

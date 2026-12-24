@@ -12,11 +12,15 @@ Der Knopf unten rechts öffnet auf beiden Seiten ein Menü für Uhrzeit, Jahresz
 
 ## Bildausschnitt
 
-Das Schloss wird so groß wie möglich gezeichnet, immer in ganzen Bildpunkten. Auf Tablets mit feinem Display (Touch, kurze Seite ab 600 CSS-Pixeln, lange Seite ab 2400 Bildpunkten) ist es eine Stufe kleiner, damit mehr Landschaft zu sehen ist. Der Live-Hintergrund lässt dort zusätzlich oben Platz für Uhr und Widgets (`WIDGETS`). Die Regel steht in `tablet()` in `app.js`.
+Das Schloss wird so groß wie möglich gezeichnet, immer in ganzen Bildpunkten. Auf Tablets mit feinem Display (Touch, kurze Seite ab 600 CSS-Pixeln, lange Seite ab 2400 Bildpunkten) ist es eine Stufe kleiner, damit mehr Landschaft zu sehen ist. Der Live-Hintergrund zeigt das Schloss nie näher als die App, obwohl dort die Texte fehlen. Die Regeln stehen in `tablet()` und `fit()` in `app.js`.
+
+## Versionsnummer
+
+Auf der roten Fahne steht in Gold die Nummer der Fassung, aus der das Bild gezeichnet ist, als römische Zahl. So ist auch im Live-Hintergrund zu sehen, ob ein Tablet die neuesten Dateien schon geladen hat.
 
 ## Tiefe
 
-Berge, Hügel und Vordergrund verschieben sich leicht gegen das Schloss, das selbst stehen bleibt.
+Himmel und Berge stehen still. Je näher etwas ist, desto weiter bewegt es sich: Hügel wenig, das Schloss mehr, Boote und Regen am meisten.
 
 - Im Browser folgt das Bild dem Mauszeiger. `"parallax": false` in der `config.json` schaltet das ab.
 - In der Android-App und ihrem Live-Hintergrund folgt es der Neigung des Geräts, sofern es ein Gyroskop oder einen Beschleunigungssensor hat. Der Schalter gilt dort nicht.

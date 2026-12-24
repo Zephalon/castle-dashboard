@@ -12,7 +12,7 @@ import { mountains } from './mountains.js';
 import { clamp, css, step } from './pixels.js';
 import { Scene } from './scene.js';
 import { season } from './seasons.js';
-import { cloudCover, moonPhase, palette, sun } from './sky.js';
+import { across, cloudCover, moonPhase, palette, sun } from './sky.js';
 import { load } from './source.js';
 import { prowling } from './watch.js';
 import { Weather } from './weather.js';
@@ -25,7 +25,6 @@ const SKY = 1000;         // milliseconds until sky and weather move on a little
 const FROST = 0.5;        // up to this temperature rain is shown as snow
 const AFTERGLOW = 1800;   // seconds after a shower in which a rainbow may still show
 const DOWNPOUR = 4;       // rain value that counts as full strength
-const WIDGETS = 0.12;     // share of the height the wallpaper of a tablet leaves to clock and widgets
 
 const $ = selector => document.querySelector(selector);
 const each = (selector, run) => document.querySelectorAll(selector).forEach(run);
@@ -79,18 +78,18 @@ function tablet() {
 
 /** Fits the pixel grid into the available area and keeps the links on top of the buildings. */
 function fit() {
-  const view = $('#view').getBoundingClientRect();
+  const view = $('#view').getBoundingClientRect(), wallpaper = $('.wallpaper');
   const texts = [$('header'), $('#house')].filter(Boolean).map(node => node.getBoundingClientRect()).filter(box => box.top < view.bottom && box.height);
   scene.resize(view.width, view.height);
   // Keep the castle below the texts if they would cover it otherwise
-  const edge = SIZE.castle / 2 * scene.scale, middle = view.left + view.width / 2, covered = texts.some(box => box.right > middle - edge && box.left < middle + edge);
-  // On the home screen of a tablet there are a clock and widgets where the app has its texts
-  const back = tablet() ? 1 : 0, headroom = $('.wallpaper') ? back * view.height * WIDGETS : covered ? Math.max(...texts.map(box => box.bottom)) - view.top : 0;
-  scene.resize(view.width, view.height, headroom, back);
-  const { margin, scale } = scene;
-  scene.quiet = texts.map(box => ({ left: box.left / scale + margin - 2, right: box.right / scale + margin + 2, bottom: (box.bottom - view.top) / scale + margin + 2 }));
+  const edge = SIZE.castle / 2 * scene.scale, middle = view.left + view.width / 2, covered = wallpaper || texts.some(box => box.right > middle - edge && box.left < middle + edge);
+  // The texts of the wallpaper are invisible, but keep the castle as large as in the app. What it leaves free at the bottom for icons counts as well
+  const dock = wallpaper ? root.clientHeight - view.height : 0, headroom = covered ? Math.max(0, ...texts.map(box => box.bottom - view.top - dock)) : 0;
+  scene.resize(view.width, view.height, headroom, tablet() ? 1 : 0);
+  const { margin, sink, scale } = scene;
+  scene.quiet = wallpaper ? [] : texts.map(box => ({ left: box.left / scale + margin - 2, right: box.right / scale + margin + 2, bottom: (box.bottom - view.top) / scale + sink + 2 }));
   const { style } = $('#stage');
-  for (const name of ['scale', 'margin', 'width', 'height', 'left', 'top']) style.setProperty(`--${name}`, scene[name]);
+  for (const name of ['scale', 'margin', 'sink', 'width', 'height', 'left', 'top']) style.setProperty(`--${name}`, scene[name]);
   // How much of the footer and the legend is in view while the page is not scrolled, the menu keeps to it
   for (const [name, node] of [['foot', $('footer')], ['legend', $('nav')]]) {
     const { top = 0, height = 0 } = node?.getBoundingClientRect() ?? {};
@@ -105,7 +104,7 @@ function build() {
   if ('popover' in HTMLElement.prototype) control.mount($('#control'), $('#adjust'), element, updateScene);
   else $('#adjust').remove();
   // Only where something can give the direction
-  if (!calm.matches && (TILTS || parallax && matchMedia('(hover: hover) and (pointer: fine)').matches)) arrange = deepen(scene, $('#scene'));
+  if (!calm.matches && (TILTS || parallax && matchMedia('(hover: hover) and (pointer: fine)').matches)) arrange = deepen(scene, $('#scene'), $('#places'));
   fit();
   const watcher = new ResizeObserver(fit);
   each('#view, header, #house, footer', part => watcher.observe(part));
@@ -160,7 +159,7 @@ function updateScene() {
   const hours = (hour + now.getMinutes() / 60 + 8) % 24;   // 16:00 -> 0, 8:00 -> 16
   root.classList.toggle('frost', frost > 0);
   const mood = {
-    now: now.getTime(), settled: Boolean(state.updated) && !calm.matches, hurry: control.hurry,
+    now: now.getTime(), place, settled: Boolean(state.updated) && !calm.matches, hurry: control.hurry,
     colours, cover, altitude, wind: breeze, snow, frost, clearing, night,
     sunny: altitude > 5 && cover < 0.5,
     rain: falling, flakes, mist, thunder,
@@ -170,7 +169,7 @@ function updateScene() {
     rays: dry ? step(low * clamp(1.2 - cover * 1.4), 0.1) : 0,
     cold: temperature < 6,
     stars: night * (1 - cover),
-    sun: { x: (azimuth - 60) / 240 * 0.92 + 0.04, y: Math.sign(altitude) * Math.sin(Math.abs(altitude) * Math.PI / 180) ** 0.6 },   // high enough for the mountains in winter
+    sun: { x: across(azimuth), y: Math.sign(altitude) * Math.sin(Math.abs(altitude) * Math.PI / 180) ** 0.6 },   // high enough for the mountains in winter
     moon: { x: Math.min(hours, 16) / 16, y: Math.sin(Math.min(hours, 16) / 16 * Math.PI), phase: moonPhase(now) },
     up: state.services ?? {},
     order: services.map(service => service.id),

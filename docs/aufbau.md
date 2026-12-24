@@ -7,7 +7,7 @@ Welche Datei wofür zuständig ist. [Zurück zur Übersicht](../README.md)
 - `public/scene.js`: alles, was sich bewegt (Himmel, Wetter, Wasser, Lichter). `public/app.js` entscheidet in `updateScene()`, wann welcher Effekt läuft.
 - `public/seasons.js`, `public/town.js`, `public/water.js`: Jahreszeiten, Hügel mit Stadt, Spiegelung und Gischt.
 - `public/lights.js`: welche Fenster leuchten, Lampen, tiefe Sonne und Glitzern auf dem Wasser.
-- `public/depth.js`: verschiebt Berge, Hügel und Vordergrund gegen das Schloss, je nach Mauszeiger oder Neigung des Geräts.
+- `public/depth.js`: verschiebt Hügel, Schloss und Vordergrund gegen die Berge, je nach Mauszeiger oder Neigung des Geräts.
 - `public/weather.js`: lässt das Wetter im Bild langsam auf die gemessenen Werte zulaufen.
 - `public/control.js`: das Menü „Bild einstellen“.
 - `public/mountains.js`: die Bergkette im Hintergrund.
@@ -17,6 +17,9 @@ Welche Datei wofür zuständig ist. [Zurück zur Übersicht](../README.md)
 - `public/visitors.js`, `public/wonders.js`, `public/fair.js`, `public/festive.js`: Besucher, die großen Überraschungen, Zirkus und Markt, Weihnachtsbeleuchtung.
 - `public/moments.js`, `public/tales.js`: die kleinen Szenen, erst an Türmen und Terrasse, dann auf Fluss, Ufer und am Himmel. `public/stages.js` enthält ihre gemeinsamen Regeln, wer wo Platz hat.
 - `public/fire.js`, `public/flames.js`, `public/blaze.js`: Flammen und Funken für alle, die kleinen Szenen mit Feuer, der große Dachbrand mit Löschboot.
+- `public/stars.js`: die Sternbilder und wie sie nach Datum, Uhrzeit und Standort (`place`) am Himmel stehen.
+- `public/fables.js`: weitere kleine Szenen für alle fünf Orte.
+- `public/version.js`: die Versionsnummer, in römischen Ziffern auf der Fahne. Bei jeder neuen Fassung um eins erhöhen.
 - `public/gate.js`, `public/knights.js`: das Tor mit Gesicht und die beiden Ritter.
 - `public/kind/`: der Kindermodus, nur HTML, Manifest und Symbole. Der Code ist derselbe.
 - `public/source.js`, `public/device.js`: woher die Werte kommen und wie gezeichnet wird. Die Android-App tauscht nur diese beiden Dateien aus. Alle anderen Skripte, Stile und Schriften holt sie sich zu Hause über `/api/files` selbst, sobald sie sich ändern. `source.js` der App verlässt sich dabei auf `PLACES`, `conditions()`, `usual()` und `chance()`.

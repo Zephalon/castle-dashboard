@@ -24,11 +24,13 @@ Wer wann im Bild erscheint und wovon das abhängt. [Zurück zur Übersicht](../R
 
 ## Kleine Szenen
 
-Zwischen den großen Ereignissen passiert an fünf Orten etwas Kleines: Türme, Terrasse, Fluss, Ufer und Himmel. An jedem Ort läuft höchstens eine Szene, und sie weicht Dieb, Rittern, Drache und Besuchern aus. Chancen und Wetter stehen am Ende der Tabelle in `events.js`, die Abstände (`every`) je Ort in `moments.js` und `tales.js`. Die Szenen mit Feuer stehen in `flames.js`. Je weniger Szenen gerade möglich sind, desto öfter bleibt ein Ort leer.
+Zwischen den großen Ereignissen passiert an fünf Orten etwas Kleines: Türme, Terrasse, Fluss, Ufer und Himmel. An jedem Ort läuft höchstens eine Szene, und sie weicht Dieb, Rittern, Drache und Besuchern aus. Chancen und Wetter stehen am Ende der Tabelle in `events.js`, die Abstände (`every`) je Ort in `moments.js` und `tales.js`. Die Szenen mit Feuer stehen in `flames.js`, einige weitere in `fables.js`. Je weniger Szenen gerade möglich sind, desto öfter bleibt ein Ort leer.
 
 ![Zwanzig kleine Szenen](szenen.png)
 
 ![Dachbrand mit Löschboot und die zehn kleinen Szenen mit Feuer](feuer.png)
+
+![Wäsche, Gestiefelter Kater, Otter, Don Quijote, Glühwürmchen und Sternbild](fabeln.png)
 
 | Ort | Szene | Wann |
 |---|---|---|
@@ -41,6 +43,7 @@ Zwischen den großen Ereignissen passiert an fünf Orten etwas Kleines: Türme, 
 | | Storch mit Bündel für den Kamin | März bis August, bei Tageslicht und trocken |
 | | Koch mit angebranntem Kuchen | 6 bis 23 Uhr |
 | | Phönix verbrennt und schlüpft neu | trocken, vor allem nachts |
+| | Große Wäsche, eine Socke entkommt immer | bei Tag und trocken, unter 10 m/s Wind |
 | Terrasse | Hofnarr jongliert mit fünf Bällen | bei Tageslicht und trocken |
 | | Minnesänger, bekommt eine Rose oder einen Eimer Wasser | ab dem späten Nachmittag bis 23 Uhr, trocken |
 | | Sieben Zwerge, im Dunkeln mit Laternen | 6 bis 23 Uhr, eher morgens und abends |
@@ -48,22 +51,27 @@ Zwischen den großen Ereignissen passiert an fünf Orten etwas Kleines: Türme, 
 | | Schneeballschlacht | Dezember bis Februar und bei Frost |
 | | Kanonensalut, der letzte Schuss mit Blumen | bei Tageslicht und trocken, an Silvester und Neujahr deutlich öfter |
 | | Feuerspucker mit Fackeln | ab der Dämmerung bis 23 Uhr, trocken |
+| | Gestiefelter Kater und der verwandelte Oger | 6 bis 23 Uhr, ohne Regen |
 | Fluss | Froschkönig fängt eine Fliege | ab 6 °C, bei Regen öfter |
 | | Zwei Schwäne, deren Hälse ein Herz bilden | bei Tageslicht und trocken, nicht auf Eis |
 | | Mäuse-Regatta in Nussschalen | 6 bis 23 Uhr, im Dunkeln mit Laternen |
 | | Robbe mit Ball, auf der Scholle oder am Eisloch | Dezember bis Februar und bei Frost |
 | | Schwimmende Lichter | ab Sonnenuntergang bis 23 Uhr, trocken und ohne Frost |
+| | Otter findet eine Perle | bei Tageslicht, ohne Frost |
 | Ufer | Hase und Igel laufen um die Wette | bei Tageslicht, nicht bei Schnee |
 | | Schäfchen zählen am Hügel | nachts, trocken |
 | | Schmied im Gewölbe unter der Terrasse | 6 bis 23 Uhr, bei Regen öfter |
 | | Rumpelstilzchen tanzt ums Feuer | nachts, trocken |
 | | Mädchen mit den Schwefelhölzern, hier mit gutem Ende | an Winterabenden bis 23 Uhr, zu Weihnachten öfter |
+| | Don Quijote gegen die Windmühle | bei Tageslicht und trocken |
+| | Glühwürmchen bilden ein Herz | Juni und Juli, nachts, trocken, unter 5 m/s Wind |
 | Himmel | Baron Münchhausen auf der Kanonenkugel | alle paar Tage, trocken |
 | | Wolke als Schaf, Herz, Wal, Krone oder Drache | bei Tag und nicht zu trübem Himmel |
 | | Himmelslaternen steigen auf | nachts bis 23 Uhr, trocken, unter 4 m/s Wind, an Silvester deutlich öfter |
 | | Signalfeuer von Gipfel zu Gipfel, das Schloss antwortet | nachts, trocken und nicht zu trüb |
+| | Sternbild, das gerade wirklich am Himmel steht: Großer Wagen, Kassiopeia, Orion, Zwillinge, Löwe, Bärenhüter, Schwan oder Pegasus | in klaren Nächten |
 
-Bei Gewitter arbeitet nur der Schmied weiter. Auf schmalen Bildschirmen fehlen Hase und Igel, die Schäfchen, Rumpelstilzchen, das Mädchen und die Signalfeuer, weil neben dem Schloss kein Platz ist.
+Bei Gewitter arbeitet nur der Schmied weiter. Auf schmalen Bildschirmen fehlen Hase und Igel, die Schäfchen, Rumpelstilzchen, das Mädchen, Don Quijote, die Glühwürmchen und die Signalfeuer, weil neben dem Schloss kein Platz ist.
 
 ## Gäste
 

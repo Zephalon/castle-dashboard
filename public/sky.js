@@ -21,19 +21,28 @@ function parse(hex) {
   return [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
 }
 
+const since = date => date / 864e5 - 10957.5;            // days since the beginning of 2000
+
+/** Altitude and azimuth in degrees of what stands at this right ascension and declination (both in radians). */
+export function horizon(date, { lat, lon } = PLACE, ascension, declination) {
+  const hour = (280.46062 + 360.98564737 * since(date) + lon) * RAD - ascension;
+  const altitude = Math.asin(Math.sin(lat * RAD) * Math.sin(declination) + Math.cos(lat * RAD) * Math.cos(declination) * Math.cos(hour));
+  const azimuth = Math.atan2(-Math.sin(hour), Math.tan(declination) * Math.cos(lat * RAD) - Math.sin(lat * RAD) * Math.cos(hour));
+  return { altitude: altitude / RAD, azimuth: (azimuth / RAD + 360) % 360 };
+}
+
 /** Altitude and azimuth of the sun in degrees (accurate to a fraction of a degree). */
-export function sun(date, { lat, lon } = PLACE) {
-  const days = date / 864e5 - 10957.5;
+export function sun(date, place) {
+  const days = since(date);
   const anomaly = (357.529 + 0.98560028 * days) * RAD;
   const longitude = (280.459 + 0.98564736 * days + 1.915 * Math.sin(anomaly) + 0.02 * Math.sin(2 * anomaly)) * RAD;
   const tilt = 23.439 * RAD;
   const declination = Math.asin(Math.sin(tilt) * Math.sin(longitude));
   const ascension = Math.atan2(Math.cos(tilt) * Math.sin(longitude), Math.cos(longitude));
-  const hour = (280.46062 + 360.98564737 * days + lon) * RAD - ascension;
-  const altitude = Math.asin(Math.sin(lat * RAD) * Math.sin(declination) + Math.cos(lat * RAD) * Math.cos(declination) * Math.cos(hour));
-  const azimuth = Math.atan2(-Math.sin(hour), Math.tan(declination) * Math.cos(lat * RAD) - Math.sin(lat * RAD) * Math.cos(hour));
-  return { altitude: altitude / RAD, azimuth: (azimuth / RAD + 360) % 360 };
+  return horizon(date, place, ascension, declination);
 }
+/** From left to right in the picture (0..1): it looks south, east is on the left and west on the right. */
+export const across = azimuth => (azimuth - 60) / 240 * 0.92 + 0.04;
 
 /** Age of the moon as a fraction: 0 new, 0.5 full. */
 export const moonPhase = date => ((date / 864e5 - 10962.76) / 29.530588 % 1 + 1) % 1;

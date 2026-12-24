@@ -87,6 +87,14 @@ const EVENTS = {
   matches: ['often', ({ frost, dark, evening, storm, rain, snow, festive }) => frost && dark && evening && !storm && (!rain || snow) ? festive ? 3 : 1.5 : 0],
   skylights: ['often', ({ dark, dry, awake, wind, lucky }) => dark && dry && awake && wind < 4 ? lucky ? 5 : 1.2 : 0],
   beacons: ['often', ({ dark, dry, cover }) => dark && dry && cover < 0.8 ? 1 : 0],
+
+  // Some more, see fables.js
+  laundry: ['often', ({ day, dry, wind, sunny }) => day && dry && wind < 10 ? sunny ? 1.5 : 0.6 : 0],
+  booted: ['often', ({ storm, rain, awake }) => storm || rain || !awake ? 0 : 1],
+  otter: ['often', ({ frost, light, storm }) => frost || !light || storm ? 0 : 1],
+  quixote: ['often', ({ light, dry }) => light && dry ? 1 : 0],
+  glowworms: ['often', ({ season: { month }, dark, dry, wind }) => (month === 5 || month === 6) && dark && dry && wind < 5 ? 2.5 : 0],
+  constellation: ['often', ({ stars, dry }) => dry && stars > 0.6 ? 1.2 : 0],
 };
 
 /** What may happen now? Takes the state of the scene, see `updateScene()`. */

@@ -4,7 +4,7 @@ import { flight } from './dragon.js';
 import { during } from './events.js';
 import { gateShow } from './gate.js';
 import { duel } from './knights.js';
-import { INK, clamp, mix, ramp, range } from './pixels.js';
+import { INK, chance, clamp, mix, ramp, range } from './pixels.js';
 import { NOTE } from './rooms.js';
 import { berth } from './visitors.js';
 import { raid } from './watch.js';
@@ -46,6 +46,16 @@ export const calm = (scene, start, takes) => scene.visitors.expects(scene, 'cast
 export function river(takes, span) {
   const place = (scene, start, _, turn) => during(scene, start, takes, gateShow) || scene.visitors.expects(scene, 'river', start, start + takes) ? null : berth(scene, turn, start, takes, span);
   return { layer: 'river', takes, place };
+}
+/** From where to where something `wide` has room in the sky: beside the castle, on narrow screens above it. */
+export function gaps({ left, width }, wide) {
+  const spans = [[2, left + 114 - wide], [left + 286, width - wide - 14]].filter(([from, to]) => to >= from);
+  return spans.length ? spans : [[4, width - wide - 14]];
+}
+/** A column there. */
+export function beside(scene, turn, wide) {
+  const spans = gaps(scene, wide), [from, to] = spans[Math.floor(chance(turn, 43) * spans.length)];
+  return Math.round(from + (to - from) * chance(turn, 45));
 }
 /** The sky, as long as neither the dragon nor anybody else is up there. */
 export const sky = (scene, start, takes) => during(scene, start, takes, moment => flight(moment)) || scene.visitors.expects(scene, 'sky', start, start + takes) ? null : 0;

@@ -39,6 +39,8 @@ main {
 
 header, #house { grid-area: scene; z-index: 1; margin: var(--edge); pointer-events: none; text-shadow: 2px 2px 0 var(--sky0), 2px 0 0 var(--sky0), 0 2px 0 var(--sky0); align-self: start; }
 header { justify-self: start; }
+/* In the wallpaper of the Android app they only take up room, see `fit()` in app.js. Its version 2 hides them altogether */
+.wallpaper header { display: block !important; visibility: hidden; }
 #house { justify-self: end; }
 
 #time { font-size: 4rem; line-height: 1; margin: -4px 0 8px; text-shadow: 8px 8px 0 #0b0d1f70; }
@@ -52,7 +54,7 @@ header { justify-self: start; }
 /* ---------- Scene ---------- */
 
 #view { grid-area: scene; position: relative; overflow: hidden; background: var(--sky0); }
-#stage { position: absolute; left: calc(var(--margin) * var(--scale) * -1px); bottom: 0; width: calc(var(--width) * var(--scale) * 1px); height: calc(var(--height) * var(--scale) * 1px); }
+#stage { position: absolute; left: calc(var(--margin) * var(--scale) * -1px); bottom: calc(var(--sink) * var(--scale) * -1px); width: calc(var(--width) * var(--scale) * 1px); height: calc(var(--height) * var(--scale) * 1px); }
 #stage canvas { position: absolute; width: 100%; height: 100%; image-rendering: pixelated; }
 #places a {
   position: absolute;

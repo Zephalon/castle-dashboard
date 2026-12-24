@@ -1,18 +1,20 @@
-// A little depth: mountains and hills shift against the castle, and so does whatever passes in front of it. The castle itself stays where it is.
+// A little depth: the mountains stand still, and the closer something is, the further it moves: hills, castle, and whatever passes in front of it.
 // The direction comes from the mouse, `parallax` in config.json turns that off, or in the Android app from its sensors (event `tilt`).
-const REACH = { far: [6, 3], middle: [3, 1.5], fore: [-4, 0] };   // columns and rows at most: what is far away follows the eye, what is close gives way
-const LAZY = 160;                                                 // milliseconds, how slowly the picture follows
+const REACH = { middle: [-2, -1], castle: [-5, -3], fore: [-8, -3] };   // columns and rows at most, against the direction of the eye
+const LAZY = 160;                                                       // milliseconds, how slowly the picture follows
 
-/** Splits the picture into planes. Returns what puts them in their place again after the size has changed. */
-export function deepen(scene, canvas) {
-  const planes = Object.fromEntries(Object.keys(REACH).map(name => [name, document.createElement('canvas')])), place = [0, 0], goal = [0, 0];
+/** Splits the picture into planes, `links` stay on the castle. Returns what puts them in their place again after the size has changed. */
+export function deepen(scene, canvas, links) {
+  const planes = Object.fromEntries(['far', 'middle', 'fore'].map(name => [name, document.createElement('canvas')])), place = [0, 0], goal = [0, 0];
+  const moved = { middle: [planes.middle], castle: [canvas, links].filter(Boolean), fore: [planes.fore] };
   canvas.before(planes.far, planes.middle);
   canvas.after(planes.fore);
-  scene.split(planes, Math.max(...Object.values(REACH).flat().map(Math.abs)));
+  scene.split(planes, ...[0, 1].map(i => Math.max(...Object.values(REACH).map(reach => Math.abs(reach[i])))));
 
   // Whole device pixels keep the edges sharp
   const show = () => Object.entries(REACH).forEach(([name, reach]) => {
-    planes[name].style.translate = reach.map((most, i) => `${Math.round(most * place[i] * scene.scale * devicePixelRatio) / devicePixelRatio}px`).join(' ');
+    const translate = reach.map((most, i) => `${Math.round(most * place[i] * scene.scale * devicePixelRatio) / devicePixelRatio}px`).join(' ');
+    for (const { style } of moved[name]) style.translate = translate;
   });
   let last = null;
   const step = now => {

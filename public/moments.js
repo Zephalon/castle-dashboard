@@ -1,11 +1,12 @@
 // Small scenes between the great events. Every place is a stage of its own with one scene at a time, so they never get in each other's way.
-// Odds and weather are in events.js, the scenes on the river, the banks and in the sky in tales.js, everything with fire in flames.js.
+// Odds and weather are in events.js, the scenes on the river, the banks and in the sky in tales.js, everything with fire in flames.js, some more in fables.js.
 import { CHIMNEY, TERRACE } from './castle.js';
 import { pick } from './events.js';
 import { SPARKS } from './guests.js';
 import { GLOW, INK, WHITE, chance, clamp, facing, lamp, mix, puff, ramp, range, tinted } from './pixels.js';
 import { COATS, SKIN, WALKING } from './village.js';
 import { FLOOR } from './watch.js';
+import { FABLES } from './fables.js';
 import { FLAMES } from './flames.js';
 import { ROSE, both, calm, free, love, onstage, shown, sky, stroll, tune, whole } from './stages.js';
 import { TALES } from './tales.js';
@@ -39,7 +40,7 @@ const STAGES = {
   },
   ...TALES,
 };
-for (const [stage, cast] of Object.entries(FLAMES)) Object.assign(STAGES[stage].cast, cast);
+for (const [stage, cast] of [FLAMES, FABLES].flatMap(Object.entries)) Object.assign(STAGES[stage].cast, cast);
 
 export class Moments {
   playing = {};                                           // stage -> what is on, or nothing
