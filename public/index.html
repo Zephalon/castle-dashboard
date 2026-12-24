@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#12152e">
+  <title>castle</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="site.webmanifest">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="castle">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <link rel="preload" href="castle.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main>
+    <h1 class="sr">castle</h1>
+    <header>
+      <p id="time"></p>
+      <p id="date"></p>
+      <p id="weather"></p>
+    </header>
+    <dl id="house"></dl>
+    <div id="view"><div id="stage"><canvas id="scene" role="img" aria-label="Pixelbild einer Burg am Fluss mit Dorf, Bergen und einem Drachen."></canvas><div id="places"></div></div></div>
+    <nav aria-label="Dienste"><ol id="legend"></ol></nav>
+    <footer><dl id="host"></dl><div class="buttons"><button class="button" type="button" id="adjust" popovertarget="control">Bild einstellen</button><a class="button" href="kind/">Kindermodus</a><a class="button" href="schloss.apk" download title="Android-App mit Live-Hintergrund herunterladen">App</a></div></footer>
+    <div id="control" popover aria-label="Bild einstellen"></div>
+    <div id="update" role="status"></div>
+  </main>
+  <noscript>Diese Seite braucht JavaScript.</noscript>
+</body>
+</html>

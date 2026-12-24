@@ -1,0 +1,18 @@
+{
+  "id": "/kind/",
+  "name": "Schloss",
+  "short_name": "Schloss",
+  "description": "Das Schloss am Fluss und was dort alles passiert",
+  "lang": "de",
+  "start_url": "/kind/",
+  "scope": "/kind/",
+  "display": "fullscreen",
+  "background_color": "#12152e",
+  "theme_color": "#12152e",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

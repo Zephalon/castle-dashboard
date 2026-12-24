@@ -1,0 +1,15 @@
+{
+  "place": {"lat": 51.2, "lon": 10.4},
+  "rooms": {"living_room": "Wohnzimmer", "bedroom": "Schlafzimmer"},
+  "sources": {"nodered": "http://nodered:1880", "pihole": "http://192.168.1.10:8089"},
+  "services": [
+    {"id": "dashboard", "name": "Dashboard", "info": "Licht, Klima, Energie", "port": 1880, "path": "/dashboard", "check": "http://nodered:1880/dashboard/"},
+    {"id": "nodered", "name": "Node-RED", "info": "Abläufe bearbeiten", "port": 1880, "path": "/", "check": "http://nodered:1880/"},
+    {"id": "zigbee", "name": "Zigbee2MQTT", "info": "Funkgeräte", "port": 8080, "path": "/", "check": "http://zigbee2mqtt:8080/"},
+    {"id": "pihole", "name": "Pi-hole", "info": "DNS und Werbefilter", "url": "http://192.168.1.10:8089/admin/", "check": "http://192.168.1.10:8089/admin/"},
+    {"id": "portainer", "name": "Portainer", "info": "Container verwalten", "port": 9000, "path": "/", "check": "http://portainer-ce:9000/"},
+    {"id": "fritzbox", "name": "FRITZ!Box", "info": "Router und WLAN", "url": "http://192.168.1.1/", "check": "tcp://192.168.1.1:80"},
+    {"id": "nas", "name": "NAS", "info": "Dateien und Backups", "url": "http://192.168.1.1/nas/", "check": "tcp://192.168.1.1:445"},
+    {"id": "energy", "name": "Energy-Dashboard", "info": "Energie im Blick", "url": "https://energy.example.com/", "check": "tcp://energy.example.com:443"}
+  ]
+}

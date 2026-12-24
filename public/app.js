@@ -1,0 +1,267 @@
+import { PLACES, SIZE } from './castle.js';
+import { Control } from './control.js';
+import { dragon } from './dragon.js';
+import { events } from './events.js';
+import { fair } from './fair.js';
+import { guests } from './guests.js';
+import { rooms } from './rooms.js';
+import { village } from './village.js';
+import { mountains } from './mountains.js';
+import { clamp, css, step } from './pixels.js';
+import { Scene } from './scene.js';
+import { season } from './seasons.js';
+import { cloudCover, moonPhase, palette, sun } from './sky.js';
+import { load } from './source.js';
+import { prowling } from './watch.js';
+import { Weather } from './weather.js';
+
+const POLL = 10_000;      // regular refresh
+const RETRY = 2_000;      // while the server is still collecting fresh values
+const FRESH = 45;         // seconds until values count as outdated
+const FRAME = 125;        // milliseconds per animation step
+const SKY = 1000;         // milliseconds until sky and weather move on a little
+const FROST = 0.5;        // up to this temperature rain is shown as snow
+const AFTERGLOW = 1800;   // seconds after a shower in which a rainbow may still show
+const DOWNPOUR = 4;       // rain value that counts as full strength
+
+const $ = selector => document.querySelector(selector);
+const each = (selector, run) => document.querySelectorAll(selector).forEach(run);
+const root = document.documentElement;
+
+const number = (value, digits = 0) => value.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+const known = (value, format) => value == null ? null : format(value);
+
+const href = ({ url, port, path }) => url ?? `http://${location.hostname}:${port}${path}`;
+
+function element(tag, attributes = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), attributes);
+  node.append(...children.filter(child => child != null));
+  return node;
+}
+
+let services = [], names = {}, place, version;
+let state = {};
+const scene = new Scene($('#scene'));
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const weather = new Weather(), control = new Control();
+const menu = $('#legend');   // kind/index.html has none: a mere picture without links, numbers and values of the house
+
+/* ---------- Static parts ---------- */
+
+function legendItem(service, index) {
+  const link = element('a', { href: href(service) },
+    element('span', { className: 'key', textContent: index + 1 }),
+    element('span', { className: 'name', textContent: service.name }),
+    element('span', { className: 'note', textContent: service.info }));
+  const item = element('li', {}, link);
+  item.dataset.id = service.id;
+  return item;
+}
+
+/** Invisible links above the drawing. The legend holds the same links for keyboard and screen reader. */
+function hotspots() {
+  return services.flatMap(service => (PLACES[service.id]?.areas ?? []).map(([x, y, width, height]) => {
+    const link = element('a', { href: href(service), tabIndex: -1, ariaHidden: 'true', title: service.name });
+    link.dataset.id = service.id;
+    link.style.cssText = `--x:${x};--y:${y};--w:${width};--h:${height}`;
+    return link;
+  }));
+}
+
+/** Fits the pixel grid into the available area and keeps the links on top of the buildings. */
+function fit() {
+  const view = $('#view').getBoundingClientRect();
+  const texts = [$('header'), $('#house')].filter(Boolean).map(node => node.getBoundingClientRect()).filter(box => box.top < view.bottom && box.height);
+  scene.resize(view.width, view.height);
+  // Keep the castle below the texts if they would cover it otherwise
+  const edge = SIZE.castle / 2 * scene.scale, middle = view.left + view.width / 2;
+  if (texts.some(box => box.right > middle - edge && box.left < middle + edge)) {
+    scene.resize(view.width, view.height, Math.max(...texts.map(box => box.bottom)) - view.top);
+  }
+  scene.quiet = texts.map(box => ({ left: box.left / scene.scale - 2, right: box.right / scene.scale + 2, bottom: (box.bottom - view.top) / scene.scale + 2 }));
+  const { style } = $('#stage');
+  for (const name of ['scale', 'width', 'height', 'left', 'top']) style.setProperty(`--${name}`, scene[name]);
+  // How much of the footer and the legend is in view while the page is not scrolled, the menu keeps to it
+  for (const [name, node] of [['foot', $('footer')], ['legend', $('nav')]]) {
+    const { top = 0, height = 0 } = node?.getBoundingClientRect() ?? {};
+    root.style.setProperty(`--${name}`, `${clamp(root.clientHeight - top - scrollY, 0, height)}px`);
+  }
+  updateScene();
+}
+
+function build() {
+  if (menu) buildMenu();
+  if ('popover' in HTMLElement.prototype) control.mount($('#control'), $('#adjust'), element, updateScene);
+  else $('#adjust').remove();
+  fit();
+  const watcher = new ResizeObserver(fit);
+  each('#view, header, #house, footer', part => watcher.observe(part));
+  setInterval(() => document.hidden || calm.matches || scene.paint(), FRAME);
+  setInterval(() => document.hidden || calm.matches || updateScene(), SKY);
+}
+
+function buildMenu() {
+  menu.replaceChildren(...services.map(legendItem));
+  $('#places').replaceChildren(...hotspots());
+  scene.numbered = true;
+
+  // Building and legend entry highlight each other
+  for (const type of ['pointerover', 'pointerout', 'focusin', 'focusout']) {
+    document.addEventListener(type, event => {
+      const id = event.target.closest?.('[data-id]')?.dataset.id;
+      if (!id) return;
+      scene.active = /over|in$/.test(type) ? id : null;
+      each('#legend li', node => node.classList.toggle('active', node.dataset.id === scene.active));
+      if (calm.matches) scene.paint();
+    });
+  }
+  document.addEventListener('keydown', event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || event.target.closest?.('#control')) return;
+    const service = services[event.key - 1];
+    if (service) location.href = href(service);
+  });
+}
+
+/* ---------- Sky ---------- */
+
+function updateScene() {
+  const now = control.now(), climate = control.climate(state.climate, now);
+  const { altitude, azimuth } = sun(now, place);
+  const { rain = 0, temperature = 10, humidity = 0, wind = 2 } = climate ?? {};
+  const month = now.getMonth(), day = now.getDate(), hour = now.getHours();
+  const clouds = climate?.cover ?? cloudCover(altitude, climate?.radiation), foggy = humidity >= 97 && wind < 2.5, stormy = rain >= DOWNPOUR && temperature >= 12, snowy = temperature <= FROST;
+  const clearing = rain ? 1 : climate?.rained ? step(Math.max(0, 1 - (state.now - climate.rained) / AFTERGLOW), 0.1) : 0;
+  // The picture follows the measured values slowly
+  const { cover, rain: falling, flakes, mist, thunder, rainbow, wind: breeze } = weather.follow({
+    cover: Math.max(stormy ? 1 : rain ? 0.7 : foggy ? 0.8 : 0, clouds),
+    rain: rain && clamp(rain / DOWNPOUR, 0.15),
+    flakes: rain ? +snowy : weather.shown?.flakes ?? 0,
+    mist: +foggy, thunder: +stormy, wind,
+    rainbow: temperature > FROST && altitude > 5 && altitude < 42 && clouds < (menu ? 0.65 : 0.8) ? clearing : 0,
+  }, { leap: !state.updated || calm.matches || !scene.state?.settled, hurry: control.hurry });
+  const wet = clamp(falling * 6.7), snow = falling > 0 && flakes > 0.5, frost = rain > 0 && snowy || temperature <= 0 ? 2 : month === 11 || month < 2 ? 1 : 0;
+  const night = clamp((-altitude - 5) / 8), low = clamp((13 - altitude) / 6) * clamp((altitude + 2) / 3), dry = !falling && mist < 0.3;
+  const colours = palette(step(altitude, 0.5), step(cover, 0.05), step((1 - flakes) * wet * (0.35 + falling * 0.65), 0.05));
+  for (const name of ['sky0', 'water1']) root.style.setProperty(`--${name}`, css(colours[name]));
+
+  const hours = (hour + now.getMinutes() / 60 + 8) % 24;   // 16:00 -> 0, 8:00 -> 16
+  root.classList.toggle('frost', frost > 0);
+  const mood = {
+    now: now.getTime(), settled: Boolean(state.updated) && !calm.matches, hurry: control.hurry,
+    colours, cover, altitude, wind: breeze, snow, frost, clearing, night,
+    sunny: altitude > 5 && cover < 0.5,
+    rain: falling, flakes, mist, thunder,
+    rainbow: rainbow * clamp((altitude - 2) / 3),        // never without the sun, even if the time jumps
+    fog: mist > 0.5, storm: thunder > 0.6,
+    dew: hour < 11 && dry && breeze < 4 && humidity > 72 ? clamp((9 - altitude) / 5) * clamp((altitude + 9) / 5) : 0,
+    rays: dry ? step(low * clamp(1.2 - cover * 1.4), 0.1) : 0,
+    cold: temperature < 6,
+    stars: night * (1 - cover),
+    sun: { x: (azimuth - 60) / 240 * 0.92 + 0.04, y: Math.sign(altitude) * Math.sin(Math.abs(altitude) * Math.PI / 180) ** 0.6 },   // high enough for the mountains in winter
+    moon: { x: Math.min(hours, 16) / 16, y: Math.sin(Math.min(hours, 16) / 16 * Math.PI), phase: moonPhase(now) },
+    up: state.services ?? {},
+    order: services.map(service => service.id),
+    blocked: state.pihole?.blocked ?? 0,
+    festive: month === 11 || month === 0 && day <= 6,
+    busy: !menu,
+  };
+  Object.assign(mood, { season: season(now, mood), guests: guests(now, mood), dragon: dragon(now, mood) });
+  scene.update({ ...mood, events: state.updated ? events(now, mood) : null, fair: fair(now, mood), village: village(now, mood), rooms: rooms(now, mood), prowling: prowling(now, mood), mountains: mountains(now, { ...mood, cover: step(cover, 0.05), humidity, temperature: climate?.temperature }) });
+  if (calm.matches) {
+    scene.tick += 500;      // skip the fade-in of the lights
+    scene.portcullis = Math.round(15 * (state.pihole?.blocked ?? 0) / 100);
+    scene.paint();
+  }
+}
+
+/* ---------- Values ---------- */
+
+const NOTES = {
+  pihole: ({ pihole }) => pihole && `${number(pihole.blocked)} % geblockt`,
+  zigbee: ({ low_batteries: low }) => low ? `${low} ${low > 1 ? 'Batterien' : 'Batterie'} schwach` : null,
+};
+
+function showServices() {
+  for (const { id, info } of services) {
+    const up = state.services?.[id];
+    each(`[data-id="${id}"]`, node => {
+      node.classList.toggle('up', up === true);
+      node.classList.toggle('down', up === false);
+    });
+    $(`li[data-id="${id}"] .note`).textContent = up === false ? 'nicht erreichbar' : NOTES[id]?.(state) || info;
+  }
+}
+
+function uptime(seconds) {
+  const [value, unit] = seconds < 7200 ? [seconds / 60, 'min'] : seconds < 172800 ? [seconds / 3600, 'h'] : [seconds / 86400, 'Tage'];
+  return `${number(Math.floor(value))} ${unit}`;
+}
+
+/** Time of the last backup, the day only if it was not today. */
+function backupTime({ state: result, time }) {
+  const when = new Date(time * 1000), today = when.toDateString() === new Date().toDateString();
+  return `${result === 'ok' ? '' : 'fehlgeschlagen '}${when.toLocaleString('de-DE', today ? { hour: '2-digit', minute: '2-digit' } : { day: '2-digit', month: '2-digit' })}`;
+}
+
+/** Fills a list with names and values, entries without a value are left out. */
+const fill = (list, rows) => $(list).replaceChildren(...rows.filter(([, value]) => value != null).map(([name, value, className = '']) =>
+  element('div', { className }, element('dt', { textContent: name }), element('dd', { textContent: value }))));
+
+function showValues() {
+  const { climate, rooms, energy, host, backup } = state;
+  const weather = climate && !climate.imagined ? [`${number(climate.temperature, 1)} °C draußen`, `Wind ${number(climate.wind, 1)} m/s`, climate.rain > 0 && (climate.temperature <= FROST ? 'Schnee' : 'Regen')].filter(Boolean) : [];
+  $('#weather').replaceChildren(...weather.map(text => element('span', { textContent: text })));
+
+  if (!menu) return;
+
+  fill('#house', [
+    ...Object.entries(rooms ?? {}).map(([id, value]) => [names[id] ?? id, known(value, v => `${number(v, 1)} °C`)]),
+    ['Netzbezug', known(energy?.grid, v => `${number(v)} W`)],
+    ['Akku', known(energy?.soc, v => `${number(v)} %`)],
+  ]);
+  fill('#host', [
+    ['CPU', host && `${number(host.load)} %, ${number(host.temperature)} °C`],
+    ['RAM', known(host?.memory, v => `${number(v)} %`)],
+    ['SSD', known(host?.disk, v => `${number(v)} %`)],
+    ['Laufzeit', known(host?.uptime, uptime)],
+    ['Backup', backup && backupTime(backup), backup?.state === 'ok' ? '' : 'alarm'],
+  ]);
+}
+
+function showTime(now = new Date()) {
+  $('#time').textContent = now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  $('#date').textContent = now.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+}
+
+/** Offers to reload as soon as the server has another version of this page. The mere picture reloads by itself. */
+function showUpdate(available) {
+  if (!menu) return void (available && location.reload());
+  if (available === $('#update').hasChildNodes()) return;
+  $('#update').replaceChildren(...available ? [element('div', {},
+    element('span', { textContent: 'Neue Version verfügbar' }),
+    element('button', { type: 'button', className: 'button', textContent: 'Neu laden', onclick: () => location.reload() }))] : []);
+}
+
+/* ---------- Loop ---------- */
+
+async function poll() {
+  clearTimeout(poll.timer);
+  const next = document.hidden ? null : await load('state').catch(() => null);
+  const outdated = next && next.now - next.updated > FRESH;
+  poll.timer = setTimeout(poll, outdated ? RETRY : POLL);
+  if (document.hidden) return;
+  root.classList.toggle('offline', !next);
+  if (next?.updated) state = next;
+  if (next?.version) showUpdate(next.version !== version);
+  if (menu) showServices();
+  showValues();
+  fit();      // the new texts may need more or less room
+}
+
+document.addEventListener('visibilitychange', () => document.hidden || (showTime(), poll()));
+
+showTime();
+setInterval(() => showTime(), 1000);
+({ services, rooms: names = {}, place, version } = await load('services'));
+build();
+poll();
