@@ -21,6 +21,7 @@ from urllib.parse import urlsplit
 from urllib.request import urlopen
 
 ROOT = Path(__file__).parent
+PUBLIC = ROOT / "public"
 try:
     CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
 except FileNotFoundError:
@@ -35,15 +36,17 @@ BATTERIES = {}       # Zigbee device -> last known battery level
 RAIN = {"last": 0}   # when it rained for the last time, a rainbow may follow
 
 
-def version():
+def checksums():
+    """Checksum of every file of the page, the Android app looks there for new ones."""
+    return {path.relative_to(PUBLIC).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(PUBLIC.rglob("*")) if path.is_file()}
+
+
+def version(files=None):
     """Changes with every file of the page and with the config. An open page then offers to reload."""
-    digest = hashlib.sha256(json.dumps(CONFIG).encode())
     try:
-        for path in sorted(path for path in (ROOT / "public").rglob("*") if path.is_file()):
-            digest.update(path.name.encode() + path.read_bytes())
+        return hashlib.sha256(json.dumps([CONFIG, files or checksums()]).encode()).hexdigest()[:12]
     except OSError:  # a file is being replaced right now
         return None
-    return digest.hexdigest()[:12]
 
 
 def get_json(url):
@@ -170,7 +173,10 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_json(STATE.read())
         elif path == "/api/services":
             services = [{key: value for key, value in service.items() if key != "check"} for service in SERVICES]
-            self.send_json({"version": version(), "place": CONFIG["place"], "rooms": ROOMS, "services": services})
+            self.send_json({"version": version(), "place": CONFIG["place"], "rooms": ROOMS, "services": services, "parallax": CONFIG.get("parallax", True)})
+        elif path == "/api/files":
+            files = checksums()
+            self.send_json({"version": version(files), "files": files})
         elif path == "/castle-ca.crt" and (TLS / "castle-ca.crt").exists():
             self.send_body((TLS / "castle-ca.crt").read_bytes(), "application/x-x509-ca-cert")
         else:
@@ -203,7 +209,7 @@ class Server(ThreadingHTTPServer):
 
 
 def serve(port, tls=None):
-    server = Server(("", port), partial(Handler, directory=ROOT / "public"))
+    server = Server(("", port), partial(Handler, directory=PUBLIC))
     if tls:
         # The handshake happens in the thread of the request, so a slow client cannot block the others
         server.socket = tls.wrap_socket(server.socket, server_side=True, do_handshake_on_connect=False)

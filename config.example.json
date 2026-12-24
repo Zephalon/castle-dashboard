@@ -1,5 +1,6 @@
 {
   "place": {"lat": 51.2, "lon": 10.4},
+  "parallax": true,
   "rooms": {"living_room": "Wohnzimmer", "bedroom": "Schlafzimmer"},
   "sources": {"nodered": "http://nodered:1880", "pihole": "http://192.168.1.10:8089"},
   "services": [

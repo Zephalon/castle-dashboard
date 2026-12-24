@@ -31,6 +31,8 @@ const STARS = starsAt(190);
 export class Scene {
   constructor(canvas) {
     this.view = new Painter(canvas);
+    this.planes = { far: this.view, middle: this.view, fore: this.view };   // usually everything is on one canvas, see `split()`
+    this.margin = 0;
     this.sky = new Layer();
     this.hills = new Layer();
     this.land = new Layer();
@@ -57,12 +59,22 @@ export class Scene {
     this.quiet = [];          // areas with text, no stars there
   }
 
+  /**
+   * Puts parts of the picture on canvases of their own, so they can move: `far` (sky and mountains) and `middle` (hills) lie behind the view,
+   * `fore` (river traffic, rain) before it. `margin` columns and rows stay hidden beyond the edges.
+   */
+  split(canvases, margin) {
+    this.planes = Object.fromEntries(Object.entries(canvases).map(([name, canvas]) => [name, new Painter(canvas)]));
+    this.margin = margin;
+    this.glass = new Painter();   // everything above the river once more in one piece, for the reflection
+  }
+
   /** Fits the grid into the given area (CSS pixels), `headroom` stays free above the castle. A drawn pixel always covers whole device pixels, `back` makes it that much smaller and shows more of the country. */
   resize(width, height, headroom = 0, back = 0, ratio = window.devicePixelRatio || 1) {
     const unit = Math.max(1, Math.floor(Math.min(width * ratio / SIZE.terrace, (height - headroom) * ratio / SIZE.tall)) - back);
     this.scale = unit / ratio;
-    this.width = Math.ceil(width / this.scale);
-    this.height = Math.ceil(height / this.scale);
+    this.width = Math.ceil(width / this.scale) + 2 * this.margin;
+    this.height = Math.ceil(height / this.scale) + this.margin;
     this.left = Math.floor(this.width / 2) - SIZE.width / 2;
     this.top = this.height - SIZE.height;
   }
@@ -265,14 +277,16 @@ export class Scene {
     this.watch.move(this);
     this.visitors.move(this);
     this.moments.move(this);
-    const { view, width, height, left, top } = this;
-    view.reset(width, height).stamp(this.sky.shown);
-    this.paintHeavens(view);
-    view.stamp(this.hills.shown).origin(left, top);
-    paintFarVillage(view, this);
-    this.moments.paint(view, this, 'hills');
-    this.visitors.paint(view.origin(), this, 'sky');
-    this.moments.paint(view, this, 'sky');
+    const { view, width, height, left, top, planes: { far, middle, fore } } = this, split = far !== view;
+    for (const p of new Set([far, middle, view, fore])) p.reset(width, height);
+    far.stamp(this.sky.shown);
+    this.paintHeavens(far);
+    middle.stamp(this.hills.shown).origin(left, top);
+    paintFarVillage(middle, this);
+    this.moments.paint(middle, this, 'hills');
+    this.visitors.paint(middle.origin(), this, 'sky');
+    this.moments.paint(middle, this, 'sky');
+    if (split) view.within([[0, top + WATER, width, height]], () => view.stamp(this.sky.shown));
     view.stamp(this.land.shown).origin(left, top);
     paintVillage(view, this);
     paintFair(view, this);
@@ -295,15 +309,22 @@ export class Scene {
     paintGarden(view, this);
     view.origin();
     this.paintWater(view);
+    this.paintRiver(fore);
     view.origin(left, top);
     paintGateShow(view, this);
-    this.watch.paintRiver(view, this);
-    view.origin();
-    this.paintFog(view);
+    this.watch.paintRiver(fore.origin(left, top), this);
+    fore.origin();
+    this.paintFog(view.origin());
+    if (split) {
+      // Fog also covers the boats, but not twice what is behind them
+      fore.context.globalCompositeOperation = 'source-atop';
+      this.paintFog(fore);
+      fore.context.globalCompositeOperation = 'source-over';
+    }
     view.origin(left, top);
     if (this.numbered) this.state.order.forEach((id, index) => PLACES[id] && this.paintBadge(view, id, index + 1));
     view.origin();
-    this.paintAir(view);
+    this.paintAir(fore);
     this.tick++;
   }
 
@@ -421,10 +442,11 @@ export class Scene {
   }
 
   paintWater(p) {
-    const { width, height, top, tick, state, colours } = this, surface = top + WATER, frozen = state.frost > 1;
+    const { width, height, top, tick, state, colours } = this, surface = top + WATER, frozen = state.frost > 1, { planes: { far, middle }, glass } = this;
+    if (glass) glass.reset(width, surface).stamp(far.canvas).stamp(middle.canvas).stamp(p.canvas);
     for (let row = 0; row < height - surface; row++) {
       const source = surface - 1 - Math.round(row / REFLECTION), shift = frozen ? 0 : Math.round(Math.sin(row * 1.1 + tick * 0.22) * (0.4 + row / 9));
-      p.faded(0.6 - row * 0.026, () => p.context.drawImage(p.canvas, 0, source, width, 1, shift, surface + row, width, 1));
+      p.faded(0.6 - row * 0.026, () => p.context.drawImage((glass ?? p).canvas, 0, source, width, 1, shift, surface + row, width, 1));
     }
     p.faded(frozen ? 0.62 : 0.8, () => p.stamp(this.ice.shown, 0, surface));
     paintGlitter(p, this);
@@ -443,6 +465,10 @@ export class Scene {
       if (blink < 14) p.rect((i * 71 + (i % 5) * 13) % width, surface + 2 + (i * 7) % 16, 2 + (blink >> 2), 1, this.colours.trim);
     }));
     p.rect(0, surface, width, 1, mix(this.colours.water0, this.colours.trim, 0.35));
+  }
+
+  /** Whoever is on the river. */
+  paintRiver(p) {
     paintAdrift(p, this);
     paintRiverGuests(p, this);
     this.visitors.paint(p, this, 'river');

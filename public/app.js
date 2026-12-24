@@ -1,4 +1,6 @@
 import { PLACES, SIZE } from './castle.js';
+import { deepen } from './depth.js';
+import { TILTS } from './device.js';
 import { Control } from './control.js';
 import { dragon } from './dragon.js';
 import { events } from './events.js';
@@ -39,7 +41,7 @@ function element(tag, attributes = {}, ...children) {
   return node;
 }
 
-let services = [], names = {}, place, version;
+let services = [], names = {}, place, version, parallax, arrange;
 let state = {};
 const scene = new Scene($('#scene'));
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -82,14 +84,16 @@ function fit() {
   // Keep the castle below the texts if they would cover it otherwise
   const edge = SIZE.castle / 2 * scene.scale, middle = view.left + view.width / 2, covered = texts.some(box => box.right > middle - edge && box.left < middle + edge);
   scene.resize(view.width, view.height, covered ? Math.max(...texts.map(box => box.bottom)) - view.top : 0, tablet() ? 1 : 0);
-  scene.quiet = texts.map(box => ({ left: box.left / scene.scale - 2, right: box.right / scene.scale + 2, bottom: (box.bottom - view.top) / scene.scale + 2 }));
+  const { margin, scale } = scene;
+  scene.quiet = texts.map(box => ({ left: box.left / scale + margin - 2, right: box.right / scale + margin + 2, bottom: (box.bottom - view.top) / scale + margin + 2 }));
   const { style } = $('#stage');
-  for (const name of ['scale', 'width', 'height', 'left', 'top']) style.setProperty(`--${name}`, scene[name]);
+  for (const name of ['scale', 'margin', 'width', 'height', 'left', 'top']) style.setProperty(`--${name}`, scene[name]);
   // How much of the footer and the legend is in view while the page is not scrolled, the menu keeps to it
   for (const [name, node] of [['foot', $('footer')], ['legend', $('nav')]]) {
     const { top = 0, height = 0 } = node?.getBoundingClientRect() ?? {};
     root.style.setProperty(`--${name}`, `${clamp(root.clientHeight - top - scrollY, 0, height)}px`);
   }
+  arrange?.();
   updateScene();
 }
 
@@ -97,6 +101,8 @@ function build() {
   if (menu) buildMenu();
   if ('popover' in HTMLElement.prototype) control.mount($('#control'), $('#adjust'), element, updateScene);
   else $('#adjust').remove();
+  // Only where something can give the direction
+  if (!calm.matches && (TILTS || parallax && matchMedia('(hover: hover) and (pointer: fine)').matches)) arrange = deepen(scene, $('#scene'));
   fit();
   const watcher = new ResizeObserver(fit);
   each('#view, header, #house, footer', part => watcher.observe(part));
@@ -266,6 +272,6 @@ document.addEventListener('visibilitychange', () => document.hidden || (showTime
 
 showTime();
 setInterval(() => showTime(), 1000);
-({ services, rooms: names = {}, place, version } = await load('services'));
+({ services, rooms: names = {}, place, version, parallax } = await load('services'));
 build();
 poll();
