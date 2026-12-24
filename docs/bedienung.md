@@ -14,6 +14,14 @@ Der Knopf unten rechts öffnet auf beiden Seiten ein Menü für Uhrzeit, Jahresz
 
 Das Schloss wird so groß wie möglich gezeichnet, immer in ganzen Bildpunkten. Auf Tablets mit feinem Display (Touch, kurze Seite ab 600 CSS-Pixeln, lange Seite ab 2400 Bildpunkten) ist es eine Stufe kleiner, damit mehr Landschaft zu sehen ist. Die Regel steht in `tablet()` in `app.js`.
 
+## Tiefe
+
+Berge, Hügel und Vordergrund verschieben sich leicht gegen das Schloss, das selbst stehen bleibt.
+
+- Im Browser folgt das Bild dem Mauszeiger. `"parallax": false` in der `config.json` schaltet das ab.
+- In der Android-App und ihrem Live-Hintergrund folgt es der Neigung des Geräts, sofern es ein Gyroskop oder einen Beschleunigungssensor hat. Der Schalter gilt dort nicht.
+- Wer am Gerät weniger Bewegung eingestellt hat, sieht ein stehendes Bild.
+
 ## Kindermodus
 
 `/kind/` zeigt nur Bild, Uhrzeit, Datum, Wetter und den Knopf „Bild einstellen“, ohne Links, Dienste und Hauswerte. Er hat ein eigenes Manifest und lässt sich als App „Schloss“ im Vollbild installieren. Bei einer neuen Version lädt er sich selbst neu.

@@ -2,11 +2,12 @@
 
 Welche Datei wofür zuständig ist. [Zurück zur Übersicht](../README.md)
 
-- `server.py`: liefert `public/` aus und sammelt die Werte für `/api/state` (nur lesend).
+- `server.py`: liefert `public/` aus und sammelt die Werte für `/api/state` (nur lesend). `/api/files` nennt die Prüfsumme jeder Datei in `public/`.
 - `public/castle.js`: das gezeichnete Schloss.
 - `public/scene.js`: alles, was sich bewegt (Himmel, Wetter, Wasser, Lichter). `public/app.js` entscheidet in `updateScene()`, wann welcher Effekt läuft.
 - `public/seasons.js`, `public/town.js`, `public/water.js`: Jahreszeiten, Hügel mit Stadt, Spiegelung und Gischt.
 - `public/lights.js`: welche Fenster leuchten, Lampen, tiefe Sonne und Glitzern auf dem Wasser.
+- `public/depth.js`: verschiebt Berge, Hügel und Vordergrund gegen das Schloss, je nach Mauszeiger oder Neigung des Geräts.
 - `public/weather.js`: lässt das Wetter im Bild langsam auf die gemessenen Werte zulaufen.
 - `public/control.js`: das Menü „Bild einstellen“.
 - `public/mountains.js`: die Bergkette im Hintergrund.
@@ -18,7 +19,7 @@ Welche Datei wofür zuständig ist. [Zurück zur Übersicht](../README.md)
 - `public/fire.js`, `public/flames.js`, `public/blaze.js`: Flammen und Funken für alle, die kleinen Szenen mit Feuer, der große Dachbrand mit Löschboot.
 - `public/gate.js`, `public/knights.js`: das Tor mit Gesicht und die beiden Ritter.
 - `public/kind/`: der Kindermodus, nur HTML, Manifest und Symbole. Der Code ist derselbe.
-- `public/source.js`, `public/device.js`: woher die Werte kommen und wie gezeichnet wird. Die Android-App tauscht nur diese beiden Dateien aus.
+- `public/source.js`, `public/device.js`: woher die Werte kommen und wie gezeichnet wird. Die Android-App tauscht nur diese beiden Dateien aus. Alle anderen Skripte, Stile und Schriften holt sie sich zu Hause über `/api/files` selbst, sobald sie sich ändern. `source.js` der App verlässt sich dabei auf `PLACES`, `conditions()`, `usual()` und `chance()`.
 - `public/schloss.apk`: die fertige Android-App, verlinkt unten auf der Startseite. Sie ist nicht Teil dieses Repos, weil die Adresse des Pi fest eingebaut ist. Ohne die Datei führt der Knopf „App“ ins Leere.
 - Neue Version: `server.py` bildet eine Prüfsumme über `public/` und `config.json`. Ändert sie sich, bietet eine geöffnete Seite das Neuladen an.
 - `tools/`: erzeugt Schrift (`make_font.py`) sowie App-Icons und Schneekante (`make_images.py`).
@@ -26,3 +27,5 @@ Welche Datei wofür zuständig ist. [Zurück zur Übersicht](../README.md)
 ## Leistung
 
 Das Bild wird achtmal pro Sekunde gezeichnet. Alles Unbewegte liegt fertig in sieben Ebenen und entsteht nur neu, wenn sich Licht, Wetter oder Jahreszeit ändern. Das geschieht in sieben Teilen über sieben Bilder (`drawBackdrop()` in `scene.js`), damit keins davon hängt. Im verdeckten Tab ruht alles.
+
+Für die Tiefe liegt das Bild auf vier statt auf einer Zeichenfläche (`split()` in `scene.js`): Himmel und Berge, Hügel, Schloss, Vordergrund. Der Browser verschiebt nur diese Flächen, gezeichnet wird dafür nichts neu. Ohne Maus und außerhalb der Android-App bleibt es bei einer Fläche.

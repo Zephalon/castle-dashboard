@@ -61,6 +61,7 @@ Nach Änderungen an `config.json` oder `server.py`: `docker restart startpage`
 | Eintrag | Bedeutung |
 |---|---|
 | `place` | Standort für den Stand der Sonne. Eine Nachkommastelle reicht. |
+| `parallax` | Ob das Bild im Browser leicht auf den Mauszeiger reagiert. Ohne Eintrag: ja. |
 | `rooms` | Räume, deren Temperatur angezeigt wird: Name in Node-RED und Beschriftung. |
 | `sources` | Adressen von Node-RED und Pi-hole aus Sicht des Containers. Pi-hole antwortet nur unter seiner eigenen Adresse, nicht unter dem Containernamen. |
 | `services` | Alle verlinkten Dienste. `port`/`path` nutzt den Namen, unter dem die Seite aufgerufen wurde, `url` eine feste Adresse. `check` ist die Prüfadresse aus Sicht des Containers (`http://` oder `tcp://`) und wird nicht an den Browser ausgeliefert. |
