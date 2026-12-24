@@ -68,16 +68,20 @@ function hotspots() {
   }));
 }
 
+/** A tablet with a fine display? Held in the hands the castle would be too close, one step back still leaves it large. */
+function tablet() {
+  const { width, height } = screen;
+  return matchMedia('(pointer: coarse)').matches && Math.min(width, height) >= 600 && Math.max(width, height) * devicePixelRatio >= 2400;
+}
+
 /** Fits the pixel grid into the available area and keeps the links on top of the buildings. */
 function fit() {
   const view = $('#view').getBoundingClientRect();
   const texts = [$('header'), $('#house')].filter(Boolean).map(node => node.getBoundingClientRect()).filter(box => box.top < view.bottom && box.height);
   scene.resize(view.width, view.height);
   // Keep the castle below the texts if they would cover it otherwise
-  const edge = SIZE.castle / 2 * scene.scale, middle = view.left + view.width / 2;
-  if (texts.some(box => box.right > middle - edge && box.left < middle + edge)) {
-    scene.resize(view.width, view.height, Math.max(...texts.map(box => box.bottom)) - view.top);
-  }
+  const edge = SIZE.castle / 2 * scene.scale, middle = view.left + view.width / 2, covered = texts.some(box => box.right > middle - edge && box.left < middle + edge);
+  scene.resize(view.width, view.height, covered ? Math.max(...texts.map(box => box.bottom)) - view.top : 0, tablet() ? 1 : 0);
   scene.quiet = texts.map(box => ({ left: box.left / scene.scale - 2, right: box.right / scene.scale + 2, bottom: (box.bottom - view.top) / scene.scale + 2 }));
   const { style } = $('#stage');
   for (const name of ['scale', 'width', 'height', 'left', 'top']) style.setProperty(`--${name}`, scene[name]);

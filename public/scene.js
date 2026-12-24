@@ -57,9 +57,9 @@ export class Scene {
     this.quiet = [];          // areas with text, no stars there
   }
 
-  /** Fits the grid into the given area (CSS pixels), `headroom` stays free above the castle. A drawn pixel always covers whole device pixels. */
-  resize(width, height, headroom = 0, ratio = window.devicePixelRatio || 1) {
-    const unit = Math.max(1, Math.floor(Math.min(width * ratio / SIZE.terrace, (height - headroom) * ratio / SIZE.tall)));
+  /** Fits the grid into the given area (CSS pixels), `headroom` stays free above the castle. A drawn pixel always covers whole device pixels, `back` makes it that much smaller and shows more of the country. */
+  resize(width, height, headroom = 0, back = 0, ratio = window.devicePixelRatio || 1) {
+    const unit = Math.max(1, Math.floor(Math.min(width * ratio / SIZE.terrace, (height - headroom) * ratio / SIZE.tall)) - back);
     this.scale = unit / ratio;
     this.width = Math.ceil(width / this.scale);
     this.height = Math.ceil(height / this.scale);
