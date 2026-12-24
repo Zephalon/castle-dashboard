@@ -14,7 +14,8 @@ Welche Datei wofür zuständig ist. [Zurück zur Übersicht](../README.md)
 - `public/dragon.js`, `public/village.js`, `public/rooms.js`, `public/watch.js`, `public/court.js`: Drache, Dorf, Szenen hinter den Fenstern, Wachmann und Dieb, König und Ausguck. Gleicher Aufbau wie `guests.js`.
 - `public/events.js`: wie oft jedes Ereignis kommt und was das Wetter daraus macht, alles in einer Tabelle.
 - `public/visitors.js`, `public/wonders.js`, `public/fair.js`, `public/festive.js`: Besucher, die großen Überraschungen, Zirkus und Markt, Weihnachtsbeleuchtung.
-- `public/moments.js`, `public/tales.js`: die kleinen Szenen, erst an Türmen und Terrasse, dann auf Fluss, Ufer und am Himmel.
+- `public/moments.js`, `public/tales.js`: die kleinen Szenen, erst an Türmen und Terrasse, dann auf Fluss, Ufer und am Himmel. `public/stages.js` enthält ihre gemeinsamen Regeln, wer wo Platz hat.
+- `public/fire.js`, `public/flames.js`, `public/blaze.js`: Flammen und Funken für alle, die kleinen Szenen mit Feuer, der große Dachbrand mit Löschboot.
 - `public/gate.js`, `public/knights.js`: das Tor mit Gesicht und die beiden Ritter.
 - `public/kind/`: der Kindermodus, nur HTML, Manifest und Symbole. Der Code ist derselbe.
 - `public/source.js`, `public/device.js`: woher die Werte kommen und wie gezeichnet wird. Die Android-App tauscht nur diese beiden Dateien aus.

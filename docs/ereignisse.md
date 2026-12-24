@@ -9,13 +9,14 @@ Wer wann im Bild erscheint und wovon das abhängt. [Zurück zur Übersicht](../R
 | Stufe | Normal | Kindermodus | Ereignisse |
 |---|---|---|---|
 | häufig (`often`) | alle paar Minuten | alle 1 bis 3 Minuten | Drache, Zug, Frachtschiff, Leute am Ufer, Tor, Schritte und Zauber hinter den Fenstern |
-| regelmäßig (`regular`) | mehrmals am Tag | alle paar Minuten bis mehrmals pro Stunde | Dieb, König, Ausguck, Ritterkampf, Erfinder mit Flugmaschine, Luftballons, Papierflieger, Flaschenpost, Seiltänzer, Fallschirmspringer, Badeente, Luftschiff, fliegender Teppich, Surfer |
+| regelmäßig (`regular`) | mehrmals am Tag | alle paar Minuten bis mehrmals pro Stunde | Dieb, König, Ausguck, Ritterkampf, Erfinder mit Flugmaschine, Luftballons, Papierflieger, Flaschenpost, Seiltänzer, Fallschirmspringer, Badeente, Luftschiff, fliegender Teppich, Surfer, Dachbrand mit Löschboot |
 | alle paar Tage (`seldom`) | etwa an jedem dritten Tag | täglich | Heißluftballon, U-Boot, Seeungeheuer, Hexe, Ufo, Wal, Piraten, Rakete, Krake, Dinosaurier |
 
 - Alle ab dem Erfinder und dem U-Boot, außer Ritterkampf und Tor, teilen sich ihre Auftritte (`VISITS` in `visitors.js`): Es ist immer nur einer da und nur, solange der Drache auf seinem Hügel liegt. Fehlt der Platz, kommt ein anderer.
 - Wetter: Der Erfinder startet nur bei Tag, trocken und unter 6 m/s Wind. Flaschenpost kommt öfter nach Regen und bei Wind, U-Boot bei Nebel und Regen, das Seeungeheuer bei Gewitter, Nebel und Dunkelheit, das Ufo bei klarem Sternenhimmel, die Hexe bei Wind, Gewitter und sicher an Halloween und in der Walpurgisnacht.
 - Surfer: nur im Sommer bei Tag, ohne Gewitter und Nebel. Ab 3,5 m/s Wind mit Segel, sonst auf der Welle des Frachtschiffs.
 - Ritter: kämpfen auf der Terrasse, bei Regen selten, bei Gewitter und solange ein Dieb unterwegs ist nie.
+- Dachbrand: Ein Funke aus dem Kamin steckt das Dach an, Diener schütten Eimer, das Löschboot löscht vom Fluss aus. Nur trocken, unter 9 m/s Wind und bei offenem Fluss, nicht zusammen mit König, Dieb oder Torspiel. Er ist nur Theater und kein Alarm: Ein ausgefallener Dienst zeigt sich weiter an dunklen Fenstern und roter Nummer.
 - Tor: Das Gesicht schaut jedem nach und schläft nachts. Alle zehn Minuten, im Kindermodus alle zwei, öffnet es sich und lässt etwas heraus. Je mehr Pi-hole blockt, desto tiefer hängen die Zähne.
 - König: tritt bei Tageslicht aus einer Tür neben dem Tor und winkt, bei Regen selten und dann mit Schirm, nie bei Gewitter oder solange ein Dieb unterwegs ist. Der Wachmann nimmt vor ihm Haltung an.
 - Ausguck: ein Wachmann steigt auf den mittleren Turm und schaut mit dem Fernglas zu beiden Seiten, bei Nebel und Regen seltener, bei Gewitter nie.
@@ -23,9 +24,11 @@ Wer wann im Bild erscheint und wovon das abhängt. [Zurück zur Übersicht](../R
 
 ## Kleine Szenen
 
-Zwischen den großen Ereignissen passiert an fünf Orten etwas Kleines: Türme, Terrasse, Fluss, Ufer und Himmel. An jedem Ort läuft höchstens eine Szene, und sie weicht Dieb, Rittern, Drache und Besuchern aus. Chancen und Wetter stehen am Ende der Tabelle in `events.js`, die Abstände (`every`) je Ort in `moments.js` und `tales.js`. Je weniger Szenen gerade möglich sind, desto öfter bleibt ein Ort leer.
+Zwischen den großen Ereignissen passiert an fünf Orten etwas Kleines: Türme, Terrasse, Fluss, Ufer und Himmel. An jedem Ort läuft höchstens eine Szene, und sie weicht Dieb, Rittern, Drache und Besuchern aus. Chancen und Wetter stehen am Ende der Tabelle in `events.js`, die Abstände (`every`) je Ort in `moments.js` und `tales.js`. Die Szenen mit Feuer stehen in `flames.js`. Je weniger Szenen gerade möglich sind, desto öfter bleibt ein Ort leer.
 
-![Alle zwanzig kleinen Szenen](szenen.png)
+![Zwanzig kleine Szenen](szenen.png)
+
+![Dachbrand mit Löschboot und die zehn kleinen Szenen mit Feuer](feuer.png)
 
 | Ort | Szene | Wann |
 |---|---|---|
@@ -36,21 +39,31 @@ Zwischen den großen Ereignissen passiert an fünf Orten etwas Kleines: Türme, 
 | | Rapunzel und der Prinz | bis in die Dämmerung, trocken |
 | | Eule auf der Gaube | nachts, trocken |
 | | Storch mit Bündel für den Kamin | März bis August, bei Tageslicht und trocken |
+| | Koch mit angebranntem Kuchen | 6 bis 23 Uhr |
+| | Phönix verbrennt und schlüpft neu | trocken, vor allem nachts |
 | Terrasse | Hofnarr jongliert mit fünf Bällen | bei Tageslicht und trocken |
 | | Minnesänger, bekommt eine Rose oder einen Eimer Wasser | ab dem späten Nachmittag bis 23 Uhr, trocken |
 | | Sieben Zwerge, im Dunkeln mit Laternen | 6 bis 23 Uhr, eher morgens und abends |
 | | Bremer Stadtmusikanten | alle paar Tage |
 | | Schneeballschlacht | Dezember bis Februar und bei Frost |
+| | Kanonensalut, der letzte Schuss mit Blumen | bei Tageslicht und trocken, an Silvester und Neujahr deutlich öfter |
+| | Feuerspucker mit Fackeln | ab der Dämmerung bis 23 Uhr, trocken |
 | Fluss | Froschkönig fängt eine Fliege | ab 6 °C, bei Regen öfter |
 | | Zwei Schwäne, deren Hälse ein Herz bilden | bei Tageslicht und trocken, nicht auf Eis |
 | | Mäuse-Regatta in Nussschalen | 6 bis 23 Uhr, im Dunkeln mit Laternen |
 | | Robbe mit Ball, auf der Scholle oder am Eisloch | Dezember bis Februar und bei Frost |
+| | Schwimmende Lichter | ab Sonnenuntergang bis 23 Uhr, trocken und ohne Frost |
 | Ufer | Hase und Igel laufen um die Wette | bei Tageslicht, nicht bei Schnee |
 | | Schäfchen zählen am Hügel | nachts, trocken |
+| | Schmied im Gewölbe unter der Terrasse | 6 bis 23 Uhr, bei Regen öfter |
+| | Rumpelstilzchen tanzt ums Feuer | nachts, trocken |
+| | Mädchen mit den Schwefelhölzern, hier mit gutem Ende | an Winterabenden bis 23 Uhr, zu Weihnachten öfter |
 | Himmel | Baron Münchhausen auf der Kanonenkugel | alle paar Tage, trocken |
 | | Wolke als Schaf, Herz, Wal, Krone oder Drache | bei Tag und nicht zu trübem Himmel |
+| | Himmelslaternen steigen auf | nachts bis 23 Uhr, trocken, unter 4 m/s Wind, an Silvester deutlich öfter |
+| | Signalfeuer von Gipfel zu Gipfel, das Schloss antwortet | nachts, trocken und nicht zu trüb |
 
-Bei Gewitter gibt es keine davon. Auf schmalen Bildschirmen fehlen Hase und Igel sowie die Schäfchen, weil neben dem Schloss kein Platz ist.
+Bei Gewitter arbeitet nur der Schmied weiter. Auf schmalen Bildschirmen fehlen Hase und Igel, die Schäfchen, Rumpelstilzchen, das Mädchen und die Signalfeuer, weil neben dem Schloss kein Platz ist.
 
 ## Gäste
 
