@@ -12,6 +12,7 @@ const ANYWAY = 10;                                 // from this value on it come
 /**
  * Tier and weather of every event. 0 keeps it away, 1 is usual.
  * The events in the middle part share their opportunities (see visitors.js), there the numbers are weights against each other.
+ * So do the small scenes in the last part, each with the others at the same place (see moments.js).
  */
 const EVENTS = {
   dragon: ['often', ({ dragon, rain, wind }) => dragon !== 'lively' ? 0 : rain ? 0.4 : wind > 9 ? 0.5 : 1],
@@ -47,6 +48,32 @@ const EVENTS = {
 
   gate: ['often', ({ storm }) => storm ? 0.4 : 1],                                                   // from here on again everybody for himself
   duel: ['regular', ({ light, storm, rain, snow }) => storm ? 0 : rain && !snow ? 0.15 : light ? 1 : 0.6],
+
+  // Roofs and towers
+  sweep: ['often', ({ day, dry, wind, lucky }) => day && dry && wind < 8 ? lucky ? 5 : 1 : 0],                  // brings luck for the new year
+  bubbles: ['often', ({ day, dry, cold, wind, sunny }) => day && dry && !cold && wind < 6 ? sunny ? 2 : 1 : 0],
+  holle: ['often', ({ light, storm, snow, cold }) => !light || storm ? 0 : snow ? 4 : cold ? 1.5 : 0.4],        // when she shakes the beds, it snows
+  fanfare: ['often', ({ light, dry }) => light && dry ? 1 : 0],
+  rapunzel: ['often', ({ altitude, dry, wind }) => altitude > -6 && dry && wind < 8 ? 1 : 0],
+  owl: ['often', ({ dark, dry, wind }) => dark && dry && wind < 7 ? 1.2 : 0],
+  // Terrace
+  jester: ['often', ({ light, dry, sunny }) => light && dry ? sunny ? 2 : 1 : 0],
+  bard: ['often', ({ altitude, dry, evening, cold }) => dry && evening && altitude < 10 ? cold ? 0.7 : 1.5 : 0],
+  dwarfs: ['often', ({ storm, awake, altitude }) => storm || !awake ? 0 : altitude < 8 ? 1.2 : 0.5],            // to the mine in the morning, back in the evening
+  musicians: ['seldom', ({ storm, awake }) => storm || !awake ? 0 : 1],
+  snowballs: ['often', ({ frost, light, storm, rain, snow }) => frost && light && !storm && (!rain || snow) ? 2 : 0],
+  // River
+  frog: ['often', ({ frost, cold, light, storm, rain }) => frost || cold || !light || storm ? 0 : rain ? 3 : 1],
+  swans: ['often', ({ open, light, dry, wind }) => open && light && dry && wind < 7 ? 1 : 0],
+  nutshells: ['often', ({ frost, storm, awake, wind }) => frost || storm || !awake || wind > 8 ? 0 : 1],
+  seal: ['often', ({ frost, light, storm }) => frost && light && !storm ? 1.5 : 0],
+  // Banks and hills
+  hare: ['often', ({ light, storm, rain, snow }) => !light || storm || snow ? 0 : rain ? 0.3 : 1],
+  sheep: ['often', ({ dark, dry }) => dark && dry ? 1.2 : 0],
+  // Sky
+  baron: ['seldom', ({ dry, wind, alone, awake }) => dry && wind < 10 && alone && awake ? 1 : 0],
+  stork: ['often', ({ season: { month }, light, dry, wind }) => month > 1 && month < 8 && light && dry && wind < 8 ? 1 : 0],
+  shapes: ['often', ({ day, dry, cover, wind }) => day && dry && cover < 0.75 && wind < 8 ? 1.5 : 0],
 };
 
 /** What may happen now? Takes the state of the scene, see `updateScene()`. */
@@ -56,9 +83,27 @@ export function events(now, mood) {
     ...mood, day: altitude > 1, light: altitude > -4, dark: night > 0.3, dry: !rain && !fog, open: frost < 2,
     alone: !guests.sleigh && !guests.fireworks,                                   // nobody else in the night sky
     eerie: date === 931 || date === 330,                                          // Halloween, Walpurgis Night
+    lucky: date === 1131 || date === 1,                                           // turn of the year
+    awake: now.getHours() > 5 && now.getHours() < 23,
+    evening: now.getHours() > 14 && now.getHours() < 23,
   };
   return Object.fromEntries(Object.entries(EVENTS).map(([name, [tier, likely]], i) => {
     const { turns, days } = TIERS[tier], odds = likely(weather);
     return [name, { turns: turns[page], salt: 60 + i, odds: odds >= ANYWAY || chance(today, 60 + i) < days[page] ? odds : 0 }];
   }));
+}
+
+/**
+ * One of several events that share their opportunities, `place` gives its column or nothing if there is no room.
+ * Steps of the golden ratio: neighbouring turns hardly ever pick the same.
+ */
+export function pick({ state }, names, turn, place) {
+  let rest = names.map(name => [name, state.events[name].odds]).filter(([, weight]) => weight);
+  while (rest.length) {
+    let at = turn * 0.618034 % 1 * rest.reduce((sum, [, weight]) => sum + weight, 0);
+    const [name] = rest.find(([, weight]) => (at -= weight) < 0) ?? rest[0], x = place(name);
+    if (x !== null) return { name, turn, x };
+    rest = rest.filter(([other]) => other !== name);
+  }
+  return null;
 }

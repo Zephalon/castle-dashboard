@@ -1,6 +1,7 @@
 // Visitors that share their opportunities: only one of them is there at a time, and only while the dragon is at home.
 import { WATER, crest, near } from './castle.js';
 import { ROUND } from './dragon.js';
+import { pick } from './events.js';
 import { BREEZE, SPARKS, balloonAt, swimmers } from './guests.js';
 import { GLOW, WHITE, chance, clamp, facing, mirrored, mix, puff, ramp, range, tinted } from './pixels.js';
 import { BANK, splash, surface } from './water.js';
@@ -8,6 +9,7 @@ import { raid } from './watch.js';
 import { ROPE, glide, paintAirship, paintCarpet, paintDino, paintDuckie, paintJumpers, paintKraken, paintPirates, paintRocket, paintRope, paintWhale, paintWindsurfer, sparkle } from './wonders.js';
 
 const VISITS = { every: [ROUND.every[0] * 2, ROUND.every[1]], after: ROUND.takes + 4, notice: 6 };   // seconds, a multiple of the rounds of the dragon
+const LONGEST = 50;                                                                                    // no visitor stays longer
 const BARN = 98, MEADOW = 100, HOVER = 80, TOWER = [124, 72];                                           // columns and rows
 
 const SKIN = [240, 190, 150], CORK = [186, 134, 84], PAPER = [246, 238, 216];
@@ -55,7 +57,7 @@ const WINGS = [[-5, ['vvvv.......', '.vvvvv.....', '..vrvvvv...', '...vvrvvvv.',
 const COW = ['.....h', 'wwkwwp', 'wkkww.', 'w..w..'];
 
 /** Left edge of a stretch of the river that stays free of boat and ducks the whole time, or nothing. */
-function berth(scene, turn, start, takes, span, from = 4, to = scene.width - 4) {
+export function berth(scene, turn, start, takes, span, from = 4, to = scene.width - 4) {
   if (raid(scene, start, start + takes)) return null;
   const taken = range(takes / 4 + 1, i => swimmers(scene, start + i * 4)).flat();
   const free = range(Math.max(0, Math.floor((to - from - span) / 5) + 1), i => from + i * 5).filter(x => taken.every(([a, b]) => x + span + 4 < a || x - 4 > b));
@@ -121,15 +123,17 @@ export class Visitors {
   }
 
   choose(scene, turn, start) {
-    let rest = Object.keys(VISITORS).map(name => [name, scene.state.events[name].odds]).filter(([, weight]) => weight);
-    while (rest.length) {
-      // Steps of the golden ratio: neighbouring turns hardly ever pick the same
-      let pick = turn * 0.618034 % 1 * rest.reduce((sum, [, weight]) => sum + weight, 0);
-      const [name] = rest.find(([, weight]) => (pick -= weight) < 0) ?? rest[0], x = VISITORS[name].place(scene, turn, start);
-      if (x !== null) return { ...VISITORS[name], name, turn, x };
-      rest = rest.filter(([other]) => other !== name);
-    }
-    return null;
+    const found = pick(scene, Object.keys(VISITORS), turn, name => VISITORS[name].place(scene, turn, start));
+    return found && { ...VISITORS[found.name], ...found };
+  }
+
+  /** Will somebody be on the given layer between two moments? */
+  expects(scene, layer, from, to) {
+    const every = scene.interval(VISITS);
+    return [from, to].some(clock => {
+      const turn = Math.floor(clock / every), start = turn * every + VISITS.after, visit = start < to && start + LONGEST > from && this.choose(scene, turn, start);
+      return visit && visit.layer === layer;
+    });
   }
 
   /** `layer`: 'sky' is behind houses and castle, 'castle' before its walls and behind the terrace, 'river' on the water. */

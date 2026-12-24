@@ -11,13 +11,13 @@ import { paintRooms } from './rooms.js';
 import { paintAdrift, paintAurora, paintDrift, paintFlock, paintGarden } from './seasons.js';
 import { paintFarVillage, paintPath, paintVillage } from './village.js';
 import { Visitors } from './visitors.js';
+import { Moments } from './moments.js';
 import { audience, paintKing, paintLookout } from './court.js';
 import { gateShow, paintGate, paintGateShow } from './gate.js';
 import { duel, paintDuel } from './knights.js';
 import { Watch } from './watch.js';
 
 const CREAM = [246, 236, 220], ALARM = [214, 58, 52];
-const DIGITS = { 1: '010110010010111', 2: '110001010100111', 3: '110001010001110', 4: '101101111001001', 5: '111100110001110', 6: '011100111101111', 7: '111001010010010', 8: '111101111101111', 9: '111101111001110' };
 const SKATER = ['.hh..', '.ff..', 'rrrr.', '.rr.r', '.bb..', 'b..b.', 'k..kk'];
 const RAINBOW = [[236, 98, 92], [244, 158, 84], [248, 222, 110], [112, 200, 128], [96, 158, 236], [156, 116, 220]];
 const SKY_BANDS = 26, WATER_BANDS = 7, FOG_STEPS = 9, HORIZON = 130, REFLECTION = 0.62;
@@ -44,6 +44,7 @@ export class Scene {
     this.layers = [this.sky, this.hills, this.land, this.front, this.cloud, this.ice, this.mountains.still];
     this.watch = new Watch();
     this.visitors = new Visitors();
+    this.moments = new Moments();
     this.decided = {};        // event -> turn -> does it take place?
     this.around = {};         // guest -> what is shown of it and how clearly, see `gently()`
     this.tick = 0;
@@ -263,12 +264,15 @@ export class Scene {
     this.king = audience(this);
     this.watch.move(this);
     this.visitors.move(this);
+    this.moments.move(this);
     const { view, width, height, left, top } = this;
     view.reset(width, height).stamp(this.sky.shown);
     this.paintHeavens(view);
     view.stamp(this.hills.shown).origin(left, top);
     paintFarVillage(view, this);
+    this.moments.paint(view, this, 'hills');
     this.visitors.paint(view.origin(), this, 'sky');
+    this.moments.paint(view, this, 'sky');
     view.stamp(this.land.shown).origin(left, top);
     paintVillage(view, this);
     paintFair(view, this);
@@ -280,9 +284,11 @@ export class Scene {
     paintKing(view, this);
     paintDuel(view, this);
     this.watch.paintTerrace(view, this);
+    this.moments.paint(view.origin(left, top), this, 'castle');
     this.visitors.paint(view.origin(), this, 'castle');
     view.stamp(this.front.shown).origin(left, top);
     paintPath(view, this);
+    this.moments.paint(view, this, 'path');
     this.watch.paintWall(view, this);
     this.paintLife(view);
     paintLamps(view, this);
@@ -325,6 +331,7 @@ export class Scene {
     if (state.rainbow) p.faded(0.4 * state.rainbow, () => p.stamp(this.rainbow));
     const drift = tick * 0.02 + this.blown * 0.012;
     range(8, i => p.faded((state.cover * 7 - i) * (1 - state.mist), () => p.stamp(this.cloud.shown, (i * 0.37 * width + drift * (1 + i % 3)) % (width + 60) - 50, top + 34 + (i * 23) % 50)));
+    this.moments.paint(p, this, 'clouds');
     if (state.thunder) {
       if (state.storm && tick % THUNDER < 3) this.paintLightning(p);
       // Dark clouds side by side, the lightning comes out of them
@@ -439,6 +446,7 @@ export class Scene {
     paintAdrift(p, this);
     paintRiverGuests(p, this);
     this.visitors.paint(p, this, 'river');
+    this.moments.paint(p, this, 'river');
   }
 
   /** Skates back and forth on the frozen river. */
@@ -462,7 +470,7 @@ export class Scene {
     const [centre, middle] = PLACES[id].badge, active = this.active === id, down = this.state.up[id] === false;
     const x = centre - 3, y = middle - 4, back = active ? GLOW : down ? ALARM : INK;
     p.rect(x + 1, y, 5, 9, back).rect(x, y + 1, 7, 7, back);
-    [...DIGITS[number]].forEach((cell, i) => cell === '1' && p.dot(x + 2 + i % 3, y + 2 + Math.floor(i / 3), active ? INK : CREAM));
+    p.digit(x + 2, y + 2, number, active ? INK : CREAM);
     if (active) range(3, row => p.rect(centre - 2 + row, y - 6 + row + (this.tick >> 2 & 1), 5 - row * 2, 1, GLOW));
   }
 

@@ -9,7 +9,8 @@ const SHADE = [92, 44, 48], PALE = [128, 96, 96], FLAME = [255, 250, 222], MAGIC
 const BALLROOM = [[255, 196, 120], [255, 160, 158], [226, 172, 255], [255, 222, 140]];
 
 const FIGURE = [['.kk.', '.kk.', 'kkkk', 'kkkk', '.kk.'], ['.kk.', '.kk.', 'kkkk', 'kkkk', 'kkkk']];
-const COUPLE = ['.kk.dd.', '.kk.dd.', 'kkkkdd.', 'kkk.ddd', 'kk.dddd'], GHOST = ['.w.', 'kwk', 'www', 'www', 'w.w'], NOTE = ['.nn', '.n.', 'nn.'];
+const COUPLE = ['.kk.dd.', '.kk.dd.', 'kkkkdd.', 'kkk.ddd', 'kk.dddd'], GHOST = ['.w.', 'kwk', 'www', 'www', 'w.w'];
+export const NOTE = ['.nn', '.n.', 'nn.'];
 
 /** Who is up at this time? */
 export function rooms(now, mood) {

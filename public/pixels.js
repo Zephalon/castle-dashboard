@@ -6,6 +6,8 @@ const MATRIX = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
 export const GLOW = [255, 207, 122], WHITE = [255, 255, 255], INK = [18, 16, 34];
 
+const DIGITS = { 1: '010110010010111', 2: '110001010100111', 3: '110001010001110', 4: '101101111001001', 5: '111100110001110', 6: '011100111101111', 7: '111001010010010', 8: '111101111101111', 9: '111101111001110' };
+
 /** Ordered dithering threshold (0..1) for a pixel. */
 export const bayer = (x, y) => (MATRIX[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
 export const mix = (a, b, t) => a.map((value, i) => value + (b[i] - value) * t);
@@ -157,6 +159,12 @@ export class Painter {
   /** Bitmap given as rows of characters; `colours` maps characters to colours, others stay empty. */
   sprite(x, y, rows, colours) {
     rows.forEach((row, dy) => [...row].forEach((cell, dx) => colours[cell] && this.dot(x + dx, y + dy, colours[cell])));
+    return this;
+  }
+
+  /** A number from 1 to 9, 3 by 5 pixels. */
+  digit(x, y, number, colour) {
+    [...DIGITS[number]].forEach((cell, i) => cell === '1' && this.dot(x + i % 3, y + Math.floor(i / 3), colour));
     return this;
   }
 

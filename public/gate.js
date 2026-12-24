@@ -73,11 +73,12 @@ export function paintGate(p, scene) {
 }
 
 /** Whom do the eyes follow? */
-function watched({ gate, watch, king, duel, visitors, left }) {
+function watched({ gate, watch, king, duel, visitors, moments, left }) {
   if (gate) return gate.kind === 'tongue' ? MIDDLE + Math.sin(gate.time * 2) * 60 : gate.x;
   if (watch.thief && watch.thief.does !== 'hide') return watch.place(watch.thief.x);
   if (duel) return duel.middle;
-  if (visitors.visit?.layer === 'river') return visitors.visit.x - left;
+  const swims = visitors.visit?.layer === 'river' ? visitors.visit : moments.at('river');
+  if (swims) return swims.x - left;
   return king ? king.x : watch.guard.x;
 }
 

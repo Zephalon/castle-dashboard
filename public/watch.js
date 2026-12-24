@@ -7,6 +7,7 @@ const PROWL = { every: [675, 120], takes: 70, path: 10, climb: 15 };          //
 export const FLOOR = 138;
 const BEAT = [112, 284], ROPE = 113, LOOT = 140;                  // columns, for the thief as seen from the left bank
 const SEEN = 64;                                                               // steps until he is out of sight
+const STAGE = 168;                                                             // up to this column the terrace belongs to the artists, see moments.js
 const RESPECT = [7, 13];                                                       // distance at which the guard stands before the king
 const PACE = { guard: 1 / 3, chase: 1.6, loot: 0.34, flight: 1.8, swim: 0.8 }; // pixels per step of the animation
 
@@ -51,9 +52,9 @@ export class Watch {
       if (guard.runs) this.walk(Math.sign(way) * PACE.chase);
       else guard.right = !thief.left;
     } else {
-      const { king, duel } = scene, crowded = duel && guard.x > ARENA - 16, way = king?.waits ? king.x - guard.x - 2 : 0, away = Math.abs(way);
+      const { king, duel, moments } = scene, [edge, side] = (duel || moments.at('towers')?.crowds) && guard.x > ARENA - 16 ? [ARENA, 1] : moments.at('terrace')?.crowds && guard.x < STAGE + 16 ? [STAGE, -1] : [], way = king?.waits ? king.x - guard.x - 2 : 0, away = Math.abs(way);
       guard.runs = false;
-      if (crowded) guard.x > ARENA ? this.walk(-PACE.chase) : guard.right = true;   // watches the knights
+      if (side) (guard.x - edge) * side > 0 ? this.walk(-side * PACE.chase) : guard.right = side > 0;   // makes room and watches the knights or the artists
       else if (away >= RESPECT[0] && away <= RESPECT[1]) guard.right = way > 0;
       else this.walk(guard.right ? PACE.guard : -PACE.guard);
       if (guard.x <= BEAT[0] || guard.x >= BEAT[1]) guard.right = guard.x <= BEAT[0];

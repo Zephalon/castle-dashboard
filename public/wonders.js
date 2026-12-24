@@ -4,9 +4,22 @@ import { DOORS, WATER, near } from './castle.js';
 import { SPARKS } from './guests.js';
 import { GLOW, INK, WHITE, bayer, chance, clamp, facing, mix, puff, ramp, range, tinted } from './pixels.js';
 import { BANK, NEAR, afloat, splash, surface } from './water.js';
+import { NOTE } from './rooms.js';
 import { FLOOR } from './watch.js';
 
 const SKIN = [240, 190, 150], RED = [208, 62, 46], STEEL = [206, 212, 226], PITCH = [70, 50, 48];
+
+const HEART = ['h.h', 'hhh', '.h.'];
+export const ROSE = [255, 112, 138];
+
+/** From 0 to 1 at the beginning and back at the end. */
+export const shown = (time, takes, lasts = 1.5) => ramp(time, 0, lasts) - ramp(time, takes - lasts, takes);
+
+/** Does something (`what` gets the scene) go on at any time between `start` and the end? */
+export const during = (scene, start, takes, what) => range(takes / 3 + 1, i => start + i * 3).some(clock => what(Object.create(scene, { clock: { value: clock } })));
+
+/** A heart that rises and fades, `age` in seconds. */
+export const love = (p, x, y, age) => age > 0 && age < 3 && p.faded(3 - age, () => p.sprite(Math.round(x + Math.sin(age * 3)), Math.round(y - age * 4), HEART, { h: ROSE }));
 
 /** Crosses the picture in a gentle wave and stays below the texts: gives the place at a share of the way. */
 export function glide(scene, { turn }, half, lift = 0, waves = 11) {
@@ -176,14 +189,13 @@ const DUCKIE = [
   '..yyyyyyyyyyyyyyyy..',
   '...ddyyyyyyyyyydd...',
 ];
-const TONE = ['.nn', '.n.', 'nn.'];
 
 /** Pops up, squeaks and goes under again. Nobody knows who has such a large bathtub. */
 export function paintDuckie(p, scene, { turn, x: start, time, takes }) {
   const { top, clock } = scene, right = turn % 2 === 0, line = top + WATER + BANK + 2, up = clamp(ramp(time, 0.5, 1.6) * 1.15) - ramp(time, takes - 2.5, takes - 1), x = Math.round(start + 2 + (right ? time : takes - time) * 0.35), dim = scene.dim(0.3), squeaks = clock % 9 < 1.4;
   const height = up * 15, y = Math.round(line - height + (up > 0.9 && Math.sin(clock * 1.8) > 0.3 ? 1 : 0) + (squeaks ? 1 : 0));
   surface(p, scene, line, x, 20, height, () => facing(p, x, y, 20, right).sprite(0, 0, DUCKIE, tinted({ y: [255, 214, 62], l: [255, 238, 140], d: [232, 170, 44], o: [244, 126, 44], k: clock % 5 < 0.2 ? [232, 170, 44] : INK, w: WHITE }, dim)));
-  if (squeaks && up > 0.9) range(2, i => p.faded(1.4 - clock % 9, () => p.sprite(x + (right ? 20 : -4) + i * 5 * (right ? 1 : -1), y + 1 - i * 3 - Math.round(clock % 9 * 3), TONE, { n: scene.steam(1) })));
+  if (squeaks && up > 0.9) range(2, i => p.faded(1.4 - clock % 9, () => p.sprite(x + (right ? 20 : -4) + i * 5 * (right ? 1 : -1), y + 1 - i * 3 - Math.round(clock % 9 * 3), NOTE, { n: scene.steam(1) })));
   for (const at of [0.7, takes - 1.6]) splash(p, scene, x + 10, line, time - at, 2);
 }
 
