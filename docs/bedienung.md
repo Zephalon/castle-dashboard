@@ -12,7 +12,7 @@ Der Knopf unten rechts öffnet auf beiden Seiten ein Menü für Uhrzeit, Jahresz
 
 ## Bildausschnitt
 
-Das Schloss wird so groß wie möglich gezeichnet, immer in ganzen Bildpunkten. Auf Tablets mit feinem Display (Touch, kurze Seite ab 600 CSS-Pixeln, lange Seite ab 2400 Bildpunkten) ist es eine Stufe kleiner, damit mehr Landschaft zu sehen ist. Die Regel steht in `tablet()` in `app.js`.
+Das Schloss wird so groß wie möglich gezeichnet, immer in ganzen Bildpunkten. Auf Tablets mit feinem Display (Touch, kurze Seite ab 600 CSS-Pixeln, lange Seite ab 2400 Bildpunkten) ist es eine Stufe kleiner, damit mehr Landschaft zu sehen ist. Der Live-Hintergrund lässt dort zusätzlich oben Platz für Uhr und Widgets (`WIDGETS`). Die Regel steht in `tablet()` in `app.js`.
 
 ## Tiefe
 

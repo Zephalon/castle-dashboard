@@ -25,6 +25,7 @@ const SKY = 1000;         // milliseconds until sky and weather move on a little
 const FROST = 0.5;        // up to this temperature rain is shown as snow
 const AFTERGLOW = 1800;   // seconds after a shower in which a rainbow may still show
 const DOWNPOUR = 4;       // rain value that counts as full strength
+const WIDGETS = 0.12;     // share of the height the wallpaper of a tablet leaves to clock and widgets
 
 const $ = selector => document.querySelector(selector);
 const each = (selector, run) => document.querySelectorAll(selector).forEach(run);
@@ -83,7 +84,9 @@ function fit() {
   scene.resize(view.width, view.height);
   // Keep the castle below the texts if they would cover it otherwise
   const edge = SIZE.castle / 2 * scene.scale, middle = view.left + view.width / 2, covered = texts.some(box => box.right > middle - edge && box.left < middle + edge);
-  scene.resize(view.width, view.height, covered ? Math.max(...texts.map(box => box.bottom)) - view.top : 0, tablet() ? 1 : 0);
+  // On the home screen of a tablet there are a clock and widgets where the app has its texts
+  const back = tablet() ? 1 : 0, headroom = $('.wallpaper') ? back * view.height * WIDGETS : covered ? Math.max(...texts.map(box => box.bottom)) - view.top : 0;
+  scene.resize(view.width, view.height, headroom, back);
   const { margin, scale } = scene;
   scene.quiet = texts.map(box => ({ left: box.left / scale + margin - 2, right: box.right / scale + margin + 2, bottom: (box.bottom - view.top) / scale + margin + 2 }));
   const { style } = $('#stage');
