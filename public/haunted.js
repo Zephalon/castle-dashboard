@@ -3,6 +3,7 @@ import { CHIMNEY } from './castle.js';
 import { shout } from './letters.js';
 import { bend, unroof } from './magic.js';
 import { INK, WHITE, chance, clamp, facing, mix, puff, ramp, range, tinted } from './pixels.js';
+import { shown } from './stages.js';
 
 const PALE = [214, 236, 252], MIST = [142, 172, 214], EERIE = [120, 255, 206], CHEEK = [255, 158, 178];
 // The hem waves, `h` is where the head sits
@@ -37,7 +38,7 @@ function tour(time) {
 export function paintGhost(p, scene, { time, takes }) {
   const { clock, windows, state } = scene, [x, y] = tour(time), sway = Math.sin(clock * 2.2) * 2, seen = Math.min(...INSIDE.map(([from, to]) => clamp(Math.max(from - time, time - to) * 1.6)), (takes - time) * 1.5);
   for (const pane of windows) {
-    const near = clamp(1.5 - Math.hypot(pane.x + 1 - x, (pane.y - y) * 0.8) / 13);
+    const near = clamp(1.5 - Math.hypot(pane.x + 1 - x, (pane.y - y) * 0.8) / 13) * shown(time, takes, 1);
     if (near) p.faded(near * 0.85, () => p.rect(pane.x, pane.y, pane.width, pane.height, mix(EERIE, INK, 0.25 + chance(Math.floor(clock * 7), pane.x) * 0.5)));
   }
   const play = time - 22, tossed = play > 0 && play < 5.4 ? play % 1.8 / 1.8 : 0, calls = time > 17.6 && time < 21, tall = Math.sin(tossed * Math.PI);
@@ -73,7 +74,7 @@ function paintShroud(p, scene, { time, x, y, up, laughs }) {
   // Wisps of mist gather from all sides
   range(46, i => {
     const age = (time * 0.17 + i / 46) % 1, away = (1 - age) * (90 + chance(i, 301) * 60), angle = i * 2.4 + age * 3, wx = left + FACE[0] + Math.cos(angle) * away * 1.3, wy = top + 80 + Math.sin(angle) * away * 0.5;
-    p.faded(Math.min(age, 1 - age) * 1.6 * (1 - ramp(time, RISES[1] - 3, RISES[1])), () => puff(p, Math.round(wx), Math.round(wy), 2 + i % 3, i % 2 ? PALE : EERIE));
+    p.faded(Math.min(age, 1 - age) * 1.6 * (ramp(time, 0, 3) - ramp(time, RISES[1] - 3, RISES[1])), () => puff(p, Math.round(wx), Math.round(wy), 2 + i % 3, i % 2 ? PALE : EERIE));
   });
   if (up < 0.02) return;
   const crown = y - 42 * size, half = WIDE * size;

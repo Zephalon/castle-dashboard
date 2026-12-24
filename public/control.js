@@ -2,7 +2,7 @@
 // and after loading the page again everything is as it is outside.
 import { usual } from './mountains.js';
 
-const SEASONS = { today: ['heute'], spring: ['Frühling', 3, 26], summer: ['Sommer', 6, 12], autumn: ['Herbst', 9, 22], winter: ['Winter', 0, 20], christmas: ['Weihnachten', 11, 20] };   // month, day
+const SEASONS = { today: ['heute'], spring: ['Frühling', 3, 26], summer: ['Sommer', 6, 12], autumn: ['Herbst', 9, 22], halloween: ['Halloween', 9, 31], winter: ['Winter', 0, 20], christmas: ['Weihnachten', 11, 20], eve: ['Silvester', 11, 31, [23, 59, 40]] };   // month, day, and the time from which it is played
 const WEATHERS = {
   outside: ['wie draußen'],
   sun: ['Sonne', { rain: 0, humidity: 55, wind: 2.5, cover: 0 }],
@@ -44,8 +44,9 @@ export class Control {
 
   /** Date and time of the picture. */
   now(real = new Date()) {
-    const now = new Date(real), [, month, day] = SEASONS[this.season];
+    const now = new Date(real), [, month, day, from] = SEASONS[this.season];
     if (month !== undefined) now.setMonth(month, day);
+    if (from && this.minutes === null) return new Date(now.setHours(...from, 0) + performance.now() - this.began);
     if (this.minutes !== null) now.setHours(Math.floor(this.minutes / 60), this.minutes % 60);
     return now;
   }
@@ -66,7 +67,7 @@ export class Control {
     };
     const slider = element('input', { type: 'range', min: 0, max: 1430, step: 10, id: 'clock', oninput: () => change({ minutes: +slider.value }) }), output = element('output', { htmlFor: 'clock' });
     const choice = (title, name, entries) => element('fieldset', { style: `--columns: ${Object.keys(entries).length / 2}` }, element('legend', { textContent: title }), ...Object.entries(entries).map(([value, [text]]) =>
-      element('label', {}, element('input', { type: 'radio', name, value, onchange: () => change({ [name]: value }) }), element('span', { textContent: text }))));
+      element('label', {}, element('input', { type: 'radio', name, value, onchange: () => change({ [name]: value, ...SEASONS[value]?.[3] && { minutes: null, began: performance.now() } }) }), element('span', { textContent: text }))));
     const back = element('button', { type: 'button', className: 'button', textContent: 'Zurück zu jetzt', onclick: () => change({ minutes: null, season: 'today', weather: 'outside' }) });
     const refresh = () => {
       const now = this.now();

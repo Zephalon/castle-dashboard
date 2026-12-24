@@ -6,7 +6,7 @@ Startseite für einen Raspberry Pi als lebendiges Pixelbild. Jeder Gebäudeteil 
 
 | Heiligabend | Gewitter, das NAS ist nicht erreichbar |
 |---|---|
-| ![Verschneites Schloss mit Lichterketten](docs/weihnachten.png) | ![Schloss im Regen mit Blitz](docs/gewitter.png) |
+| ![Verschneites Schloss mit Lichterketten](docs/weihnachten.png) | ![Schloss im Gewitter](docs/gewitter.png) |
 
 <img src="docs/kindermodus.png" alt="Kindermodus auf dem Handy" width="260">
 
@@ -14,13 +14,15 @@ Der Kindermodus auf dem Handy. Alle Bilder zeigen Beispieldaten.
 
 ![Neun Auftritte: Gespenster, Disco, fliegendes und niesendes Schloss, Lebkuchen, Riese, Bohnenranke und Drachenstaffel](docs/spektakel.png)
 
+![Vulkan bei Tag und Nacht, Asteroid im Anflug und beim Einschlag, das geschrumpfte Schloss](docs/unheil.png)
+
 ## Dokumentation
 
 | Thema | Inhalt |
 |---|---|
 | [Ereignisse](docs/ereignisse.md) | der gemeinsame Takt, Spektakel, Gäste, kleine Szenen, Drache, Dorf und Schloss, mit Häufigkeit und Wetter |
 | [Wetter, Jahreszeit und Berge](docs/landschaft.md) | was die Messwerte und das Datum im Bild bewirken |
-| [Bedienung](docs/bedienung.md) | Lämpchen der Dienste, Menü „Bild einstellen“, Kindermodus, Installation als App mit HTTPS |
+| [Bedienung](docs/bedienung.md) | was die Farben der Nummern bedeuten, Antippen, Tiefe, Menü „Bild einstellen“, Kindermodus, Installation als App mit HTTPS |
 | [Aufbau](docs/aufbau.md) | welche Datei wofür zuständig ist, Leistung |
 
 ## Einrichten

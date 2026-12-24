@@ -36,7 +36,7 @@ export function paintRooms(p, scene) {
   });
   if (ghost) paintGhost(p, scene, of('nodered').filter(({ y }) => y > 80));
   if (cat && of('dashboard').some(({ y }) => y === 105)) range(3, i => p.dot(177 + Math.round(Math.sin(scene.clock * 1.4) * i * 0.6), 109 + i, SHADE));
-  if (ball) range(3, i => {
+  if (ball && of('dashboard').length) range(3, i => {
     const age = (scene.clock / 5 + i / 3) % 1;
     p.faded(1 - age, () => p.sprite(156 + i * 9 + Math.round(Math.sin(age * 7 + i) * 2), 108 - Math.round(age * 16), NOTE, { n: [255, 236, 178] }));
   });

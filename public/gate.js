@@ -84,7 +84,7 @@ function watched({ gate, watch, king, duel, visitors, moments, left }) {
 
 function paintFace(p, scene, works) {
   const { clock, state, gate, colours } = scene, { hour } = state.village, dusk = shine(state), stone = scene.dim();
-  const sleeps = !works || !gate && (hour > 23 || hour < 5.5) && clock % 40 > 3, blinks = clock % 7.3 < 0.25 || clock % 31 < 0.2, mood = scene.visitors.mood(), wide = gate && gate.time < 4 || mood === 'wide';
+  const sleeps = !works || !gate && (hour > 23 || hour < 5.5) && clock % 40 > 3, blinks = clock % 7.3 < 0.25 || clock % 31 < 0.2, mood = scene.touch.since('gate') < 1.6 ? 'shut' : scene.visitors.mood(), wide = gate && gate.time < 4 || mood === 'wide';
   const white = mix(stone([250, 236, 206]), GLOW, dusk * 0.8), pupil = Math.round(clamp((watched(scene) - MIDDLE) / 40, -1, 1)), dark = colours.outline;
   EYES.forEach(([x, y], i) => {
     p.rect(x - 1, y - 2, 6, 1, dark).rect(x - 1 + (i ? 4 : 0), y - 1, 2, 1, dark);                     // brow

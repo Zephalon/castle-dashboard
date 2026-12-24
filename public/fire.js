@@ -26,7 +26,7 @@ export const embers = (p, { clock, state }, x, base, count, high, spread = 5) =>
 
 /** Fiery breath to one side. */
 export function breathe(p, { clock, state }, [x, y], side) {
-  if (state.night > 0.1) p.faded(0.2, () => p.blob(x + side * 9, y + 2, 9, [GLOW, GLOW, GLOW]));
+  if (state.night > 0.1) p.glow(x + side * 9, y + 2, 14, 0.45 * state.night, GLOW);
   range(46, i => {
     const age = (clock * 1.5 + chance(i)) % 1, away = age * 24;
     p.faded(1.1 - age * 0.75, () => p.rect(x + side * away, y + away * 0.22 + (chance(i, 1) - 0.5) * age * 11, age > 0.35 ? 2 : 1, age > 0.5 ? 2 : 1, FIRE[Math.min(4, Math.floor(age * 5.4))]));

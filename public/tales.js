@@ -169,7 +169,7 @@ function paintBaron(p, scene, { turn, time, takes }) {
   const { clock, colours } = scene, path = glide(scene, { turn }, 6), way = time / takes, dim = scene.dim(0, 0.35), place = share => [path.at(share), path.height(share) + (1 - Math.sin(clamp(share) * Math.PI) ** 0.6) * 46];
   range(18, i => {
     const back = way - 0.02 - i * 0.016, [x, y] = place(back);
-    if (back > 0) p.faded(0.75 - i * 0.04, () => puff(p, x + Math.sin(i * 2) * 1.5, y + 6 + Math.cos(i * 3), 1 + Math.min(3, i >> 2), mix(colours.sky1, WHITE, 0.55)));
+    if (back > 0) p.faded((0.75 - i * 0.04) * clamp((1 - way) * 12), () => puff(p, x + Math.sin(i * 2) * 1.5, y + 6 + Math.cos(i * 3), 1 + Math.min(3, i >> 2), mix(colours.sky1, WHITE, 0.55)));
   });
   const [x, y] = place(way), right = path.right;
   facing(p, Math.round(x) - 4, Math.round(y), 9, right).sprite(0, 0, BARON, tinted({ k: [54, 46, 62], h: [226, 222, 214], f: SKIN, r: [206, 58, 58], w: [240, 234, 220], i: [62, 66, 82], b: [150, 158, 178] }, dim));

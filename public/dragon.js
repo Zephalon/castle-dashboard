@@ -4,7 +4,8 @@ import { breathe } from './fire.js';
 import { WHITE, clamp, facing, puff, range, tinted } from './pixels.js';
 
 export const ROUND = { every: [420, 110], takes: 54, rise: 5, land: 4 };   // seconds, `every` is [usually, on the children's page]
-const HOME = 292, TALL = 9;
+export const HOME = 292;
+const TALL = 9;
 const GREEN = { g: [78, 158, 98], l: [122, 194, 116], k: [46, 104, 82], y: [232, 202, 126], R: [190, 82, 62], s: [206, 96, 66], d: [190, 82, 62], h: [240, 226, 196], e: [255, 224, 92] };
 const WING = [208, 98, 68], VEIL = [150, 62, 60], BONE = [112, 44, 50];
 

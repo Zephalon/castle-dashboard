@@ -1,27 +1,30 @@
 // Brings the castle to life: sky, lights, water, weather and the numbers of the services.
-import { CHIMNEY, PANELS, PLACES, SIZE, SPIRES, WATER, drawLand, shades } from './castle.js';
+import { CHIMNEY, PANELS, PLACES, SIZE, SPIRES, TERRACE, WATER, drawLand, shades } from './castle.js';
+import { Clouds } from './clouds.js';
+import { paintClock, paintCountdown } from './clock.js';
 import { paintDragon } from './dragon.js';
-import { paintFair } from './fair.js';
 import { paintFacade, paintYard } from './festive.js';
 import { paintRiverGuests, paintSkyGuests } from './guests.js';
-import { NIGHT, drawRays, gild, milky, paintGlitter, paintLamps, paintWindows, switchLights, townglow } from './lights.js';
+import { NIGHT, drawLight, drawRays, illuminate, milky, paintGlitter, paintLamps, paintWindows, switchLights, townglow } from './lights.js';
 import { Mountains } from './mountains.js';
-import { GLOW, INK, Layer, Painter, WHITE, bayer, chance, clamp, mirrored, mix, random, range, step } from './pixels.js';
+import { GLOW, INK, Layer, Painter, Plane, WHITE, bayer, chance, clamp, mirrored, mix, random, range, step } from './pixels.js';
 import { paintRooms } from './rooms.js';
 import { paintAdrift, paintAurora, paintDrift, paintFlock, paintGarden } from './seasons.js';
-import { paintFarVillage, paintPath, paintVillage } from './village.js';
+import { paintBank, paintFarVillage, paintPath, paintVillage } from './village.js';
 import { Visitors } from './visitors.js';
 import { Moments } from './moments.js';
 import { audience, paintKing, paintLookout } from './court.js';
 import { gateShow, paintGate, paintGateShow } from './gate.js';
 import { duel, paintDuel } from './knights.js';
 import { VERSION, numeral } from './version.js';
+import { Touch } from './touch.js';
 import { Watch } from './watch.js';
 
-const CREAM = [246, 236, 220], ALARM = [214, 58, 52], LOST = [112, 114, 132];
+const CREAM = [246, 236, 220], ALARM = [214, 58, 52], LOST = [112, 114, 132], FINE = [120, 210, 120];
 const SKATER = ['.hh..', '.ff..', 'rrrr.', '.rr.r', '.bb..', 'b..b.', 'k..kk'];
 const RAINBOW = [[236, 98, 92], [244, 158, 84], [248, 222, 110], [112, 200, 128], [96, 158, 236], [156, 116, 220]];
-const SKY_BANDS = 26, WATER_BANDS = 7, FOG_STEPS = 9, HORIZON = 130, REFLECTION = 0.62;
+const SKY_BANDS = 26, WATER_BANDS = 7, FOG_STEPS = 9, HORIZON = 130;
+const REFLECTION = 0.62, CLEAR = 0.6, FADES = 0.026;   // of the river: how far it is squeezed, how clear at the bank, and less with every row
 const THUNDER = 110;   // steps of the animation between two flashes
 const BLEND = [56, 260];   // steps in which the picture turns into its next version, [usually, when snow or decoration comes or goes]
 const EMBLEM = numeral(VERSION), FLAG = Math.max(13, EMBLEM[0].length + 6);   // on the flag and how long that has to be
@@ -30,27 +33,47 @@ const FADE = 40;           // steps in which guests appear or leave
 const starsAt = (count, next = random(42)) => range(count, () => ({ x: next(), y: next() ** 1.3, rank: next(), phase: Math.floor(next() * 40), big: next() > 0.93 }));
 const STARS = starsAt(190);
 
+/**
+ * From back to front: sky and mountains, hills, the town, the gardens before its houses, the towers behind the great hall, the hall, the great towers at its corners,
+ * terrace, gate and river, and whatever passes in front of it (boats, rain).
+ * Some never show more than a part of the picture [left, top, right, bottom], counted from the corner of the castle. The smaller a canvas is, the less there is to put together.
+ */
+const ALL = Infinity, PLANES = { far: null, middle: null, land: [-ALL, 98, ALL, ALL], bank: [-ALL, 112, ALL, ALL], towers: [130, 0, 290, 116], hall: null, corners: null, wall: null, fore: null };
+const CASTLE = ['towers', 'hall', 'corners'];     // its parts, each one with a layer of the same name
+/** Light on the layers: how much their outlines catch of it, and how much air lies before them. */
+const LIGHT = { hills: { shine: 0.5 }, land: { shine: 0.8 }, bank: { shine: 0.8 }, towers: { shine: 1, haze: 0.1 }, hall: { shine: 1 }, corners: { shine: 1 }, eaves: {}, front: { shine: 0.8 }, river: {} };
+
 export class Scene {
   constructor(canvas) {
-    this.view = new Painter(canvas);
-    this.planes = { far: this.view, middle: this.view, fore: this.view };   // usually everything is on one canvas, see `split()`
+    this.view = new Plane(canvas);
+    this.planes = Object.fromEntries(Object.keys(PLANES).map(name => [name, this.view]));   // usually everything is on one canvas, see `split()`
     this.margin = this.sink = 0;  // columns at both sides and rows above and below that are out of sight
     this.sky = new Layer();
     this.hills = new Layer();
     this.land = new Layer();
-    this.castle = new Layer();
-    this.front = new Layer();     // terrace and gate, stand before the lit windows
+    this.bank = new Layer();      // meadow and gardens before the houses
+    this.towers = new Layer();    // those behind the great hall
+    this.hall = new Layer();
+    this.corners = new Layer();   // the great towers
+    this.castle = new Layer();    // all three of them
+    this.eaves = new Layer();     // icicles before the lit windows
+    this.front = new Layer();     // terrace and gate
+    this.river = new Layer();
     this.stage = new Painter();   // the castle with its lights while somebody enchants it, see enchanted.js
-    this.cloud = new Layer();
+    this.clouds = new Clouds();
     this.ice = new Layer();
     this.fog = new Painter();
     this.rainbow = new Painter();
     this.rays = new Painter();
+    this.wash = new Painter();    // light and shade over the whole picture, see `drawLight()`
+    this.edges = new Painter();
+    this.kept = {};               // light that stays the same for a while, see lights.js
     this.mountains = new Mountains();
-    this.layers = [this.sky, this.hills, this.land, this.castle, this.front, this.cloud, this.ice, this.mountains.still];
+    this.layers = [this.sky, this.hills, this.land, this.bank, this.castle, this.eaves, this.front, this.river, ...this.clouds.layers, this.ice, this.mountains.still];
     this.watch = new Watch();
     this.visitors = new Visitors();
     this.moments = new Moments();
+    this.touch = new Touch();
     this.decided = {};        // event -> turn -> does it take place?
     this.around = {};         // guest -> what is shown of it and how clearly, see `gently()`
     this.tick = 0;
@@ -64,13 +87,14 @@ export class Scene {
   }
 
   /**
-   * Puts parts of the picture on canvases of their own, so they can move: `far` (sky and mountains) and `middle` (hills) lie behind the view,
-   * `fore` (river traffic, rain) before it. `margin` columns and `sink` rows stay hidden beyond the edges.
+   * Puts the PLANES of the picture on canvases of their own, so they can move, the great hall stays on the view.
+   * `margin` columns and `sink` rows stay hidden beyond the edges, `place` puts the canvases where they belong.
    */
-  split(canvases, margin, sink) {
-    this.planes = Object.fromEntries(Object.entries(canvases).map(([name, canvas]) => [name, new Painter(canvas)]));
-    Object.assign(this, { margin, sink });
-    this.glass = new Painter();   // everything above the river once more in one piece, for the reflection
+  split(canvases, margin, sink, place) {
+    for (const name in PLANES) if (canvases[name] !== this.view.canvas) this.planes[name] = new Plane(canvases[name]);
+    Object.assign(this, { margin, sink, place });
+    this.layers.push(...CASTLE.map(name => this[name]));
+    this.glass = new Painter();   // what stands just above the river once more in one piece, for the reflection
   }
 
   /** Fits the grid into the given area (CSS pixels), `headroom` stays free above the castle. A drawn pixel always covers whole device pixels, `back` makes it that much smaller and shows more of the country. */
@@ -81,6 +105,21 @@ export class Scene {
     this.height = Math.ceil(height / this.scale) + 2 * this.sink;
     this.left = Math.floor(this.width / 2) - SIZE.width / 2;
     this.top = this.height - this.sink - SIZE.height;
+    if (this.place) for (const [name, area] of Object.entries(PLANES)) if (area) {
+      const whole = [this.width, this.height], [left, top, right, bottom] = area.map((value, i) => clamp(value + (i % 2 ? this.top : this.left), 0, whole[i % 2])), { style } = this.planes[name].canvas;
+      this.planes[name].crop(left, top, right, bottom);
+      Object.entries({ left, top, width: right - left, height: bottom - top }).forEach(([side, value]) => { style[side] = `${value * this.scale}px`; });
+    }
+  }
+
+  /** Date and time of the picture in milliseconds, they may be set by hand. */
+  get now() {
+    return this.clock * 1000 + this.shift;
+  }
+
+  /** From 1 (every part of the castle has its own distance) to 0 (it is one piece). */
+  apart() {
+    return Math.min(this.visitors.apart(), this.moments.apart());
   }
 
   /**
@@ -92,6 +131,7 @@ export class Scene {
    */
   update(state) {
     this.state = state;
+    this.shift = step(state.now - Date.now(), 1000);
     for (const [id, up] of Object.entries(state.up)) {
       if (!up) delete this.since[id];
       else this.since[id] ??= this.tick;
@@ -129,7 +169,7 @@ export class Scene {
     yield;
 
     const lamp = state.night > 0.3 ? this.colours.houseDark : mix(this.colours.plaster[0][0], GLOW, 0.35);
-    for (const layer of [this.hills, this.land, this.castle, this.front]) layer.reset(width, height, left, top);
+    for (const name in LIGHT) this[name].reset(width, height, left, top);
     const land = yield* drawLand(this, this.colours, { from: -left, to: width - left, lamp, festive: state.festive }), lit = {};
     for (const pane of land.windows) {
       pane.index = lit[pane.id] = (lit[pane.id] ?? -1) + 1;
@@ -142,16 +182,20 @@ export class Scene {
     yield;
     const depths = range(WATER_BANDS + 1, i => mix(water0, water1, i / WATER_BANDS));
     for (let y = WATER; y < SIZE.height + this.sink; y++) {
-      for (let x = -left; x < width - left; x++) this.land.dot(x, y, depths[Math.floor(clamp((y - WATER) / 18) * (WATER_BANDS - 0.01) + bayer(x, y))]);
+      for (let x = -left; x < width - left; x++) this.river.dot(x, y, depths[Math.floor(clamp((y - WATER) / 18) * (WATER_BANDS - 0.01) + bayer(x, y))]);
     }
-    for (const layer of [this.hills, this.land, this.castle, this.front]) gild(layer, state.mountains);
+    drawLight(this);
+    yield;
+    for (const name in LIGHT) {
+      illuminate(this[name], this, LIGHT[name]);
+      if (name === 'bank' || name === 'corners') yield;
+    }
+    for (const layer of [this.sky, this.mountains.still]) illuminate(layer, { ...this, wash: null });
+    if (this.place) this.bank.skirt(top + WATER, this.sink), this.hall.skirt(top + TERRACE.top, this.sink), this.corners.skirt(top + TERRACE.top, this.sink);
+    this.castle.reset(width, height);
+    for (const name of CASTLE) this.castle.stamp(this[name].origin());
 
-    // Low sun colours the clouds from below
-    const { glow, late } = state.mountains, dark = step(state.thunder, 0.25), warm = colour => mix(colour, late ? [246, 128, 118] : [255, 190, 130], glow * 0.45);
-    const tones = [[0.46, 0.22], [0.28, 0.4], [0.1, 0.55]].map(([bright, gloomy], i) => mix(i ? warm(mix(sky1, WHITE, bright)) : mix(sky1, WHITE, bright), mix(sky1, [22, 26, 44], gloomy), dark));
-    this.cloud.side = this.colours.side;
-    this.cloud.reset(44, 16);
-    for (const [x, y, radius] of [[8, 10, 4], [36, 10, 4], [29, 8, 5], [22, 9, 5], [15, 7, 6]]) this.cloud.blob(x, y, radius, tones, 13 - y);
+    this.clouds.draw(this);
     this.drawWeather();
   }
 
@@ -282,65 +326,77 @@ export class Scene {
     this.watch.move(this);
     this.visitors.move(this);
     this.moments.move(this);
-    const { view, width, height, left, top, planes: { far, middle, fore } } = this, split = far !== view;
-    for (const p of new Set([far, middle, view, fore])) p.reset(width, height);
+    const { view, width, height, left, top, windows, planes, planes: { far, middle, land, bank, towers, hall, corners, wall, fore } } = this, split = far !== view, { festive } = this.state;
+    if (split) this.place();
+    for (const p of new Set(Object.values(planes))) p.reset(width, height);
     far.stamp(this.sky.shown);
     this.paintHeavens(far);
-    middle.stamp(this.hills.shown).origin(left, top);
+    this.mountains.cast(middle.stamp(this.hills.shown), this, 112, 0.13);
+    middle.origin(left, top);
     paintFarVillage(middle, this);
+    this.touch.paint(this, 'hills');
     this.moments.paint(middle, this, 'hills');
     this.visitors.paint(middle.origin(), this, 'sky');
     this.moments.paint(middle, this, 'sky');
-    if (split) view.within([[0, top + WATER, width, height]], () => view.stamp(this.sky.shown));
+    if (split) wall.within([[0, top + WATER, width, height]], () => wall.stamp(this.sky.shown));
     // Under a spell the castle gets a canvas of its own, so it can move as a whole
     const visit = this.visitors.here(), spell = visit?.enchant, walls = spell ? this.stage.reset(width, height) : view;
-    view.stamp(this.land.shown);
-    walls.stamp(this.castle.shown).origin(left, top);
-    paintVillage(view.origin(left, top), this);
-    paintFair(view, this);
+    paintVillage(land.stamp(this.land.shown).origin(left, top), this);
+    paintBank(bank.origin().stamp(this.bank.shown).origin(left, top), this);
+    this.touch.paint(this, 'town');
+    wall.origin().stamp(this.river.shown);
+    // Otherwise each of its parts may have a plane of its own
+    const parts = split && !spell ? CASTLE.map(name => [planes[name], this[name], [name]]) : [[walls, this.castle, CASTLE]];
+    for (const [p, layer] of parts) p.origin().stamp(layer.shown).origin(left, top);
     visit?.dress?.(walls, this, visit);
-    paintWindows(walls, this);
-    this.paintPanels(walls);
-    paintRooms(walls, this);
-    if (this.state.festive) paintFacade(walls, this);
-    paintLookout(walls, this);
+    for (const [p, , names] of parts) {
+      this.windows = windows.filter(({ id }) => names.includes(PLACES[id].plane));
+      paintWindows(p, this, names.join());
+      if (names.includes('hall')) this.paintPanels(p), paintClock(p, this);
+      paintRooms(p, this);
+      if (festive) paintFacade(p, this, names);
+      if (names.includes('towers')) paintLookout(p, this);
+    }
+    this.windows = windows;
     if (spell) {
       visit.lights?.(walls, this, visit);
-      this.paintRoofs(walls);
-      spell(view.origin(), walls, this, visit);
+      this.paintRoofs({ towers: walls, hall: walls, corners: walls });
+      spell(view.origin(), walls.origin().stamp(this.eaves.shown), this, visit);
     }
-    paintKing(view.origin(left, top), this);
-    paintDuel(view, this);
-    this.watch.paintTerrace(view, this);
-    this.moments.paint(view.origin(left, top), this, 'castle');
-    this.visitors.paint(view.origin(), this, 'castle');
-    view.stamp(this.front.shown).origin(left, top);
-    paintPath(view, this);
-    this.moments.paint(view, this, 'path');
-    this.watch.paintWall(view, this);
-    if (!spell) this.paintRoofs(view);
-    this.paintLife(view);
-    paintLamps(view, this);
-    paintGarden(view, this);
-    view.origin();
-    this.paintWater(view);
+    for (const p of [towers, hall, corners, wall]) p.origin(left, top);
+    paintKing(wall, this);
+    paintDuel(wall, this);
+    this.watch.paintTerrace(wall, this);
+    this.moments.paint(corners, this, 'castle');
+    this.visitors.paint(corners.origin(), this, 'castle');
+    if (!spell) hall.origin().stamp(this.eaves.shown);
+    wall.origin().stamp(this.front.shown).origin(left, top);
+    paintPath(wall, this);
+    this.moments.paint(wall, this, 'path');
+    this.watch.paintWall(wall, this);
+    for (const p of [towers, hall, corners]) p.origin(left, top);
+    if (!spell) this.paintRoofs(planes);
+    this.touch.paint(this, 'castle');
+    this.paintLife(wall, spell);
+    paintLamps(wall, this);
+    paintGarden(wall, this);
+    this.paintWater(wall.origin());
     this.paintRiver(fore);
-    view.origin(left, top);
-    paintGateShow(view, this);
+    paintGateShow(wall.origin(left, top), this);
     this.watch.paintRiver(fore.origin(left, top), this);
+    this.touch.paint(this, 'front');
     fore.origin();
-    this.paintFog(view.origin());
+    this.paintFog(wall.origin());
     if (split) {
       // Fog also covers the boats, but not twice what is behind them
       fore.context.globalCompositeOperation = 'source-atop';
       this.paintFog(fore);
       fore.context.globalCompositeOperation = 'source-over';
     }
-    view.origin(left, top);
     // Nobody can read them on a castle that jumps
-    if (this.numbered) view.faded(this.visitors.still(), () => this.state.order.forEach((id, index) => PLACES[id] && this.paintBadge(view, id, index + 1)));
-    view.origin();
-    this.paintAir(fore);
+    if (this.numbered) this.state.order.forEach((id, index) => PLACES[id] && planes[PLACES[id].plane].origin(left, top).faded(this.visitors.still(), p => this.paintBadge(p, id, index + 1)));
+    paintCountdown(fore, this);
+    this.paintAir(fore.origin());
     this.tick++;
   }
 
@@ -364,16 +420,17 @@ export class Scene {
       p.faded(state.rays * (0.1 + Math.sin(this.clock * 0.6) * 0.025), () => p.stamp(this.rays));
       p.context.globalCompositeOperation = 'source-over';
     }
+    this.visitors.paint(p, this, 'space');
     this.mountains.paint(p, this);
     if (state.rainbow) p.faded(0.4 * state.rainbow, () => p.stamp(this.rainbow));
-    const drift = tick * 0.02 + this.blown * 0.012;
-    range(8, i => p.faded((state.cover * 7 - i) * (1 - state.mist), () => p.stamp(this.cloud.shown, (i * 0.37 * width + drift * (1 + i % 3)) % (width + 60) - 50, top + 34 + (i * 23) % 50)));
+    this.clouds.paint(p, this);
     this.moments.paint(p, this, 'clouds');
+    this.visitors.paint(p, this, 'clouds');
     if (state.thunder) {
       if (state.storm && tick % THUNDER < 3) this.paintLightning(p);
       // Dark clouds side by side, the lightning comes out of them
       const count = Math.ceil((width + 60) / 22);
-      range(count, i => p.faded(state.thunder * 1.6 - chance(i, 93) * 0.6, () => p.stamp(this.cloud.shown, (i * 22 + tick * 0.12) % (count * 22) - 50, top + 26 + (i * 7) % 13)));
+      range(count, i => p.faded(state.thunder * 1.6 - chance(i, 93) * 0.6, () => p.stamp(this.clouds.small, (i * 22 + tick * 0.12) % (count * 22) - 50, top + 26 + (i * 7) % 13)));
     }
     if (state.altitude > 4 && !state.rain) {
       range(4, i => {
@@ -384,6 +441,7 @@ export class Scene {
     paintFlock(p, this);
     paintDragon(p, this);
     paintSkyGuests(p, this);
+    this.touch.paint(this, 'sky'), p.origin();
   }
 
   /** One short, dim flash every few seconds. It reaches from the clouds to the hills and stays below the texts. */
@@ -427,48 +485,51 @@ export class Scene {
     });
   }
 
-  /** What moves on the roofs: smoke, flag and signals. */
-  paintRoofs(p) {
+  /** What moves on the roofs: smoke, signals and the flag. */
+  paintRoofs({ towers, hall, corners }) {
     const { tick, since, state } = this;
     // Chimney smoke
     range(5, i => {
       const age = (tick * 0.35 + i * 6) % 30, drift = Math.min(3, state.wind * 0.35);
-      p.faded(0.55 - age / 60, () => p.blob(CHIMNEY[0] + Math.round(age * 0.12 * drift + Math.sin(age * 0.5 + i)), CHIMNEY[1] - Math.round(age), age > 14 ? 2 : 1, [0.95, 0.5, 0.3].map(share => this.steam(share))));
+      hall.faded(0.55 - age / 60, () => hall.blob(CHIMNEY[0] + Math.round(age * 0.12 * drift + Math.sin(age * 0.5 + i)), CHIMNEY[1] - Math.round(age), age > 14 ? 2 : 1, [0.95, 0.5, 0.3].map(share => this.steam(share))));
     });
     // Flag, faster in strong wind
     const [poleX, poleY] = SPIRES.flag, folds = [[236, 92, 66], [208, 62, 46], [158, 40, 42]].map(this.dim()), gold = [[255, 214, 92], [250, 200, 74], [232, 176, 62]].map(this.dim(0, 0.3));
     range(FLAG, x => {
       const wave = Math.sin(tick * 0.3 + this.blown * 0.07 - x * 0.65), y = poleY + Math.round(wave * Math.min(1, x / 4) * 1.3), fold = wave > 0.35 ? 0 : wave > -0.5 ? 1 : 2;
-      p.rect(poleX + 1 + x, y, 1, 8, folds[fold]);
-      EMBLEM.forEach((row, line) => row[x - 3] === '#' && p.dot(poleX + 1 + x, y + 1 + line, gold[fold]));
+      towers.rect(poleX + 1 + x, y, 1, 8, folds[fold]);
+      EMBLEM.forEach((row, line) => row[x - 3] === '#' && towers.dot(poleX + 1 + x, y + 1 + line, gold[fold]));
     });
     if (this.numbered && since.zigbee !== undefined) {
       const [x, y] = SPIRES.zigbee;
       range((tick >> 2) % 5, ring => range(7, i => {
         const radius = 5 + ring * 3, angle = (i - 3) * 0.24;
-        for (const side of [-1, 1]) ring < 3 && p.dot(x + side * Math.round(Math.cos(angle) * radius), y + Math.round(Math.sin(angle) * radius), GLOW);
+        for (const side of [-1, 1]) ring < 3 && corners.dot(x + side * Math.round(Math.cos(angle) * radius), y + Math.round(Math.sin(angle) * radius), GLOW);
       }));
     }
   }
 
-  paintLife(p) {
-    const { tick, state, colours } = this;
-    // Icicles glitter, and drip as long as it is not freezing
-    this.icicles.forEach(([x, y], i) => {
+  paintLife(p, spell) {
+    const { tick, state, colours, planes } = this;
+    // Icicles glitter, and drip as long as it is not freezing. Those of an enchanted castle are somewhere else
+    this.icicles.forEach(([x, y, plane], i) => {
       const beat = tick + i * 37;
-      if (beat % 160 < 2) p.dot(x, y, WHITE);
-      if (state.frost === 1 && i % 7 === 0 && beat % 90 < 12) p.dot(x, Math.min(WATER, y + 1 + (beat % 90) * 1.5), colours.ice);
+      if (spell && plane !== 'wall') return;
+      if (beat % 160 < 2) planes[plane].dot(x, y, WHITE);
+      if (state.frost === 1 && i % 7 === 0 && beat % 90 < 12) planes[plane].dot(x, Math.min(WATER, y + 1 + (beat % 90) * 1.5), colours.ice);
     });
     paintGate(p, this);
     if (state.festive) paintYard(p, this);
   }
 
   paintWater(p) {
-    const { width, height, top, tick, state, colours } = this, surface = top + WATER, frozen = state.frost > 1, { planes: { far, middle }, glass } = this;
-    if (glass) glass.reset(width, surface).stamp(far.canvas).stamp(middle.canvas).stamp(p.canvas);
-    for (let row = 0; row < height - surface; row++) {
-      const source = surface - 1 - Math.round(row / REFLECTION), shift = frozen ? 0 : Math.round(Math.sin(row * 1.1 + tick * 0.22) * (0.4 + row / 9));
-      p.faded(0.6 - row * 0.026, () => p.context.drawImage((glass ?? p).canvas, 0, source, width, 1, shift, surface + row, width, 1));
+    const { width, height, top, tick, state, colours } = this, surface = top + WATER, frozen = state.frost > 1, { planes, glass } = this;
+    // The reflection fades with every row, further down nothing is left of it
+    const rows = Math.min(height - surface, Math.ceil(CLEAR / FADES)), reach = Math.round(rows / REFLECTION) + 1, above = glass ? surface - reach : 0;
+    if (glass) glass.reset(width, reach), Object.values(planes).slice(0, -1).forEach(({ canvas, corner: [x, y] }) => glass.stamp(canvas, x, y - above));
+    for (let row = 0; row < rows; row++) {
+      const source = surface - 1 - Math.round(row / REFLECTION) - above, shift = frozen ? 0 : Math.round(Math.sin(row * 1.1 + tick * 0.22) * (0.4 + row / 9));
+      p.faded(CLEAR - row * FADES, () => p.context.drawImage((glass ?? p).canvas, 0, source, width, 1, shift, surface + row, width, 1));
     }
     p.faded(frozen ? 0.62 : 0.8, () => p.stamp(this.ice.shown, 0, surface));
     paintGlitter(p, this);
@@ -518,7 +579,8 @@ export class Scene {
     const [centre, middle] = PLACES[id].badge, active = this.active === id, { up, away } = this.state;
     const x = centre - 3, y = middle - 4, back = active ? GLOW : up[id] === false ? ALARM : away[id] ? LOST : INK;
     p.rect(x + 1, y, 5, 9, back).rect(x, y + 1, 7, 7, back);
-    p.digit(x + 2, y + 2, number, active ? INK : CREAM);
+    p.digit(x + 2, y + (back === INK ? 1 : 2), number, active ? INK : CREAM);
+    if (back === INK && up[id]) p.rect(x + 1, y + 7, 5, 1, FINE);
     if (active) range(3, row => p.rect(centre - 2 + row, y - 6 + row + (this.tick >> 2 & 1), 5 - row * 2, 1, GLOW));
   }
 

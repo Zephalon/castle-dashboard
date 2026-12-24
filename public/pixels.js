@@ -6,12 +6,13 @@ const MATRIX = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
 export const GLOW = [255, 207, 122], WHITE = [255, 255, 255], INK = [18, 16, 34];
 
-const DIGITS = { 1: '010110010010111', 2: '110001010100111', 3: '110001010001110', 4: '101101111001001', 5: '111100110001110', 6: '011100111101111', 7: '111001010010010', 8: '111101111101111', 9: '111101111001110' };
+export const DIGITS = { 0: '####.##.##.####', 1: '.#.##..#..#.###', 2: '##...#.#.#..###', 3: '##...#.#...###.', 4: '#.##.####..#..#', 5: '####..##...###.', 6: '.###..####.####', 7: '###..#.#..#..#.', 8: '####.#####.####', 9: '####.####..###.' };
 
 /** Ordered dithering threshold (0..1) for a pixel. */
 export const bayer = (x, y) => (MATRIX[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
-export const mix = (a, b, t) => a.map((value, i) => value + (b[i] - value) * t);
-export const css = colour => `rgb(${colour.map(Math.round).join(' ')})`;
+/** From `a` to `b`, usually colours. This and `css` run thousands of times a second, so without a loop for them. */
+export const mix = (a, b, t) => a.length === 3 ? [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t] : a.map((value, i) => value + (b[i] - value) * t);
+export const css = ([r, g, b]) => `rgb(${Math.round(r)} ${Math.round(g)} ${Math.round(b)})`;
 export const clamp = (value, min = 0, max = 1) => Math.min(max, Math.max(min, value));
 /** From 0 to 1 while the time goes from `from` to `to`, starting and ending gently. */
 export const ramp = (time, from, to) => clamp((time - from) / (to - from)) ** 2 * (3 - 2 * clamp((time - from) / (to - from)));
@@ -64,6 +65,13 @@ function halo(radius, colour) {
 }
 
 /** Everything is drawn on a coarse grid with one of these. */
+/** Colour of a ball at (x, y) from its centre, with light from above, or nothing outside of it. `grain` is from `bayer`. */
+export function round(x, y, radius, [lit, base, dark], grain, side = 1) {
+  if (x * x + y * y > radius * radius + radius * 0.6) return null;
+  const light = (x * side + y * 1.4) / radius + (grain - 0.5) * 0.7;
+  return light < -0.75 ? lit : light < 0.7 ? base : dark;
+}
+
 export class Painter {
   side = 1;   // where the light comes from: 1 left, -1 right
 
@@ -88,7 +96,8 @@ export class Painter {
   /** Clears the grid and moves the origin. */
   reset(width, height, originX = 0, originY = 0) {
     if (this.canvas.width !== width || this.canvas.height !== height) Object.assign(this.canvas, { width, height }), this.dipped = null;
-    this.origin().context.clearRect(0, 0, width, height);
+    this.context.setTransform(1, 0, 0, 1, 0, 0);
+    this.context.clearRect(0, 0, width, height);
     return this.origin(originX, originY);
   }
 
@@ -133,12 +142,11 @@ export class Painter {
   }
 
   /** Disc with light from above and one side. `flat` cuts off its lower part, `keep(x, y)` tells which pixels are painted. */
-  blob(centreX, centreY, radius, [lit, base, dark], flat = Infinity, keep) {
+  blob(centreX, centreY, radius, colours, flat = Infinity, keep) {
     for (let y = -radius; y <= Math.min(radius, flat); y++) {
       for (let x = -radius; x <= radius; x++) {
-        if (x * x + y * y > radius * radius + radius * 0.6 || keep && !keep(centreX + x, centreY + y)) continue;
-        const light = (x * this.side + y * 1.4) / radius + (bayer(centreX + x, centreY + y) - 0.5) * 0.7;
-        this.dot(centreX + x, centreY + y, light < -0.75 ? lit : light < 0.7 ? base : dark);
+        const colour = round(x, y, radius, colours, bayer(centreX + x, centreY + y), this.side);
+        if (colour && !(keep && !keep(centreX + x, centreY + y))) this.dot(centreX + x, centreY + y, colour);
       }
     }
     return this;
@@ -162,9 +170,9 @@ export class Painter {
     return this;
   }
 
-  /** A number from 1 to 9, 3 by 5 pixels of the given size. */
+  /** A number from 0 to 9, 3 by 5 pixels of the given size. */
   digit(x, y, number, colour, size = 1) {
-    [...DIGITS[number]].forEach((cell, i) => cell === '1' && this.rect(x + i % 3 * size, y + Math.floor(i / 3) * size, size, size, colour));
+    [...DIGITS[number]].forEach((cell, i) => cell === '#' && this.rect(x + i % 3 * size, y + Math.floor(i / 3) * size, size, size, colour));
     return this;
   }
 
@@ -201,6 +209,13 @@ export class Painter {
     return this;
   }
 
+  /** Repeats the row above `y` further down, so no gap opens behind whatever stands before it and moves. */
+  skirt(y, rows) {
+    const { context, canvas: { width } } = this.origin();
+    if (rows) context.drawImage(this.canvas, 0, y - 1, width, 1, 0, y, width, rows);
+    return this;
+  }
+
   /** Lets snow settle on the top edge of everything drawn so far. */
   settle(colour, depth) {
     const { width, height } = this.canvas, image = this.context.getImageData(0, 0, width, height), { data } = image;
@@ -212,6 +227,26 @@ export class Painter {
   stamp(source, x = 0, y = 0) {
     this.context.drawImage(source.canvas ?? source, Math.round(x), Math.round(y));
     return this;
+  }
+}
+
+/** Canvas for one plane of the picture. If it only covers a part of it, everybody still counts from the corner of the whole. */
+export class Plane extends Painter {
+  corner = [0, 0];
+  size = null;
+
+  /** The part from column `left` and row `top` to `right` and `bottom`. */
+  crop(left, top, right, bottom) {
+    this.corner = [left, top], this.size = [Math.max(1, right - left), Math.max(1, bottom - top)];
+  }
+
+  origin(x = 0, y = 0) {
+    return super.origin(x - this.corner[0], y - this.corner[1]);
+  }
+
+  reset(width, height) {
+    super.reset(...this.size ?? [width, height]);
+    return this.origin();
   }
 }
 

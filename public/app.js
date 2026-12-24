@@ -9,7 +9,7 @@ import { guests } from './guests.js';
 import { rooms } from './rooms.js';
 import { village } from './village.js';
 import { mountains } from './mountains.js';
-import { clamp, css, step } from './pixels.js';
+import { INK, clamp, css, mix, step } from './pixels.js';
 import { Reach } from './reach.js';
 import { Scene } from './scene.js';
 import { season } from './seasons.js';
@@ -20,6 +20,7 @@ import { Weather } from './weather.js';
 
 const POLL = 10_000;      // regular refresh
 const RETRY = 2_000;      // while the server is still collecting fresh values
+const PATIENCE = 900;     // the first picture waits that long for them
 const FRESH = 45;         // seconds until values count as outdated
 const FRAME = 125;        // milliseconds per animation step
 const SKY = 1000;         // milliseconds until sky and weather move on a little
@@ -29,7 +30,7 @@ const DOWNPOUR = 4;       // rain value that counts as full strength
 
 const $ = selector => document.querySelector(selector);
 const each = (selector, run) => document.querySelectorAll(selector).forEach(run);
-const root = document.documentElement;
+const root = document.documentElement, { title } = document;
 
 const number = (value, digits = 0) => value.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const known = (value, format) => value == null ? null : format(value);
@@ -53,8 +54,8 @@ const menu = $('#legend');   // kind/index.html has none: a mere picture without
 
 function legendItem(service, index) {
   const link = element('a', { href: href(service) },
-    element('span', { className: 'key', textContent: index + 1 }),
-    element('span', { className: 'name', textContent: service.name }, element('span', { className: 'lamp', role: 'img' })),
+    element('span', { className: 'key', role: 'img', textContent: index + 1 }),
+    element('span', { className: 'name', textContent: service.name }),
     element('span', { className: 'note', textContent: service.info }));
   const item = element('li', {}, link);
   item.dataset.id = service.id;
@@ -109,6 +110,10 @@ function build() {
   fit();
   const watcher = new ResizeObserver(fit);
   each('#view, header, #house, footer', part => watcher.observe(part));
+  // Where the page can be scrolled only a real click counts, small hands on the picture alone get their answer at once
+  if (!calm.matches) addEventListener(document.querySelector('.picture') ? 'pointerdown' : 'click', ({ target, button, clientX, clientY }) => !button && target.closest?.('#view') && !target.closest('a') && scene.touch.tap(scene, clientX, clientY));
+  scene.paint();
+  root.classList.add('ready');
   setInterval(() => document.hidden || calm.matches || scene.paint(), FRAME);
   setInterval(() => document.hidden || calm.matches || updateScene(), SKY);
 }
@@ -157,7 +162,8 @@ function updateScene() {
   const wet = clamp(falling * 6.7), snow = falling > 0 && flakes > 0.5, frost = rain > 0 && snowy || temperature <= 0 ? 2 : month === 11 || month < 2 ? 1 : 0;
   const night = clamp((-altitude - 5) / 8), low = clamp((13 - altitude) / 6) * clamp((altitude + 2) / 3), dry = !falling && mist < 0.3;
   const colours = palette(step(altitude, 0.5), step(cover, 0.05), step((1 - flakes) * wet * (0.35 + falling * 0.65), 0.05));
-  for (const name of ['sky0', 'water1']) root.style.setProperty(`--${name}`, css(colours[name]));
+  for (const [name, colour] of Object.entries({ sky0: colours.sky0, water1: colours.water1, shade: mix(colours.sky0, INK, 0.5) })) root.style.setProperty(`--${name}`, css(colour));
+  $('meta[name=theme-color]')?.setAttribute('content', css(colours.sky0));     // the bar of the browser or of the phone continues the sky
 
   const hours = (hour + now.getMinutes() / 60 + 8) % 24;   // 16:00 -> 0, 8:00 -> 16
   root.classList.toggle('frost', frost > 0);
@@ -202,12 +208,16 @@ const STATUS = { up: 'online', down: 'offline', away: 'nicht erreichbar' };
 const status = id => reach?.status(id, served ? state.services?.[id] : undefined);
 
 function showServices() {
+  // Also to be seen while another tab is open
+  const lost = services.filter(({ id }) => status(id) === 'down').length;
+  document.title = lost ? `${title} (${lost} offline)` : title;
   for (const { id, name, info } of services) {
     const now = status(id), text = STATUS[now] ?? '';
     each(`[data-id="${id}"]`, node => Object.keys(STATUS).forEach(type => node.classList.toggle(type, type === now)));
     each(`#places [data-id="${id}"]`, node => { node.title = text ? `${name}: ${text}` : name; });
-    const item = $(`li[data-id="${id}"]`), lamp = item.querySelector('.lamp');
-    lamp.title = lamp.ariaLabel = text;
+    const item = $(`li[data-id="${id}"]`), key = item.querySelector('.key');
+    key.title = text;
+    key.ariaLabel = [key.textContent, text].filter(Boolean).join(', ');
     item.querySelector('.note').textContent = now === 'down' || now === 'away' ? text : NOTES[id]?.(state) || info;
   }
 }
@@ -264,11 +274,14 @@ function showUpdate(available) {
 
 /* ---------- Loop ---------- */
 
-async function poll() {
+const ask = () => load('state').catch(() => null);
+
+/** `answer` is one that is already on its way. */
+async function poll(answer) {
   clearTimeout(poll.timer);
-  const next = document.hidden ? null : await load('state').catch(() => null);
+  const next = document.hidden ? null : await (answer ?? ask());
   const outdated = next && next.now - next.updated > FRESH;
-  poll.timer = setTimeout(poll, outdated ? RETRY : POLL);
+  poll.timer = setTimeout(() => poll(), outdated ? RETRY : POLL);
   if (document.hidden) return;
   root.classList.toggle('offline', !next);
   if (next?.updated) state = next;
@@ -283,6 +296,9 @@ document.addEventListener('visibilitychange', () => document.hidden || (showTime
 
 showTime();
 setInterval(() => showTime(), 1000);
+const first = ask();
 ({ services, rooms: names = {}, place, version, parallax } = await load('services'));
+const early = await Promise.race([first, new Promise(done => setTimeout(done, PATIENCE))]);
+if (early?.updated) state = early;      // so the first picture has the right weather
 build();
-poll();
+poll(first);

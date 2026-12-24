@@ -5,7 +5,7 @@ import { FIRE, breathe, embers, flame } from './fire.js';
 import { SPARKS } from './guests.js';
 import { NEAR as PEAKS } from './mountains.js';
 import { GLOW, INK, WHITE, chance, clamp, facing, lamp, mix, puff, ramp, range, tinted } from './pixels.js';
-import { both, calm, free, love, onstage, river, shown, sky, stroll, tune } from './stages.js';
+import { both, calm, free, love, onstage, river, shown, sky, stairs, stroll, tune } from './stages.js';
 import { SKIN, WALKING } from './village.js';
 import { FLOOR, GUARD, UNIFORM, raid } from './watch.js';
 import { BANK, mirror } from './water.js';
@@ -18,7 +18,7 @@ const BASKETS = [[126, 77], [274, 77]];                   // fire baskets on the
 /** Stage -> scenes, see `STAGES` in moments.js. */
 export const FLAMES = {
   towers: {
-    cake: { takes: 19, paint: paintCake, place: calm },
+    cake: { plane: 'hall', takes: 19, paint: paintCake, place: calm },
     phoenix: { takes: 36, paint: paintPhoenix, place: both(sky, calm) },
   },
   terrace: {
@@ -105,12 +105,12 @@ const CANNON = ['......ss', '....ssss', '..sssss.', '.wwsss..', 'wkkw....', '.ww
 
 /** Three shots over the river. The last one is loaded with flowers. */
 function paintSalute(p, scene, { time, takes }) {
-  const { clock } = scene, dim = scene.dim(0, 0.15), { x: at, walks, since } = stroll(time, takes, 136), x = Math.round(at), beat = Math.floor(clock * 5) % 2, shots = [4, 9, 14.5], last = shots.findLast(shot => since >= shot), age = since - last, next = shots.find(shot => since < shot);
+  const { clock } = scene, dim = scene.dim(0, 0.15), { x: at, walks, since } = stroll(time, takes, 136, 7, 11), x = Math.round(at), down = stairs(x, 8), beat = Math.floor(clock * 5) % 2, shots = [4, 9, 14.5], last = shots.findLast(shot => since >= shot), age = since - last, next = shots.find(shot => since < shot);
   const kick = age < 0.5 ? Math.round((0.5 - age) * 6) : 0, muzzle = [x - 1, FLOOR - 6];
   onstage(p, () => {
     // It points out over the village, he stands behind it
-    facing(p, x + kick, FLOOR - 6, 8, false).sprite(0, 0, CANNON, tinted({ s: IRON, w: WOOD, k: [96, 64, 44] }, dim));
-    const { sprite, rect } = facing(p, x + 11, FLOOR - 6, 4, walks && time < takes / 2);
+    facing(p, x + kick, FLOOR - 6 + down, 8, false).sprite(0, 0, CANNON, tinted({ s: IRON, w: WOOD, k: [96, 64, 44] }, dim));
+    const { sprite, rect } = facing(p, x + 11, FLOOR - 6 + stairs(x + 11), 4, walks && time < takes / 2);
     sprite(0, 0, WALKING[walks ? beat : 1], tinted({ h: UNIFORM.h, f: SKIN, j: UNIFORM.b, p: [58, 60, 88] }, dim));
     if (!walks && next && next - since < 2) rect(4, 1, 3, 1, dim(WOOD)), rect(7, 1, 1, 1, FIRE[beat]);
     else if (age < 2.5) rect(0, 0, 1, 1, dim(SKIN)), rect(3, 0, 1, 1, dim(SKIN));                       // covers his ears
@@ -129,14 +129,14 @@ const EATER = { stand: ['.rr.', '.ff.', 'ffff', '.ff.', '.bb.', 'b..b'], step: [
 
 /** Juggles torches and breathes fire, to the side and once straight up. */
 function paintFireEater(p, scene, { time, takes }) {
-  const { clock, tick } = scene, dim = scene.dim(0, 0.45), { x: at, walks, right, since, rest } = stroll(time, takes, 132), x = Math.round(at), y = FLOOR - 6, blasts = [[4, 6.4], [10.5, 12.9]], up = since > 17 && since < 20, side = blasts.some(([from, to]) => since > from && since < to), fires = side || up;
+  const { clock, tick } = scene, dim = scene.dim(0, 0.45), { x: at, walks, right, since, rest } = stroll(time, takes, 132), x = Math.round(at), down = stairs(x), y = FLOOR - 6 + down, blasts = [[4, 6.4], [10.5, 12.9]], up = since > 17 && since < 20, side = blasts.some(([from, to]) => since > from && since < to), fires = side || up;
   onstage(p, () => {
     const { sprite, rect } = facing(p, x, y, 4, walks ? right : true);
     sprite(0, 0, walks ? tick >> 1 & 1 ? EATER.step : EATER.stand : up ? EATER.back : EATER.stand, tinted({ r: RED, f: SKIN, b: [84, 62, 130] }, dim));
     if (fires || walks || since < 1) rect(4, 0, 1, 3, dim(WOOD));
   });
-  if (fires || walks || since < 1) flame(p, scene, !walks || right ? x + 4 : x - 1, y, 3, 4, 231);
-  else if (rest > 0) range(3, i => {
+  if (down < 7 && (fires || walks || since < 1)) flame(p, scene, !walks || right ? x + 4 : x - 1, y, 3, 4, 231);
+  else if (!walks && rest > 0) range(3, i => {
     const way = (clock * 0.7 + i / 3) % 1, tx = x + 2 - 5 + way * 10, ty = y + 2 - Math.sin(way * Math.PI) * 17;
     p.rect(tx, ty, 1, 3, dim(WOOD)), flame(p, scene, tx, ty, 3, 4, 232 + i);
   });

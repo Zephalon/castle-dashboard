@@ -17,6 +17,20 @@ function copy(sheet, source, { width, height }, change) {
   return sheet;
 }
 
+/** Swings around zero and comes to rest, `age` in seconds. */
+export const spring = (age, calm = 2, quick = 9) => age < 0 ? 0 : Math.exp(-age * calm) * Math.cos(age * quick);
+
+/** Puts the castle into the picture as a toy, `aside` columns from its place. `tilt` lets it lean, `tall` stretches it. */
+export function shrunk(p, stage, { left, top, width }, { size, aside = 0, tilt = 0, tall = 1 }) {
+  const base = top + BASE, middle = left + MIDDLE, { context } = p;
+  context.save();
+  Object.assign(context, { imageSmoothingEnabled: true, imageSmoothingQuality: 'high' });
+  context.setTransform(size, 0, -tilt * size, size * tall, middle + aside, base);
+  context.drawImage(stage.canvas, 0, 0, width, base, -middle, -base, width, base);
+  context.restore();
+  return p;
+}
+
 /** The roofs jump off: `move(i)` gives the columns and rows by which each of them is away from its tower. */
 export function unroof(stage, scene, move) {
   const { left, top } = scene, sheet = copy(sheets[0], stage, scene, () => {}), { context } = sheet;
@@ -40,7 +54,7 @@ export function bend(p, stage, scene, { tall = 1, wide = 1, rise = 0, lean = () 
   for (const [from, to, own = 1] of strips) {
     const x = clamp(left + from, 0, width), span = clamp(left + to, 0, width) - x, high = tall * own;
     if (span > 0) for (let row = 1; row <= base; row++) {
-      const drawn = base - Math.floor((row - 1) / high) - 1, y = Math.round(base - row - rise);
+      const drawn = base - Math.floor((row - 0.5) / high) - 1, y = Math.round(base - row - rise);
       if (drawn < 0 || y < 0) break;
       context.drawImage(source, x, drawn, span, 1, Math.round(middle + (x - middle) * size + lean(row / TALL)), y, Math.round(span * size), 1);
     }

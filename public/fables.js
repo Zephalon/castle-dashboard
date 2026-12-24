@@ -1,7 +1,7 @@
 // More small scenes: a knight and a windmill, a cat in boots, laundry day, an otter, and what glows on clear nights. See moments.js for how they take turns.
 import { WATER, crest } from './castle.js';
 import { GLOW, INK, WHITE, chance, clamp, facing, mix, puff, ramp, range, tinted } from './pixels.js';
-import { calm, free, gaps, love, onstage, river, shown } from './stages.js';
+import { DEN, calm, free, gaps, love, onstage, river, shown, stairs } from './stages.js';
 import { across } from './sky.js';
 import { constellations } from './stars.js';
 import { MILL } from './town.js';
@@ -17,7 +17,7 @@ const MEADOW = 58;                                        // the glow-worms' gar
 /** Stage -> scenes, see `STAGES` in moments.js. */
 export const FABLES = {
   towers: {
-    laundry: { takes: 46, paint: paintLaundry, place: calm },
+    laundry: { plane: 'towers', joins: true, takes: 46, paint: paintLaundry, place: calm },
   },
   terrace: {
     booted: { takes: 34, paint: paintBooted, place: free, crowds: true },
@@ -83,10 +83,10 @@ const OGRE = [['..m.', 'mmmk', '.m.m'], ['..m.', 'mmmk', 'm.m.']];
 /** Puss in Boots takes a bow. The ogre has just turned himself into a mouse, which he should not have done. */
 function paintBooted(p, scene, { time, takes }) {
   const { clock } = scene, dim = scene.dim(0, 0.22), goal = 148, bows = time > 9 && time < 14.5, chase = 19, colours = tinted({ r: RED, w: WHITE, o: [226, 140, 62], k: INK, e: [250, 226, 196], v: [92, 72, 132], b: [92, 56, 44] }, dim), beat = Math.floor(clock * 4) % 2;
-  const hunts = clamp((time - chase - 1.2) / 5), x = Math.round(104 + (goal - 104) * clamp(time / 7.5) + (hunts ? hunts * 22 - clamp((time - chase - 7) / 7) * 76 : 0)), away = time > chase + 7;
+  const hunts = clamp((time - chase - 1.2) / 5), x = Math.round(DEN + (goal - DEN) * clamp(time / 7.5) + (hunts ? hunts * 22 - clamp((time - chase - 7) / 7) * (goal + 22 - DEN) : 0)), away = time > chase + 7;
   onstage(p, () => {
     const hops = hunts > 0 && hunts < 1, dy = hops ? Math.round(Math.abs(Math.sin(hunts * Math.PI * 3)) * 4) : 0;
-    facing(p, x, FLOOR - 9 - dy, 7, !away).sprite(0, 0, hops ? CAT.leaps : bows ? CAT.bows : CAT.struts[time < 7.5 || away ? beat : 0], colours);
+    facing(p, x, FLOOR - 9 - dy + stairs(x, 7, 9), 7, !away).sprite(0, 0, hops ? CAT.leaps : bows ? CAT.bows : CAT.struts[time < 7.5 || away ? beat : 0], colours);
     // The mouse shows up behind his back, runs for its life and slips into the wall
     const flees = time - chase + 2, mx = Math.round(goal + 12 + Math.max(0, flees - 2) * 6.4);
     if (flees > 0 && hunts < 1) p.faded(clamp(flees * 2) * clamp((1 - hunts) * 8), () => p.sprite(mx, FLOOR - 3, OGRE[flees > 2 ? Math.floor(clock * 8) % 2 : 0], tinted({ m: [150, 140, 156], k: INK }, dim)));

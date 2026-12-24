@@ -1,35 +1,37 @@
 // Small scenes between the great events: with every beat lots are drawn for the next one. Every place is a stage of its own with one scene at a time, so they never get in each other's way.
-// Odds and weather are in events.js, the scenes on the river, the banks and in the sky in tales.js, everything with fire in flames.js, some more in fables.js.
+// Odds and weather are in events.js, the scenes on the river, the banks and in the sky in tales.js, everything with fire in flames.js, some more in fables.js and capers.js.
 import { CHIMNEY, TERRACE } from './castle.js';
-import { Programme } from './events.js';
+import { NOTICE, Programme, loose, on } from './events.js';
 import { SPARKS } from './guests.js';
 import { paintGhost } from './haunted.js';
 import { GLOW, INK, WHITE, chance, clamp, facing, lamp, mix, puff, ramp, range, tinted } from './pixels.js';
 import { COATS, SKIN, WALKING } from './village.js';
 import { FLOOR } from './watch.js';
+import { CAPERS } from './capers.js';
 import { FABLES } from './fables.js';
 import { FLAMES } from './flames.js';
-import { ROSE, both, calm, free, love, onstage, shown, sky, stroll, tune, whole } from './stages.js';
+import { ROSE, both, calm, free, love, onstage, shown, sky, stairs, stroll, tune, whole } from './stages.js';
 import { TALES } from './tales.js';
 
 const BEAT = { every: [60, 30], late: 0.3 }, REST = 16;   // seconds [usually, on the children's page] and up to which share of them it may take longer, turns until the same may come again
 const HAIR = [92, 62, 48], GOLD = [246, 196, 74], RED = [208, 62, 46], STONE = [150, 154, 168];
 
-/** `takes` are seconds, `place` gives the column or nothing if there is no room, the guard keeps away from whoever `crowds`, `also` is a second layer. At the castle and in the hills everything counts from the corner of the castle, on the river and in the sky from that of the picture. */
+/** `takes` are seconds, `place` gives the column or nothing if there is no room, the guard keeps away from whoever `crowds`, `also` is a second layer, `plane` says on which plane of the castle they stand (see scene.js), without one, or if somebody `joins` them, its parts move together. At the castle and in the hills everything counts from the corner of the castle, on the river and in the sky from that of the picture. */
 const STAGES = {
   towers: {
     cast: {
-      sweep: { takes: 18, paint: paintSweep, place: calm },
-      bubbles: { takes: 26, paint: paintBubbles, place: calm },
-      holle: { takes: 24, paint: paintHolle },
+      sweep: { plane: 'hall', takes: 18, paint: paintSweep, place: calm },
+      bubbles: { plane: 'hall', takes: 26, paint: paintBubbles, place: calm },
+      holle: { plane: 'hall', takes: 24, paint: paintHolle },
       fanfare: { takes: 15, paint: paintFanfare },
-      rapunzel: { takes: 38, paint: paintRapunzel, place: whole, crowds: true },
+      rapunzel: { plane: 'corners', takes: 38, paint: paintRapunzel, place: whole, crowds: true },
       ghost: { takes: 38, paint: paintGhost, place: calm },
       owl: { takes: 28, paint: paintOwl, place: calm },
       stork: { takes: 24, paint: paintStork, place: both(sky, calm) },
     },
   },
   terrace: {
+    plane: 'wall',
     cast: {
       jester: { takes: 32, paint: paintJester, place: free, crowds: true },
       bard: { takes: 36, paint: paintBard, place: free, crowds: true },
@@ -40,28 +42,35 @@ const STAGES = {
   },
   ...TALES,
 };
-for (const [stage, cast] of [FLAMES, FABLES].flatMap(Object.entries)) Object.assign(STAGES[stage].cast, cast);
+for (const [stage, cast] of [FLAMES, FABLES, CAPERS].flatMap(Object.entries)) Object.assign(STAGES[stage].cast, cast);
 
 const STAGE = Object.fromEntries(Object.entries(STAGES).flatMap(([stage, { cast }]) => Object.keys(cast).map(name => [name, stage]))), LONGEST = Math.max(...Object.values(STAGES).flatMap(({ cast }) => Object.values(cast).map(({ takes }) => takes)));
 
 export class Moments {
   visits = [];                                            // what is on right now
+  near = [];                                              // and what is about to begin or has just been on
   programme = new Programme(Object.keys(STAGE), REST, (...who) => this.invite(...who));
 
   /** One step of the animation. */
   move(scene) {
-    const { clock, state } = scene, every = scene.interval(BEAT), turn = Math.floor(clock / every), reach = Math.ceil(LONGEST / every + BEAT.late);
-    this.visits = state.events ? range(reach + 1, i => this.programme.at(scene, turn - reach + i)).filter(visit => visit && clock >= visit.start && clock < visit.start + visit.takes) : [];
-    for (const visit of this.visits) visit.time = clock - visit.start;
+    const { clock, state } = scene, every = scene.interval(BEAT), turn = Math.floor((clock + NOTICE) / every), reach = Math.ceil((LONGEST + 2 * NOTICE) / every + BEAT.late);
+    this.near = state.events ? range(reach + 1, i => this.programme.at(scene, turn - reach + i)).filter(visit => visit && clock > visit.start - NOTICE && clock < visit.start + visit.takes + NOTICE) : [];
+    for (const visit of this.near) visit.time = clock - visit.start;
+    this.visits = this.near.filter(({ time, takes }) => time >= 0 && time < takes);
   }
 
-  /** Only to a stage where nobody plays, and nobody climbs on a castle that somebody else needs. */
+  /** Only to a stage where nobody plays, and nobody climbs on a castle or hides behind clouds that somebody else needs. */
   invite(scene, name, turn) {
-    const every = scene.interval(BEAT), start = (turn + chance(turn, 130) * BEAT.late) * every, stage = STAGE[name], part = { layer: 'castle', ...STAGES[stage].cast[name] }, { takes, layer, place } = part;
+    const every = scene.interval(BEAT), start = (turn + chance(turn, 130) * BEAT.late) * every, stage = STAGE[name], part = { layer: 'castle', plane: STAGES[stage].plane, ...STAGES[stage].cast[name] }, { takes, layer, place } = part;
     for (const visit of this.programme.visits.values()) if (visit?.stage === stage && visit.start < start && visit.start + visit.takes > start) return null;
-    if (layer === 'castle' && calm(scene, start, takes) === null) return null;
+    if (['castle', 'clouds'].includes(layer) && scene.visitors.expects(scene, layer, start, start + takes)) return null;
     const x = place ? place(scene, start, takes, turn) : 0;
     return x === null ? null : { ...part, stage, start, x };
+  }
+
+  /** How far the parts of the castle are from each other, see `loose()`. */
+  apart() {
+    return Math.min(1, ...this.near.filter(visit => visit.joins ?? (on(visit, 'castle') && !visit.plane)).map(loose));
   }
 
   /** What is on at a stage right now? */
@@ -71,7 +80,7 @@ export class Moments {
 
   /** `layer`: 'clouds' hang behind birds and dragon, 'hills' and 'sky' behind the houses, 'castle' before the walls and behind the terrace, 'path' before it, 'river' on the water. */
   paint(p, scene, layer) {
-    for (const visit of this.visits) if (visit.layer === layer || visit.also === layer) visit.paint(p, scene, visit, layer);
+    for (const visit of this.visits) if (on(visit, layer)) visit.paint(layer === 'castle' && scene.planes[visit.plane] || p, scene, visit, layer);
   }
 }
 
@@ -92,7 +101,7 @@ function paintSweep(p, scene, { time, takes }) {
   });
   if (sweeps || time < 2) range(5, i => {
     const age = (clock * 0.7 + i / 5) % 1;
-    p.faded((1 - age) * 0.7, () => puff(p, x + 1 + (i - 2) * age * 4, y - 3 - age * 9, 1 + Math.ceil(age * 2), mix(colours.sky1, [40, 36, 46], 0.7)));
+    p.faded((1 - age) * 0.7 * shown(time, takes, 1), () => puff(p, x + 1 + (i - 2) * age * 4, y - 3 - age * 9, 1 + Math.ceil(age * 2), mix(colours.sky1, [40, 36, 46], 0.7)));
   });
 }
 
@@ -207,7 +216,7 @@ const JESTER = { stand: ['y...y', 'rr.gg', '.rrg.', '.ff..', 'rrggg', '.rgg.', '
 
 /** Juggles, and in the end the last ball lands on his head. */
 function paintJester(p, scene, { time, takes }) {
-  const { clock, tick } = scene, dim = scene.dim(0, 0.2), { x: at, walks, right, since, rest } = stroll(time, takes, 134), x = Math.round(at), y = FLOOR - 7, balls = 5, ends = rest < 5, bows = rest > 0 && rest < 3;
+  const { clock, tick } = scene, dim = scene.dim(0, 0.2), { x: at, walks, right, since, rest } = stroll(time, takes, 134), x = Math.round(at), y = FLOOR - 7 + stairs(x), balls = 5, ends = rest < 5, bows = rest > 0 && rest < 3;
   const pose = walks ? tick >> 1 & 1 ? JESTER.walk : JESTER.stand : bows ? JESTER.bow : tick >> 1 & 1 ? JESTER.up : JESTER.stand;
   onstage(p, () => {
     facing(p, x, y - (walks && tick >> 1 & 1 ? 1 : 0), 5, right).sprite(0, 0, pose, tinted({ y: GOLD, r: [78, 112, 214], g: [244, 238, 224], f: SKIN }, dim));
@@ -225,7 +234,7 @@ const BARD = [['.tt.w', 'tttt.', '.ff..', 'jjjll', 'jlllb', '.jj..', '.p.p.'], [
 
 /** Sings below a window. Sometimes the lady throws him a rose, sometimes a bucket of water. */
 function paintBard(p, scene, { time, takes, turn }) {
-  const { clock, tick, state, colours } = scene, dim = scene.dim(0, 0.2 + state.night * 0.3), wet = chance(turn, 35) < 0.4, { x: at, walks, right, since, rest } = stroll(time, takes, 148), x = Math.round(at), y = FLOOR - 7;
+  const { clock, tick, state, colours } = scene, dim = scene.dim(0, 0.2 + state.night * 0.3), wet = chance(turn, 35) < 0.4, { x: at, walks, right, since, rest } = stroll(time, takes, 148), x = Math.round(at), y = FLOOR - 7 + stairs(x);
   const pane = { x: 141, y: 111 }, stop = 15, fall = clamp((since - stop) / (wet ? 0.8 : 1.8)), soaked = wet && fall === 1, lady = since > 9 && since < 21;
   if (lady) p.rect(pane.x, pane.y, 3, 5, state.night > 0.2 ? GLOW : dim([92, 60, 70])).sprite(pane.x, pane.y, ['hhh', 'hfh', 'hfh', 'dfd', 'ddd'], tinted({ h: [150, 74, 46], f: SKIN, d: [112, 160, 120] }, dim));
   if (state.night > 0.2 && !walks) lamp(p, x - 3, FLOOR - 2);
@@ -247,18 +256,18 @@ function paintBard(p, scene, { time, takes, turn }) {
 
 /** They are so small that only their caps show above the balustrade. The last one is always late. */
 function paintDwarfs(p, scene, { time, takes, turn }) {
-  const { clock, state } = scene, dim = scene.dim(0, 0.25), right = turn % 2 === 0, { left, right: end } = TERRACE, pace = (end - left + 78) / takes, dark = state.night > 0.2;
+  const { clock, state } = scene, dim = scene.dim(0, 0.25), right = turn % 2 === 0, { left, right: end } = TERRACE, pace = (end - left + 76) / takes, dark = state.night > 0.2;
   onstage(p, () => range(7, i => {
-    const last = i === 6, behind = i * 8 + (last ? 18 * (1 - ramp(time, takes * 0.45, takes * 0.75)) : 0), way = time * pace - behind, x = Math.round(right ? left - 4 + way : end - way);
-    if (way < 0 || way > end - left + 6) return;
-    const hop = Math.floor(clock * (last && time < takes * 0.75 ? 6 : 3) + i) % 2, y = 133 - hop, { sprite, rect } = facing(p, x, y, 4, right);
+    const last = i === 6, behind = i * 8 + (last ? 18 * (1 - ramp(time, takes * 0.45, takes * 0.75)) : 0), way = time * pace - behind, x = Math.round(right ? left + way : end - 4 - way);
+    if (way < 0 || way > end - left - 4) return;
+    const hop = Math.floor(clock * (last && time < takes * 0.75 ? 6 : 3) + i) % 2, down = stairs(x - 2, 8), y = 133 - hop + down, { sprite, rect } = facing(p, x, y, 4, right);
     sprite(0, 0, ['c...', 'cc..', '.ccc', '.fff', '.www', '.www'], tinted({ c: [...COATS, RED, [232, 226, 214]][i], f: SKIN, w: [238, 234, 228] }, dim));
     // Pickaxes, and lanterns for the way home
     if (i % 2) rect(-1, 1, 1, 6, dim([150, 100, 62])), rect(-2, 0, 3, 1, dim(STONE));
-    else if (dark) lamp(p, right ? x + 5 : x - 2, y + 2);
+    else if (dark && down < 6) lamp(p, right ? x + 5 : x - 2, y + 2);
   }));
-  const lead = right ? left + time * pace - 8 : end - time * pace + 4;
-  if (lead > left && lead < end) tune(p, scene, lead, 128, right ? -1.5 : 1.5, 2);
+  const lead = right ? left + time * pace - 4 : end - time * pace;
+  if (lead > left + 10 && lead < end - 10) tune(p, scene, lead, 128, right ? -1.5 : 1.5, 2);
 }
 
 const DONKEY = [['.....g.g.', '.....g.g.', '.....ggg.', '.....gkgw', '.ggggggww', 'gggggg...', 'g.gggg...', '..g..g...', '..g..g...'], ['.....g.g.', '.....g.g.', '.....ggg.', '.....gkgw', '.ggggggww', 'gggggg...', 'g.gggg...', '..g.g....', '...gg....']];
@@ -266,7 +275,7 @@ const HOUND = ['...bb.', '...bkb', 'b.bbb.', '.bbbb.', '.b..b.'], TOM = ['..k.k'
 
 /** The musicians of Bremen: one on top of the other, and then all at once. */
 function paintMusicians(p, scene, { time, takes }) {
-  const { clock, tick } = scene, dim = scene.dim(0, 0.2), { x: at, walks, right, since, rest } = stroll(time, takes, 126, 6), x = Math.round(at), beat = tick >> 1 & 1, loud = since > 9 && rest > 1.5, floor = FLOOR - 9;
+  const { clock, tick } = scene, dim = scene.dim(0, 0.2), { x: at, walks, right, since, rest } = stroll(time, takes, 128, 6), x = Math.round(at), down = stairs(x, 9, 19), beat = tick >> 1 & 1, loud = since > 9 && rest > 1.5, floor = FLOOR - 9 + down;
   const colours = tinted({ g: [142, 138, 150], w: [232, 226, 220], b: [226, 184, 122], k: [48, 44, 58], r: [222, 62, 54], o: [240, 170, 60], t: [52, 124, 108] }, dim), shake = loud && beat ? 1 : 0;
   onstage(p, () => {
     const tools = facing(p, x, 0, 9, right);
@@ -274,7 +283,8 @@ function paintMusicians(p, scene, { time, takes }) {
     // Each one runs up and jumps onto the back of the one before
     [[HOUND, 0, floor - 1, 1.5], [TOM, 1, floor - 5, 3.8], [ROOSTER, 1, floor - 10, 6]].forEach(([rows, dx, y, start], i) => {
       const way = clamp((since - start) / 1.8), run = clamp(way / 0.55), jump = clamp((way - 0.55) / 0.45);
-      if (way) tools.sprite(Math.round(dx - (1 - run) * 24 - (jump < 1 ? 5 * (1 - jump) : 0)), Math.round((FLOOR - 5) + (y - FLOOR + 5) * jump - Math.sin(jump * Math.PI) * 6) - (shake && i % 2 === beat ? 1 : 0), rows, colours);
+      const aside = Math.round(dx - (1 - run) * 24 - (jump < 1 ? 5 * (1 - jump) : 0)), ground = FLOOR - 5 + (jump ? down : stairs(x + aside));
+      if (way) tools.sprite(aside, Math.round(ground + (y - ground) * jump - Math.sin(jump * Math.PI) * 6) - (shake && i % 2 === beat ? 1 : 0), rows, colours);
     });
   });
   if (!loud) return;
@@ -292,7 +302,7 @@ function paintSnowballs(p, scene, { time, takes }) {
   const kids = [stroll(time, takes, 118), stroll(time, takes, 154, 9)], thrower = number % 2 ? 1 : 0, hits = chance(number, 39) < 0.6, high = 8 + chance(number, 40) * 7;
   onstage(p, () => kids.forEach(({ x, walks, right }, i) => {
     const struck = playing && i !== thrower && hits && share > 0.62, aims = playing && i === thrower && share < 0.2, looks = walks ? right : i === 0, ducks = playing && i !== thrower && !hits && share > 0.4 && share < 0.8 ? 2 : 0;
-    const { sprite, rect } = facing(p, Math.round(x), FLOOR - 6 + ducks, 4, looks), coat = COATS[i ? 1 : 0];
+    const { sprite, rect } = facing(p, Math.round(x), FLOOR - 6 + ducks + stairs(x), 4, looks), coat = COATS[i ? 1 : 0];
     sprite(0, 0, WALKING[walks ? Math.floor(clock * 5) % 2 : 1], tinted({ h: COATS[i ? 3 : 2], f: SKIN, j: coat, p: [58, 60, 88] }, dim));
     if (aims) rect(-1, 0, 1, 2, dim(coat)), rect(-1, -1, 2, 1, colours.snow);
     if (struck) rect(1, 0, 3, 3, colours.snow);

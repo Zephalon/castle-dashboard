@@ -33,9 +33,9 @@ export function star(p, { state, tick }, x, y, colour = GLOW) {
   p.faded(0.7 + strength * 0.3, () => p.rect(x - 1, y, 3, 1, colour).rect(x, y - 1, 1, 3, colour).dot(x, y, tick % 40 < 3 ? WHITE : CANDLE));
 }
 
-/** Chains along the roofs and paper stars in some windows. */
-export function paintFacade(p, scene) {
-  hang(p, scene, HOOKS.roofs, candle);
+/** Chains along the roofs of these `parts` of the castle and paper stars in some windows. */
+export function paintFacade(p, scene, parts) {
+  for (const part of parts) hang(p, scene, HOOKS[part], candle);
   for (const pane of scene.windows) {
     const { x, y, width, height, index } = pane, pick = chance(index, x);
     if (width < 3 || height < 5 || pick > 0.24 || !scene.runs(pane)) continue;

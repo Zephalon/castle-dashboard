@@ -2,16 +2,18 @@
 import { near, track } from './castle.js';
 import { MILL, STREET, ground, hub } from './town.js';
 import { flight } from './dragon.js';
+import { paintFair } from './fair.js';
 import { bulb, paintDeer, star } from './festive.js';
 import { shine } from './lights.js';
-import { GLOW, WHITE, chance, facing, lamp, mix, puff, range } from './pixels.js';
+import { GLOW, WHITE, chance, facing, lamp, mix, puff, ramp, range } from './pixels.js';
 
 // Seconds and pixels per second, `every` is [usually, on the children's page]
 const TRAIN = { every: [540, 90], speed: 13, length: 41 };
 const PASSERS = { every: [200, 50], speed: 7, path: 159, hidden: [110, 291] };   // they pass behind the terrace
 const PARADE = { every: 110, speed: 6 };
 const WHEEL = { x: 314, y: 128, radius: 12 }, POLE = { x: 90, base: 153, height: 31 };
-const BELL = [65, 131], STORK = [76, 131];
+export const BELL = [65, 131];
+const STORK = [76, 131];
 
 const BLADES = [[236, 226, 206], [150, 112, 84]];
 
@@ -58,16 +60,23 @@ export function paintFarVillage(p, scene) {
   scene.gently(p, 'kite', kite, () => paintKite(p, scene));
 }
 
-/** Everything on and before the houses. */
+/** Everything on the houses. */
 export function paintVillage(p, scene) {
-  const { smoke, garland, storks, maypole } = scene.state.village, over = flight(scene)?.over;
+  const { smoke, garland, storks } = scene.state.village, over = flight(scene)?.over;
   paintPanes(p, scene, over);
-  paintStreet(p, scene, over);
   scene.gently(p, 'smoke', smoke, () => paintSmoke(p, scene));
   if (garland) paintGarland(p, scene);
   if (storks) paintStork(p, scene);
-  if (maypole) paintMaypole(p, scene);
   paintBell(p, scene, over);
+}
+
+/** Everything before the houses. */
+export function paintBank(p, scene) {
+  const { garland, maypole } = scene.state.village;
+  paintStreet(p, scene, flight(scene)?.over);
+  if (garland) paintDeer(p, scene);
+  if (maypole) paintMaypole(p, scene);
+  paintFair(p, scene);
 }
 
 /** The path along the river. */
@@ -101,7 +110,7 @@ function paintStreet(p, scene, over) {
 
 /** The wings turn as fast as the wind blows. */
 function paintMill(p, scene) {
-  const [x, y] = hub(), [cloth, wood] = BLADES.map(scene.distant(0.8, 0.8)), turn = scene.blown * 0.014;
+  const [x, y] = hub(), [cloth, wood] = BLADES.map(scene.distant(0.8, 0.8)), turn = scene.blown * 0.014 + ramp(scene.touch.since('mill'), 0, 6) * 12 * Math.PI;
   range(4, i => {
     const angle = turn + i * Math.PI / 2, [dx, dy] = [Math.cos(angle), Math.sin(angle)];
     p.line(x + dx * 3 - dy * 1.2, y + dy * 3 + dx * 1.2, x + dx * MILL.wing - dy * 1.2, y + dy * MILL.wing + dx * 1.2, cloth).line(x, y, x + dx * MILL.wing, y + dy * MILL.wing, wood);
@@ -124,7 +133,6 @@ function paintGarland(p, scene) {
     if (spark > 0.15) p.dot(x, y, house % 2 ? hazy(bulb(scene, row + house)) : spark > 0.6 ? bright : light);
   }));
   star(p, scene, BELL[0], BELL[1] - 20);
-  paintDeer(p, scene);
 }
 
 function paintStork(p, scene) {
@@ -145,10 +153,10 @@ function paintMaypole(p, scene) {
   });
 }
 
-/** Strikes the hour from 7 to 22, the doves fly up. */
+/** Strikes the hour from 7 to 22 and whenever somebody touches it, the doves fly up. */
 function paintBell(p, scene, over) {
-  const { clock, state, colours } = scene, dove = scene.dim(0.3)(WHITE), since = state.village.hour % 1 * 3600, hour = Math.floor(state.village.hour), [x, y] = BELL, stroke = since / 2.5;
-  if (hour > 6 && hour < 23 && stroke < (hour % 12 || 12)) range(3, ring => {
+  const { clock, state, colours } = scene, dove = scene.dim(0.3)(WHITE), past = state.village.hour % 1 * 3600, hour = Math.floor(state.village.hour), touched = scene.touch.since('bell'), rung = touched < 7.5, since = rung ? touched : past, [x, y] = BELL, stroke = since / 2.5;
+  if (stroke < (rung ? 3 : hour > 6 && hour < 23 ? hour % 12 || 12 : 0)) range(3, ring => {
     const age = stroke % 1 * 1.6 - ring * 0.2;
     if (age > 0 && age < 1) p.faded(1 - age, () => range(5, i => {
       const radius = 4 + age * 9, angle = (i - 2) * 0.27;

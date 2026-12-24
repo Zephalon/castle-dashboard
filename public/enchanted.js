@@ -4,14 +4,11 @@ import { MIDDLE, WATER } from './castle.js';
 import { FIRE } from './fire.js';
 import { SPARKS } from './guests.js';
 import { shout } from './letters.js';
-import { BASE, TALL, bend, unroof } from './magic.js';
+import { BASE, TALL, bend, spring, unroof } from './magic.js';
 import { INK, Painter, WHITE, bayer, chance, clamp, facing, mix, puff, ramp, range, tinted } from './pixels.js';
-import { shown, tune } from './stages.js';
+import { guest, onstage, shown, tune } from './stages.js';
 import { COATS, SKIN, WALKING } from './village.js';
 import { FLOOR } from './watch.js';
-
-/** Swings out: from 1 at the beginning around 0. */
-const spring = (age, calm = 2, quick = 9) => age < 0 ? 0 : Math.exp(-age * calm) * Math.cos(age * quick);
 
 /* ---------- The castle sneezes ---------- */
 
@@ -161,14 +158,14 @@ const TURNS = [4, 11], BACK = [42, 48], SIDES = [100, 300], NIBBLES = [[122, 133
 const EAVES = [[123, 147, 65], [156, 170, 64], [230, 244, 64], [253, 277, 65], [123, 147, 80], [253, 277, 80], [155, 171, 75], [229, 245, 75], [146, 182, 112], [218, 254, 112], [177, 191, 58]];   // from, to, row
 const LOLLIPOPS = [[135, 36], [265, 36], [163, 42], [237, 42]];
 
-const oven = { sheet: new Painter() };
+const oven = { sheet: new Painter(), reader: new Painter(undefined, { willReadFrequently: true }) };
 /** The castle once more, but every stone, tile and pane as something sweet. Is baked only once for every light. */
 function baked(scene) {
   const { width, height, left, top, colours: c, castle } = scene, key = `${scene.drawnFor} ${scene.turning.from}`;
   if (oven.key === key) return oven.sheet;
   oven.key = key;
   const dim = scene.dim(0, 0.12), sweets = [[c.roof, BERRY], [c.stone, DOUGH], [[c.brick, c.ledge, c.joint, c.outline], [DOUGH[2], ICING, CRUST, CRUST]], [[c.trim, c.trimDark, c.snow], [ICING, DOUGH[2], ICING]], [c.panes, c.panes.map(() => [104, 58, 44])], [c.vine, [MINT, MINT, mix(MINT, INK, 0.2)]]]
-    .flatMap(([from, to]) => from.map((colour, i) => [colour, dim(to[i])])), known = new Map(), { data } = castle.shown.canvas.getContext('2d').getImageData(0, 0, width, height);
+    .flatMap(([from, to]) => from.map((colour, i) => [colour, dim(to[i])])), known = new Map(), { data } = oven.reader.reset(width, height).stamp(castle.shown).context.getImageData(0, 0, width, height);
   const taste = (r, g, b) => {
     const id = (r >> 2) << 12 | (g >> 2) << 6 | b >> 2;
     if (!known.has(id)) known.set(id, sweets.reduce((best, [[r1, g1, b1], sweet]) => { const far = (r - r1) ** 2 + (g - g1) ** 2 + (b - b1) ** 2; return far < best.far ? { far, sweet } : best; }, { far: Infinity }).sweet);
@@ -224,12 +221,12 @@ export function paintGingerbread(p, scene, { time, takes }) {
   });
   // Powdered sugar
   if (edge > 120) p.faded(clamp((edge - 120) / 60) * 0.9, () => range(40, i => p.dot(112 + chance(i, 344) * (edge - 112) + Math.sin(clock + i) * 3, 30 + (chance(i, 345) * 110 + clock * (5 + i % 4)) % 110, WHITE)));
-  for (const [i, home] of [104, 292].entries()) {
-    const goal = i ? 282 : 118, walk = clamp((time - 12 - i) / 4) - clamp((time - 37.5) / 4), x = Math.round(home + (goal - home) * walk), eats = walk === 1, beat = Math.floor(clock * (eats ? 5 : 7)) % 2;
-    if (walk > 0) p.within([[107, 60, 186, 90]], () => {
-      const { sprite, rect } = facing(p, x - 2, FLOOR - 6 - (eats && time > 33 ? beat : 0), 4, !i === time < 37.5);
+  for (const i of [0, 1]) {
+    const { here, x, down, walks, right } = guest(time, 12 + i, 41.5, i ? 277 : 119, i === 1, 4), eats = !walks, beat = Math.floor(clock * (eats ? 5 : 7)) % 2;
+    if (here) onstage(p, () => {
+      const { sprite, rect } = facing(p, x, FLOOR - 6 - (eats && time > 33 ? beat : 0) + down, 4, walks ? right : !i);
       sprite(0, 0, WALKING[eats ? 1 : beat], tinted({ h: i ? [240, 206, 110] : [120, 76, 48], f: SKIN, j: i ? [214, 62, 74] : [64, 128, 84], p: i ? [250, 244, 236] : [92, 70, 60] }, dim));
-      if (eats) rect(3, 1 + beat, 3, 2, dim(DOUGH[1])), range(3, n => p.dot(x + (i ? -3 : 3) + (chance(n + tick, 347) - 0.5) * 6, FLOOR - 4 + (clock * 9 + n * 2) % 5, dim(DOUGH[0])));
+      if (eats) rect(3, 1 + beat, 3, 2, dim(DOUGH[1])), range(3, n => p.dot(x + (i ? -1 : 5) + (chance(n + tick, 347) - 0.5) * 6, FLOOR - 4 + (clock * 9 + n * 2) % 5, dim(DOUGH[0])));
     });
   }
   // The witch looks out of the dormer window

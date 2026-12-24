@@ -4,16 +4,17 @@ Dienste, Bild einstellen, Kindermodus und Installation als App. [Zurück zur Üb
 
 ## Online, offline, nicht erreichbar
 
-Jeder Dienst in der Leiste trägt ein Lämpchen.
+Das Feld mit der Nummer eines Dienstes ist zugleich sein Lämpchen, in der Leiste und am Schloss.
 
-| Lämpchen | Bedeutung |
-|---|---|
-| grün | online |
-| rot, Text „offline“ | der Dienst läuft nicht, die Nummer am Schloss ist rot |
-| leer, alles ausgegraut | der Dienst ist von diesem Gerät aus nicht erreichbar, zum Beispiel unterwegs außerhalb des Heimnetzes |
+| Nummer in der Leiste | Am Schloss | Bedeutung |
+|---|---|---|
+| grün | mit grünem Strich | online |
+| rot, Text „offline“ | rot | der Dienst läuft nicht |
+| hohl, alles ausgegraut | ausgegraut | der Dienst ist von diesem Gerät aus nicht erreichbar, zum Beispiel unterwegs außerhalb des Heimnetzes |
 
 ![Unterwegs: fünf Dienste nicht erreichbar, einer offline](unterwegs.png)
 
+- Im Titel des Tabs steht, wie viele Dienste gerade nicht laufen, zum Beispiel „castle (1 offline)“.
 - Ob ein Dienst läuft, meldet der Server. Ob dieses Gerät ihn erreicht, fragt der Browser selbst nach (`public/reach.js`): alle zwei Minuten, solange etwas fehlt alle 30 Sekunden, und sofort, wenn sich das Netz ändert.
 - Über `https://` darf der Browser keine `http://`-Adressen abfragen. Für solche Dienste zählt dort nur die Meldung des Servers.
 - Für jede vergebliche Anfrage schreibt der Browser einen Netzwerkfehler in seine Konsole. Das lässt sich nicht abschalten.
@@ -22,9 +23,26 @@ Jeder Dienst in der Leiste trägt ein Lämpchen.
 
 Der Knopf unten rechts öffnet auf beiden Seiten ein Menü für Uhrzeit, Jahreszeit und Wetter.
 
-- Es ändert nur das Bild auf diesem Gerät. Messwerte, Uhr und Dienste bleiben echt, nach dem Neuladen ist alles wieder wie draußen.
+- Es ändert nur das Bild auf diesem Gerät. Messwerte, die große Uhrzeit und Dienste bleiben echt, nur die Uhr im Giebel geht mit, nach dem Neuladen ist alles wieder wie draußen.
 - Solange etwas eingestellt ist, wird der Knopf hell und ein rotes Lämpchen blinkt darauf. Was eingestellt ist, steht im Hinweis beim Darüberfahren. „Zurück zu jetzt“ hebt alles auf.
+- „Silvester“ spielt den Jahreswechsel ab: Es beginnt 20 Sekunden vor Mitternacht und läuft von da an weiter.
 - Jahreszeiten und Wetterlagen stehen oben in `control.js`.
+
+## Antippen
+
+Fast alles im Bild antwortet auf Finger oder Maus, auf der Startseite und im Kindermodus, aber nur auf diesem Gerät. Der gemeinsame Takt der Ereignisse bleibt davon unberührt.
+
+![Neun Antworten auf Antippen: Fenster, Tor, Fluss, Drache, Sonne, Mond, Fenster um Mitternacht, Hügel bei Frost und Eis](antippen.png)
+
+- Schloss: Fenster schalten für zwei Minuten ihr Licht um, und jemand winkt. Aus Dächern und Mauern fliegen Tauben auf, das Tor ist kitzlig, der Wachmann ruft. Ein Tipp auf die Uhr holt den Kuckuck heraus.
+- Fluss: Ringe und Spritzer, manchmal springt ein Goldfisch. Auf dem Eis knackt es.
+- Land: Die Kirche läutet, die Mühle dreht sich schneller, auf den Hügeln wachsen Blumen oder bei Frost ein Schneemann, der Drache niest, die Berge antworten.
+- Himmel: Luftballon oder Sternschnuppe, Sonne und Mond bekommen ein Gesicht.
+- Auf der Startseite haben die Links am Schloss Vorrang. Der Live-Hintergrund bekommt keine Berührungen, und wer weniger Bewegung eingestellt hat, sieht ein stehendes Bild ohne Antworten.
+
+## Laden
+
+Bis das erste Bild fertig ist, baut sich ein kleines Schloss auf (`public/loading.svg`). Danach öffnet sich das Bild wie eine Blende. Die Statusleiste von Handy und Tablet nimmt die Farbe des Himmels an.
 
 ## Bildausschnitt
 
@@ -36,7 +54,7 @@ Auf der roten Fahne steht in Gold die Nummer der Fassung, aus der das Bild gezei
 
 ## Tiefe
 
-Himmel und Berge stehen still. Je näher etwas ist, desto weiter bewegt es sich: Hügel wenig, das Schloss mehr, Boote und Regen am meisten.
+Himmel und Berge stehen still. Je näher etwas ist, desto weiter bewegt es sich, in dieser Reihenfolge: Hügel, Häuser der Stadt, die drei schlanken Türme hinten, Bäume und Gärten vor den Häusern, Saalbau, Ecktürme, Terrasse mit Mauer, Tor und Ufer, zuletzt Boote und Regen.
 
 - Im Browser folgt das Bild dem Mauszeiger. `"parallax": false` in der `config.json` schaltet das ab.
 - In der Android-App und ihrem Live-Hintergrund folgt es der Neigung des Geräts, sofern es ein Gyroskop oder einen Beschleunigungssensor hat. Der Schalter gilt dort nicht.

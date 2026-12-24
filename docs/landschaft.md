@@ -13,6 +13,8 @@ Grundlage sind die Werte einer Wetterstation über Node-RED (`sensors.weather`),
 - Regen bis 0,5 °C erscheint als Schnee. Starkregen ab 12 °C ergibt ein Gewitter mit dunkler Wolkenbank und Blitzen.
 - Regenbogen: bei Regen und Sonne, und bis zu 30 Minuten nach einem Schauer verblassend. `server.py` merkt sich dafür den letzten Regen (`rained`), nach einem Neustart erst wieder ab dem nächsten.
 - Bedeckter Himmel nimmt Landschaft und Schloss Farbe, Regen macht alles dunkler.
+- Wolken: drei Größen, je nach Bewölkung mehr und dichter, bei grauem Himmel ein Schleier darüber. Hinter Uhr und Werten werden sie dünner, damit die Texte lesbar bleiben. Bei lockerer Bewölkung ziehen ihre Schatten über Berge und Hügel.
+- Sonne und Mond: Tiefe Sonne färbt die zugewandte Seite golden und die andere blau, Mondlicht taucht alles in Silber, je voller, desto heller. Die Umrisse von Schloss, Häusern und Bäumen leuchten auf der Lichtseite. Nachts ziehen Lampen und Tor Lichtbahnen über den Fluss.
 - Licht: Alles, was nicht selbst leuchtet, bekommt über `scene.dim()` das Licht von Burg und Landschaft. Neue Figuren also immer durch `dim` oder `distant` färben.
 - Nebel ab 97 % Luftfeuchtigkeit bei weniger als 2,5 m/s Wind, Herbstlaub ab 2 m/s, Böen ab 8 m/s.
 
@@ -23,5 +25,5 @@ Grundlage sind die Werte einer Wetterstation über Node-RED (`sensors.weather`),
 - Jahreszeit: Schneegrenze und Farbe der Hänge stehen je Monat in `MONTHS` und gehen täglich ein Stück ineinander über. Die Hügel davor übernehmen einen Teil der Farbe.
 - Temperatur: Ist es mehr als 5 °C wärmer oder kälter als üblich, wandert die Schneegrenze. Die üblichen Werte sind grob geschätzt.
 - Sonne: Sie beleuchtet die zugewandte Seite und verschwindet hinter den Gipfeln. Bei klarem, tiefem Stand glühen die Berge, der Schatten steigt dabei von unten auf. Nachts leuchtet der Schnee je nach Mondphase.
-- Wetter: Feuchte Luft macht sie blasser, Regen und Nebel lassen sie samt Hütte verschwinden. Bei grauem Himmel hängen Wolken an den Gipfeln, bei lockerer Bewölkung ziehen Schatten über die Hänge, ab 6 m/s weht Schnee von den Graten.
+- Wetter: Feuchte Luft macht sie blasser, Regen und Nebel lassen sie samt Hütte verschwinden. Bei grauem Himmel hängen Wolken an den Gipfeln, ab 6 m/s weht Schnee von den Graten.
 - In der Hütte brennt nachts Licht, vom 21. bis 24. Juni leuchten Sonnwendfeuer.

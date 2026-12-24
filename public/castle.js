@@ -2,26 +2,27 @@
 import { Layer, WHITE, bayer, chance, clamp, mix, random, range } from './pixels.js';
 import { paintPennants, paintTerrace, paintTree, paintVine } from './seasons.js';
 import { light } from './sky.js';
-import { WATER, drawGround, drawHills, drawMill, drawReeds, drawTown } from './town.js';
+import { WATER, drawBank, drawGround, drawHills, drawMill, drawReeds, drawTown } from './town.js';
 export { WATER, crest, near, track } from './town.js';
 
 // Drawing grid. The castle itself (without its terrace) is `castle` wide and `tall` high, `terrace` must stay visible.
 export const SIZE = { width: 400, height: 180, terrace: 190, castle: 160, tall: 158 };
 export const MIDDLE = 200, TERRACE = { left: 108, right: 292, top: 142 };
 
-/** Service id -> clickable areas [x, y, width, height] and the position of its number. Back to front. */
+/** Service id -> plane (see scene.js), clickable areas [x, y, width, height] and the position of its number. Back to front. */
 export const PLACES = {
-  fritzbox: { areas: [[155, 46, 17, 53]], badge: [163, 38] },
-  nas: { areas: [[229, 46, 17, 53]], badge: [237, 38] },
-  portainer: { areas: [[175, 28, 26, 70]], badge: [177, 34] },
-  dashboard: { areas: [[147, 98, 107, 44], [183, 80, 35, 32]], badge: [200, 74] },
-  nodered: { areas: [[122, 38, 27, 104]], badge: [135, 32] },
-  zigbee: { areas: [[252, 38, 27, 104]], badge: [265, 28] },
-  pihole: { areas: [[188, 132, 25, 28]], badge: [200, 127] },
-  energy: { areas: [[217, 96, 34, 15]], badge: [224, 95] },   // solar panels
+  fritzbox: { plane: 'towers', areas: [[155, 46, 17, 53]], badge: [163, 38] },
+  nas: { plane: 'towers', areas: [[229, 46, 17, 53]], badge: [237, 38] },
+  portainer: { plane: 'towers', areas: [[175, 28, 26, 70]], badge: [177, 34] },
+  dashboard: { plane: 'hall', areas: [[147, 98, 107, 44], [183, 80, 35, 32]], badge: [200, 74] },
+  nodered: { plane: 'corners', areas: [[122, 38, 27, 104]], badge: [135, 32] },
+  zigbee: { plane: 'corners', areas: [[252, 38, 27, 104]], badge: [265, 28] },
+  pihole: { plane: 'wall', areas: [[188, 132, 25, 28]], badge: [200, 127] },
+  energy: { plane: 'hall', areas: [[217, 96, 34, 15]], badge: [224, 95] },   // solar panels
 };
 
 export const GATE = { x: 194, y: 145, width: 13, height: 15 };
+export const CLOCK = { x: 200, y: 91, door: [198, 98, 5, 6] };   // in the gable: middle of the dial, and the door of the cuckoo below it
 export const DOORS = [192, 208];                      // onto the terrace, beside the gate
 export const KEEP = { x: 184, y: 58, half: 7 };       // its battlements
 export const CHIMNEY = [153, 90];
@@ -134,9 +135,11 @@ function tower(p, c, list, id, centre, top, base, { half, columns, window, rows,
   wall(p, c, centre, half, top, base, centre);
   range(rows - 1, i => p.rect(centre - half, top + 3 + (i + 1) * step, half * 2 + 1, 1, c.ledge));
   windows(p, c, list, id, grid(centre, columns, top + 5, rows, step), ...window);
+  p.rect(centre - half, top, half * 2 + 1, 1, c.joint);       // shadow of the balustrade, and below that of the roof
 
   let y = top - 2 - drum.height;
   for (let row = 0; row < drum.height; row++) p.shaded(centre, y + row, drum.half, c.stone);
+  p.rect(centre - drum.half, y, drum.half * 2 + 1, 1, c.joint);
   windows(p, c, list, id, drum.columns.map(x => [centre + x, y + 3]), ...drum.window);
   p.rect(centre - half - 1, top - 3, half * 2 + 3, 1, c.trim).rect(centre - half - 1, top - 1, half * 2 + 3, 1, c.trim);
   range(half + 2, i => p.dot(centre - half - 1 + i * 2, top - 2, c.trim));
@@ -161,8 +164,10 @@ function keep(p, c, list) {
   p.rect(centre, SPIRES.flag[1], 1, 14, c.trim);
 }
 
+/** Its walls go on a little behind the great towers, so no gap opens when those move. */
 function hall(p, c, list) {
-  const left = 146, right = 254, top = 112, base = 142;
+  const left = 146, right = 254, top = 112, base = 142, hidden = 4;
+  p.rect(left - hidden, top - 2, right - left + 1 + 2 * hidden, base - top + 2, c.shade);
   range(14, row => {
     const inset = Math.round((13 - row) * 0.6);
     p.rect(left - 1 + inset, 98 + row, right - left + 3 - inset * 2, 1, c.roof[1]);
@@ -178,6 +183,7 @@ function hall(p, c, list) {
   p.rect(left, top, right - left + 1, base - top, c.wall);
   bricks(p, c, left, top, right - left, base - top, 77);
   range(3, row => p.rect(left, top + row * 10, right - left + 1, 1, row ? c.ledge : c.trim));
+  p.rect(left, top + 1, right - left + 1, 1, c.joint);        // shadow of the eaves
   const columns = range(15, i => (i - 7) * 7);
   windows(p, c, list, 'dashboard', grid(MIDDLE, columns, top + 3, 3, 10).filter(([x, y]) => y < 130 || Math.abs(x - MIDDLE) > 12), 3, 5);
   for (const x of DOORS) p.rect(x - 3, 130, 7, 12, c.brick).rect(x - 2, 131, 5, 11, c.shade).rect(x, 132, 1, 10, c.joint);
@@ -194,8 +200,18 @@ function gable(p, c, list) {
     if (GABLE[row - 1] > 1 && half - GABLE[row - 1] > 1) p.rect(MIDDLE - half, top + row, half * 2 + 1, 1, c.trim);
   });
   for (const [half, row] of [[17, 25], [12, 17], [8, 10]]) for (const side of [-1, 1]) p.rect(MIDDLE + side * half, top + row - 4, 1, 4, c.trim);
-  windows(p, c, list, 'dashboard', [...[-10, -5, 0, 5, 10].map(x => [MIDDLE + x, top + 27]), ...[-5, 0, 5].map(x => [MIDDLE + x, top + 19])], 2, 4);
-  windows(p, c, list, 'dashboard', [[MIDDLE, top + 11]], 2, 4);
+  windows(p, c, list, 'dashboard', [...[-10, -5, 0, 5, 10].map(x => [MIDDLE + x, top + 27]), ...[-7, 8].map(x => [MIDDLE + x, top + 19])], 2, 4);
+  clock(p, c);
+}
+
+const RIM = [2, 3, 4, 4, 4, 4, 4, 3, 2];
+/** Dial and closed door, everything that moves is in clock.js. */
+function clock(p, c) {
+  const { x, y, door: [left, top, width, height] } = CLOCK, [wood, leaf, knob, face] = [[132, 88, 58], [92, 146, 96], [246, 196, 74], [250, 240, 214]].map(tone => dimmed(c, tone));
+  RIM.forEach((half, row) => p.rect(x - half, y - 4 + row, half * 2 + 1, 1, c.outline));
+  RIM.slice(1, -1).forEach((half, row) => p.rect(x - half + 1, y - 3 + row, half * 2 - 1, 1, face));
+  p.rect(left, top - 1, width, 1, wood).rect(left - 1, top, width + 2, height, wood).rect(left, top, width, height, leaf);
+  p.rect(x, top, 1, height, c.outline).dot(x - 1, top + 3, knob).dot(x + 1, top + 3, knob);
 }
 
 /** Points along both edges of a shape that is given by its half widths, every second row. */
@@ -203,13 +219,16 @@ const edges = (centre, top, halves) => halves.flatMap((half, row) => row % 2 ? [
 /** Points of a chain of lights that sags between its hooks. */
 const chain = (from, to, y, sag, hooks = 6) => range(Math.floor((to - from) / 2) + 1, i => [from + i * 2, y + Math.round(Math.abs(Math.sin(i / hooks * Math.PI)) * sag)]);
 
-/** Where lights hang at Christmas: `roofs` behind the terrace, `gate` and `terrace` before it. */
+const roofline = (...ids) => ids.flatMap(id => {
+  const [centre, top, , { half, drum, bell }] = TOWERS[id];
+  return [...edges(centre, top - 3 - drum.height - bell.length, bell), ...chain(centre - half - 1, centre + half + 1, top, 1, 4)];
+});
+
+/** Where lights hang at Christmas: on every plane of the castle, `gate` and `terrace` before it. */
 export const HOOKS = {
-  roofs: [
-    ...Object.values(TOWERS).flatMap(([centre, top, , { half, drum, bell }]) => [...edges(centre, top - 3 - drum.height - bell.length, bell), ...chain(centre - half - 1, centre + half + 1, top, 1, 4)]),
-    ...edges(KEEP.x, KEEP.y - 15, range(14, row => Math.floor(row * 0.42))), ...chain(KEEP.x - KEEP.half - 1, KEEP.x + KEEP.half + 1, KEEP.y + 1, 1, 4),
-    ...edges(MIDDLE, 112 - GABLE.length, GABLE), ...chain(148, 182, 113, 1, 2), ...chain(218, 252, 113, 1, 2),
-  ],
+  towers: [...roofline('fritzbox', 'nas'), ...edges(KEEP.x, KEEP.y - 15, range(14, row => Math.floor(row * 0.42))), ...chain(KEEP.x - KEEP.half - 1, KEEP.x + KEEP.half + 1, KEEP.y + 1, 1, 4)],
+  hall: [...edges(MIDDLE, 112 - GABLE.length, GABLE), ...chain(148, 182, 113, 1, 2), ...chain(218, 252, 113, 1, 2)],
+  corners: roofline('nodered', 'zigbee'),
   gate: [...edges(MIDDLE, 133, range(8, row => Math.ceil(row * 1.7))), ...edges(MIDDLE, GATE.y + 2, range(12, () => 7))],
   pennants: [chain(147, 180, 113, 2, 4), chain(220, 253, 113, 2, 4)],
   terrace: [...chain(TERRACE.left, MIDDLE - 13, TERRACE.top - 3, 2), ...chain(MIDDLE + 14, TERRACE.right, TERRACE.top - 3, 2)],
@@ -274,23 +293,23 @@ function bushes(p, c, from, to, seed, [small, large]) {
 const SNOWMAN = ['..kk..', '..kk..', '.kkkk.', '..ww..', '..kwoo', '.rrrr.', '.wwrw.', '.wkww.', 'wwwwws', 'wwkwws', '.wwss.'];
 
 /** Icicles hanging from an edge, longer in hard frost. */
-function icicles(p, c, tips, left, right, y) {
+function icicles(p, c, tips, plane, left, right, y) {
   const next = random(left * 7 + y);
   for (let x = left; x < right; x += 1 + Math.floor(next() * 4)) {
     const length = 1 + Math.floor(next() * (1 + c.depth * 1.6));
     p.rect(x, y, 1, length, c.ice).dot(x, y, c.snow);
-    tips.push([x, y + length - 1]);
+    tips.push([x, y + length - 1, plane]);
   }
 }
 
 /**
- * Draws everything that does not move: the `hills`, the buildings on `land`, and on `front` what stands before their windows,
- * because life in the village and the light of the windows are painted in between.
- * Pauses after each larger part, so nobody has to wait for all of it. Returns the windows in lighting order, the tips of the icicles, and windows, eaves and chimneys of the village.
+ * Draws everything that does not move, from back to front: the `hills`, the town on `land` with the gardens on its `bank`, the `towers` behind the great hall, the `hall` itself,
+ * the icicles below its `eaves`, the great towers at its `corners`, and on `front` terrace and gate. Life in the village and the light of the windows are painted in between.
+ * Pauses after each larger part, so nobody has to wait for all of it. Returns the windows in lighting order, the tips of the icicles with their plane, and windows, eaves and chimneys of the village.
  */
-export function* drawLand({ hills: back, land, castle, front }, c, { from, to, lamp, festive }) {
-  const list = [], tips = [], village = { panes: [], eaves: [], chimneys: [], lamp }, sheet = new Layer(undefined, { willReadFrequently: true }), { e: left, f: top } = land.pen.getTransform();
-  for (const painter of [back, land, castle, front, sheet]) painter.side = c.side;
+export function* drawLand({ hills: back, land, bank, towers, hall: house, corners, eaves, front }, c, { from, to, lamp, festive }) {
+  const list = [], tips = [], village = { panes: [], eaves: [], chimneys: [], trees: [], lamp }, sheet = new Layer(undefined, { willReadFrequently: true }), { e: left, f: top } = land.pen.getTransform();
+  for (const painter of [back, land, bank, towers, house, corners, eaves, front, sheet]) painter.side = c.side;
   let p = back;
   // Every part gets its own snow, so it also lies on roofs in front of other walls
   const part = (draw, ...options) => {
@@ -305,27 +324,34 @@ export function* drawLand({ hills: back, land, castle, front }, c, { from, to, l
   p = land;
   part(drawGround, from, to);
   part(drawTown, village, from, to);
+  p = bank;
+  part(drawBank, village, from, to);
   yield;
 
-  p = castle;
+  p = towers;
   for (const id of ['fritzbox', 'nas']) part(tower, list, id, ...TOWERS[id]);
   part(keep, list);
+  if (c.depth) icicles(p, c, tips, 'towers', 177, 192, 59);
+  p = house;
   part(hall, list);
   part(gable, list);
   shadows(p, c);
+  if (c.season.summer) paintPennants(p, HOOKS.pennants, tone => dimmed(c, tone));
+  if (c.depth) for (const place of [[147, 182, 113], [219, 253, 113]]) icicles(eaves, c, tips, 'hall', ...place);
+  yield;
+
+  p = corners;
   for (const id of ['nodered', 'zigbee']) part(tower, list, id, ...TOWERS[id]);
   paintVine(p, c, VINES.tower, list);
-  if (c.season.summer) paintPennants(p, HOOKS.pennants, tone => dimmed(c, tone));
-
+  if (c.depth) for (const place of [[124, 147, 80], [254, 277, 80]]) icicles(p, c, tips, 'corners', ...place);
   yield;
 
   p = front;
-  if (c.depth) for (const [start, end, y] of [[147, 182, 113], [219, 253, 113], [124, 147, 80], [254, 277, 80], [177, 192, 59]]) icicles(p, c, tips, start, end, y);
   if (festive) part(festiveTree);
   if (c.depth) p.sprite(225, 131, SNOWMAN, { w: c.snow, s: mix(c.snow, c.hill1, 0.3), k: c.outline, o: dimmed(c, [240, 140, 60]), r: dimmed(c, [208, 62, 46]) });
   part(terrace);
   paintVine(p, c, VINES.wall);
-  if (c.depth) icicles(p, c, tips, TERRACE.left, TERRACE.right, TERRACE.top + 2);
+  if (c.depth) icicles(p, c, tips, 'wall', TERRACE.left, TERRACE.right, TERRACE.top + 2);
   part(gate);
   paintTerrace(p, c, { top: TERRACE.top, dim: tone => dimmed(c, tone) });
   for (const tree of FLANK) part(paintTree, ...tree);

@@ -118,7 +118,7 @@ function twine(scene, share) {
 
 export function paintBeanstalk(p, scene, { time }, layer) {
   const { left, top, clock } = scene, dim = scene.dim(0, 0.12), green = GREEN.map(dim), up = clamp((time - GROWS[0]) / (GROWS[1] - GROWS[0])) ** 0.8, gone = clamp((time - WILTS[0]) / (WILTS[1] - WILTS[0])), before = layer === 'castle', tip = twine(scene, 1);
-  if (before && time < GROWS[0]) p.glow(left + ROOT + 13, top + 139, 9, 0.5 + Math.sin(clock * 8) * 0.3, [190, 255, 140]).rect(left + ROOT + 12, top + 138, 2, 2, [190, 255, 140]);
+  if (before && time < GROWS[0]) p.faded(ramp(time, 0, 1), () => p.glow(left + ROOT + 13, top + 139, 9, 0.5 + Math.sin(clock * 8) * 0.3, [190, 255, 140]).rect(left + ROOT + 12, top + 138, 2, 2, [190, 255, 140]));
   // From behind the tower to its front and back again
   range(STEPS, i => {
     const share = i / STEPS;

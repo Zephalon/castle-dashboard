@@ -2,7 +2,7 @@
 // `visit` holds the seconds since the arrival (`time`) and the column (`x`), all positions count from the corner of the picture. See visitors.js for who comes when.
 import { DOORS, WATER, near } from './castle.js';
 import { SPARKS } from './guests.js';
-import { write } from './letters.js';
+import { breadth, write } from './letters.js';
 import { GLOW, INK, WHITE, bayer, chance, clamp, facing, mix, puff, ramp, range, tinted } from './pixels.js';
 import { BANK, NEAR, afloat, splash, surface } from './water.js';
 import { NOTE } from './rooms.js';
@@ -94,7 +94,7 @@ export function paintAirship(p, scene, visit) {
   range(4, i => rect(22 + i * 3, 13, 2, 1, night ? GLOW : dim([150, 200, 224])));
   rect(17, 12, 2, 2, dim(PITCH)), rect(16, 11 + Math.floor(clock * 8) % 2 * 2, 1, 2, dim(STEEL));
   // The text runs through the sign
-  const sign = x - (SIGN >> 1), text = message(new Date(state.now)), long = text.length * 4 + SIGN, shift = Math.floor(clock * 7) % long;
+  const sign = x - (SIGN >> 1), text = message(new Date(state.now)), long = breadth(text) + SIGN, shift = Math.floor(clock * 7) % long;
   p.rect(sign - 1, y + 1, SIGN + 2, 7, [30, 26, 48]);
   p.within([[sign, y + 1, SIGN, 7]], () => write(p, text, sign + SIGN - shift, y + 2, [255, 214, 110]));
   if (night) p.glow(x, y + 4, 22, 0.25);

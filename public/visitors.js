@@ -3,15 +3,17 @@ import { WATER, crest, near } from './castle.js';
 import { ROUND } from './dragon.js';
 import { duel } from './knights.js';
 import { paintBlaze } from './blaze.js';
+import { BURSTS, HITS, STEPS, blast, crash, paintAsteroid, paintShrink, paintVolcano, redden, scorch, shrinks, stare, summit, tremble } from './calamities.js';
 import { audience } from './court.js';
 import { bake, crew, dance, face, flash, launch, nibble, paintDisco, paintGingerbread, paintLiftoff, paintSneeze, sneeze } from './enchanted.js';
-import { Programme, during } from './events.js';
+import { Programme, during, loose, on } from './events.js';
 import { gateShow } from './gate.js';
 import { hall, paintBeanstalk, paintGiant, paintSquadron, quake } from './legends.js';
 import { haunt, paintPhantom, scare } from './haunted.js';
 import { BREEZE, SPARKS, balloonAt, swimmers } from './guests.js';
 import { bend } from './magic.js';
 import { GLOW, WHITE, chance, clamp, facing, mirrored, mix, puff, ramp, range, tinted } from './pixels.js';
+import { shown } from './stages.js';
 import { BANK, splash, surface } from './water.js';
 import { raid } from './watch.js';
 import { ROPE, glide, paintAirship, paintCarpet, paintDino, paintDuckie, paintJumpers, paintKraken, paintPirates, paintRocket, paintRope, paintWhale, paintWindsurfer, sparkle } from './wonders.js';
@@ -116,6 +118,9 @@ const VISITORS = {
   liftoff: { layer: 'castle', also: 'river', takes: 46, paint: paintLiftoff, enchant: launch, face: crew, place: undisturbed(duel) },
   giant: { layer: 'castle', also: 'sky', crowds: true, takes: 50, paint: paintGiant, enchant: quake, place: (scene, ...when) => hall(scene) === null ? null : undisturbed()(scene, ...when) },
   beanstalk: { layer: 'castle', also: 'sky', takes: 50, paint: paintBeanstalk, place: undisturbed(duel) },
+  volcano: { layer: 'clouds', also: 'castle', keeps: 'sky', crowds: true, takes: 50, paint: paintVolcano, lights: redden, enchant: tremble, face: stare(BURSTS), place: within(summit) },
+  asteroid: { layer: 'space', also: ['castle', 'river'], keeps: 'sky', crowds: true, takes: 48, paint: paintAsteroid, lights: scorch, enchant: blast, face: stare(HITS), place: within(crash) },
+  shrink: { layer: 'castle', keeps: 'sky', crowds: true, takes: 46, paint: paintShrink, enchant: shrinks, face: stare(STEPS[0]), place: undisturbed(duel) },
   squadron: { layer: 'sky', takes: 43, paint: paintSquadron, place: () => 0 },
   pirates: { layer: 'river', takes: 50, paint: paintPirates, place: scene => scene.gate ? null : 0 },
   surfer: { layer: 'river', takes: 36, paint: paintWindsurfer, place: scene => scene.gate || scene.state.wind < BREEZE ? null : 0 },   // without wind he follows the cargo ship
@@ -124,6 +129,12 @@ const VISITORS = {
 /** Neither thief nor king plays at the castle meanwhile, and none of the `others`. */
 function undisturbed(...others) {
   return (scene, turn, start) => raid(scene, start, start + LONGEST) || [gateShow, audience, ...others].some(show => during(scene, start, LONGEST, show)) ? null : 0;
+}
+
+/** The same, where `room(scene, turn)` finds a column. */
+function within(room) {
+  const free = undisturbed(duel);
+  return (scene, turn, start) => free(scene, turn, start) === null ? null : room(scene, turn);
 }
 
 export class Visitors {
@@ -156,6 +167,11 @@ export class Visitors {
     return enchant ? 1 - ramp(time, 0, 1.5) + ramp(time, takes - 1.5, takes) : 1;
   }
 
+  /** How far the parts of the castle are from each other, see `loose()`. */
+  apart() {
+    return this.visit && on(this.visit, 'castle') ? loose(this.visit) : 1;
+  }
+
   /** What the face above the gate makes of it: 'wide' eyes, 'shut' ones, or nothing special. */
   mood() {
     return this.here()?.face?.(this.visit.time);
@@ -171,14 +187,14 @@ export class Visitors {
   expects(scene, layer, from, to) {
     return [from, to].some(clock => {
       const turn = Math.floor(clock / scene.interval(VISITS)), start = this.start(scene, turn), visit = start < to && start + LONGEST > from && this.programme.at(scene, turn);
-      return visit && (visit.layer === layer || visit.also === layer);
+      return visit && (on(visit, layer) || visit.keeps === layer);
     });
   }
 
-  /** `layer`: 'sky' is behind houses and castle, 'castle' before its walls and behind the terrace, 'river' on the water. */
+  /** `layer`: 'space' is behind the mountains, 'clouds' before them, 'sky' behind houses and castle, 'castle' before its walls and behind the terrace, 'river' on the water. */
   paint(p, scene, layer) {
     const visit = this.here();
-    if (visit && (visit.layer === layer || visit.also === layer)) visit.paint(p, scene, visit, layer);
+    if (visit && on(visit, layer)) visit.paint(p, scene, visit, layer);
   }
 }
 
@@ -212,9 +228,9 @@ function paintInventor(p, scene, { x: far, time, takes }) {
   const [shift, wing] = WINGS[[0, 1, 2, 1][Math.floor(clock * 6) % 4]], colour = tinted({ v: [240, 222, 180], r: [172, 122, 78], w: [172, 122, 78], t: [206, 82, 62], h: [122, 82, 52], e: [60, 70, 90], g: [150, 210, 226], f: SKIN, j: [92, 122, 88], p: [70, 62, 84], o: [70, 58, 60], a: [214, 220, 228] }, dim);
   range(4, i => {
     const age = (clock * 0.8 + i / 4) % 1;
-    if (choke < 3.5) p.faded((1 - age) * 0.7, () => puff(p, x + (right ? -10 : 10) - (right ? 1 : -1) * age * 12, y - 2 - age * 5, 1 + Math.ceil(age * 2), mix(colours.sky1, [70, 66, 80], 0.45)));
+    if (choke < 3.5) p.faded((1 - age) * 0.7 * shown(time, takes), () => puff(p, x + (right ? -10 : 10) - (right ? 1 : -1) * age * 12, y - 2 - age * 5, 1 + Math.ceil(age * 2), mix(colours.sky1, [70, 66, 80], 0.45)));
   });
-  sprite(0, 0, MACHINE.map(row => Math.floor(clock * 8) % 2 ? row : row.replace(/a/g, '.')), colour), sprite(2, 3 + shift, wing, colour);
+  p.faded(shown(time, takes), () => (sprite(0, 0, MACHINE.map(row => Math.floor(clock * 8) % 2 ? row : row.replace(/a/g, '.')), colour), sprite(2, 3 + shift, wing, colour)));
 }
 
 /** Lifts a cow, has a look at it and puts it back. */
@@ -235,6 +251,10 @@ function paintSaucer(p, scene, { x: hover, time, takes }) {
 function paintWitch(p, scene, { turn, time, takes }) {
   const { clock } = scene, way = time / takes, path = glide(scene, { turn }, 7, 4), { right } = path, x = Math.round(path.at(way)), y = Math.round(path.height(way) + Math.sin(clock * 2.2));
   sparkle(p, scene, path, way, 6, 6, [GLOW, [196, 150, 255]]);
+  paintHag(p, scene, x, y, right);
+}
+
+export function paintHag(p, scene, x, y, right) {
   facing(p, x - 5, y, 11, right).sprite(0, 0, WITCH, tinted({ k: [104, 74, 158], h: [222, 122, 62], f: [176, 214, 140], d: [82, 60, 130], s: [176, 214, 140], b: [214, 172, 98], r: [150, 104, 66], c: [58, 52, 74] }, scene.dim(0, 0.3)));
 }
 

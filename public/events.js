@@ -1,5 +1,5 @@
 // All events at one glance: how often they come and what the weather makes of it. To see one more or less often, move it to another tier.
-import { chance, range } from './pixels.js';
+import { chance, ramp, range } from './pixels.js';
 
 // Always [usually, on the children's page]. `turns`: one of so many opportunities is taken, `days`: share of the days on which it comes at all
 const TIERS = {
@@ -105,6 +105,20 @@ const EVENTS = {
   giant: ['regular', ({ altitude, storm, fog }) => altitude < -6 || storm ? 0 : fog ? 3 : 2.5],
   beanstalk: ['regular', ({ light, storm, frost }) => light && !storm ? frost ? 1 : 2.5 : 0],
   squadron: ['regular', ({ dry, wind, alone, awake }) => dry && wind < 9 && alone && awake ? 2.5 : 0],
+
+  // Calamities that end well, see calamities.js
+  volcano: ['regular', ({ storm, fog, awake }) => storm || fog || !awake ? 0 : 2.5],
+  asteroid: ['regular', ({ dry, alone, awake }) => dry && alone && awake ? 2.5 : 0],
+  shrink: ['regular', ({ storm, awake, eerie }) => eerie ? 20 : storm || !awake ? 0 : 2.5],
+
+  // For bad weather and for the night, see capers.js
+  watchman: ['often', ({ dark, storm, awake }) => !dark || storm ? 0 : awake ? 1 : 3],
+  creature: ['often', ({ storm, eerie, dark }) => storm ? 6 : eerie && dark ? 8 : 0],
+  umbrellas: ['often', ({ light, rain, storm, snow }) => light && rain && !storm && !snow ? 4 : 0],
+  snails: ['often', ({ light, rain, fog, storm, frost, snow }) => !light || storm || frost || snow ? 0 : rain || fog ? 3 : 0.4],
+  carp: ['often', ({ rain, light, storm, frost, snow }) => rain && light && !storm && !frost && !snow ? 3 : 0],
+  yeti: ['often', ({ snow, frost, light, storm }) => !light || storm ? 0 : snow ? 4 : frost > 1 ? 2 : 0],
+  bats: ['often', ({ dusk, dry, wind, cold, eerie }) => dusk && dry && wind < 9 ? eerie ? 8 : cold ? 0.4 : 1.2 : 0],
 };
 
 /** What may happen now? Takes the state of the scene, see `updateScene()`. */
@@ -124,11 +138,11 @@ export function events(now, mood) {
   }));
 }
 
-const CYCLE = 24;                                  // turns after which nobody remembers what has really been on
+const CYCLE = 24, MEMORY = 4;                      // turns after which nobody remembers what has really been on, and cycles after which not even the last ones matter
 
 /**
  * Draws lots among events that share one beat: whatever suits the weather, preferably what has not been on for a long time.
- * Only the clock decides, so all screens show the same. One that has just been opened goes through the turns of this cycle once more and imagines those before, just as everybody does.
+ * Only the clock decides, so all screens show the same. One that has just been opened goes through the turns since the last common beginning once more and imagines those before, just as everybody does.
  */
 export class Programme {
   visits = new Map();                              // turn -> who comes, or nobody
@@ -139,13 +153,13 @@ export class Programme {
   }
 
   /** Who comes in this turn? Weather and place count at the first question, later changes do not make anybody vanish. */
-  at(scene, turn, back = true) {
+  at(scene, turn) {
     if (this.width !== scene.width) Object.assign(this, { width: scene.width, visits: new Map() });
     const { visits, rest } = this, first = turn - turn % CYCLE, past = new Map();
     if (visits.has(turn)) return visits.get(turn);
     for (let next = first - 2 * rest; next < first; next++) past.set(next, this.order(scene, past, next)[0]);
     // Only the last two must not come again at once
-    const last = back ? [2, 1].map(ago => this.at(scene, first - ago, false)?.name) : [];
+    const last = first / CYCLE % MEMORY ? [2, 1].map(ago => this.at(scene, first - ago)?.name) : [];
     for (let next = first; next <= turn; next++) {
       if (!visits.has(next)) visits.set(next, this.draw(scene, past, next, next < first + 2 ? last : []));
       past.set(next, visits.get(next)?.name);
@@ -175,6 +189,13 @@ export class Programme {
     return lots.sort(([, a], [, b]) => a - b).map(([name]) => name);
   }
 }
+
+/** Is a visit on this layer? `also` names one more or several. */
+export const on = ({ layer, also }, name) => layer === name || [also].flat().includes(name);
+
+export const NOTICE = 4;                         // seconds in which the castle gets ready for a visit
+/** From 1 (every part of the castle has its own distance) to 0 (it is one piece), in time before a visit that needs all of them and for a moment after it. */
+export const loose = ({ time, takes }) => 1 - ramp(time, -NOTICE, -0.5) + ramp(time, takes + 0.2, takes + NOTICE - 1);
 
 /** Does something (`what` gets the scene) go on at any time between `start` and the end? */
 export const during = (scene, start, takes, what) => range(takes / 3 + 1, i => start + i * 3).some(clock => what(Object.create(scene, { clock: { value: clock } })));

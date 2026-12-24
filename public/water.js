@@ -1,11 +1,18 @@
 // What everything on the river has in common: reflection, foam and splashes.
-import { clamp, facing, range } from './pixels.js';
+import { Painter, clamp, facing, range } from './pixels.js';
 
 export const BANK = 11, NEAR = 16;      // rows below the water line, for whoever stays in the middle or passes in front of all others
 
-/** Reflection of everything that floats above `line`. */
+const glass = new Painter();
+
+/**
+ * Reflection of everything that floats above `line`. It is copied first: a canvas that paints on itself has to be copied as a whole for every row.
+ * `glass` only ever grows, another size costs more than the whole reflection.
+ */
 export function mirror(p, x, line, width, depth, clock) {
-  range(depth, row => p.faded(0.42 - row * 0.05, () => p.context.drawImage(p.canvas, x, line - 1 - row, width, 1, x + Math.round(Math.sin(row + clock * 1.8) * 0.7), line + row, width, 1)));
+  const left = Math.round(x), base = Math.round(line), { canvas } = glass;
+  glass.reset(Math.max(width, canvas.width), Math.max(depth, canvas.height)).context.drawImage(p.canvas, left, base - depth, width, depth, 0, 0, width, depth);
+  range(depth, row => p.faded(0.42 - row * 0.05, () => p.context.drawImage(glass.canvas, 0, depth - 1 - row, width, 1, left + Math.round(Math.sin(row + clock * 1.8) * 0.7), base + row, width, 1)));
 }
 
 /** Everything that rises from the water: only what is above the `line` shows, with reflection and foam. */

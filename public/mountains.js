@@ -103,16 +103,19 @@ export class Mountains {
     this.still.origin(left, top).rect(x, y, 6, 3, wood[0]).rect(x + 2, y + 1, 2, 1, wood[1]).rect(x - 1, y - 1, 8, 1, roof).rect(x + 1, y - 2, 4, 1, roof).origin();
   }
 
-  paint(p, { width, height, left, top, tick, blown, state, fog }) {
-    const { veil, snow, haze, bonfires } = state.mountains, { cover, wind, rain, night, sunny } = state;
-    const seen = 1 - veil, { context } = this.lively.reset(width, height).stamp(this.still.shown);
-    if (sunny && cover > 0.05) {
-      // Shadows of the passing clouds, only on the slopes
-      context.globalCompositeOperation = 'source-atop';
-      this.lively.faded(0.2, () => range(4, i => this.lively.stamp(this.shade, (i * 0.31 * width + tick * 0.03 + blown * 0.012) % (width + 90) - 76, top + 78 + (i * 7) % 15)));
-      context.globalCompositeOperation = 'source-over';
-    }
-    p.faded(seen, () => p.stamp(this.lively));
+  /** Shadows of the passing clouds on whatever `p` shows, from `row` on. There are some as long as the sun shines between them. */
+  cast(p, { width, top, tick, blown, state: { altitude, cover } }, row, strength) {
+    const { context } = p;
+    context.globalCompositeOperation = 'source-atop';
+    p.faded(strength * clamp((altitude - 5) / 4) * clamp(cover / 0.15) * clamp((0.65 - cover) / 0.15), () => range(4, i => p.stamp(this.shade, (i * 0.31 * width + row + tick * 0.03 + blown * 0.012) % (width + 90) - 76, top + row + (i * 7) % 15)));
+    context.globalCompositeOperation = 'source-over';
+  }
+
+  paint(p, scene) {
+    const { width, height, left, top, tick, blown, state, fog } = scene, { veil, snow, haze, bonfires } = state.mountains, { cover, wind, rain, night } = state;
+    const seen = 1 - veil, shaded = cover > 0 && cover < 0.65 && state.altitude > 5;
+    if (shaded) this.cast(this.lively.reset(width, height).stamp(this.still.shown), scene, 78, 0.2);
+    p.faded(seen, () => p.stamp(shaded ? this.lively : this.still.shown));
     p.origin(left, top);
     if (night > 0.1) p.faded(seen * (1.1 - haze), () => p.rect(HUT[0] + 2, HUT[1] + 1, 2, 1, GLOW));
     if (bonfires) NEAR.forEach(([x, y], i) => {

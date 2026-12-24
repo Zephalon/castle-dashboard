@@ -4,6 +4,7 @@
 Standard library only, so the plain python image is enough and nothing has to be built.
 Every source may fail on its own; the page then simply leaves that value out.
 """
+import gzip
 import hashlib
 import json
 import os
@@ -15,7 +16,9 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from io import BytesIO
 from pathlib import Path
+from typing import NamedTuple
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
 from urllib.request import urlopen
@@ -32,13 +35,32 @@ TLS = Path("/tls")   # server.crt, server.key and the public castle-ca.crt, made
 TIMEOUT = 4          # seconds per source
 REFRESH = 10         # seconds between two refreshes while somebody is watching
 IDLE_AFTER = 60      # stop refreshing when nobody has asked for this long
+PATIENCE = 0.6       # seconds the first visitor after a break waits for fresh values
+TEXT = {".html", ".js", ".css", ".svg", ".ttf", ".webmanifest"}   # worth packing
+KNOWN = {}           # path -> its time and size, and what was read then
 BATTERIES = {}       # Zigbee device -> last known battery level
 RAIN = {"last": 0}   # when it rained for the last time, a rainbow may follow
 
 
+class File(NamedTuple):
+    body: bytes
+    packed: bytes | None
+    checksum: str
+
+
+def read(path):
+    """A file of the page, from memory as long as it has not changed."""
+    status = path.stat()
+    stamp = status.st_mtime_ns, status.st_size
+    if path not in KNOWN or KNOWN[path][0] != stamp:
+        body = path.read_bytes()
+        KNOWN[path] = stamp, File(body, gzip.compress(body) if path.suffix in TEXT else None, hashlib.sha256(body).hexdigest())
+    return KNOWN[path][1]
+
+
 def checksums():
     """Checksum of every file of the page, the Android app looks there for new ones."""
-    return {path.relative_to(PUBLIC).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(PUBLIC.rglob("*")) if path.is_file()}
+    return {path.relative_to(PUBLIC).as_posix(): read(path).checksum for path in sorted(PUBLIC.rglob("*")) if path.is_file()}
 
 
 def version(files=None):
@@ -126,18 +148,22 @@ SOURCES = (pihole, rooms, energy, climate, low_batteries, host, backup)
 
 
 class State:
-    """Keeps the latest values. Requests never wait for a slow or dead device."""
+    """Keeps the latest values. Nobody waits longer than a moment for a slow or dead device."""
 
     def __init__(self):
         self.values, self.updated, self.asked = {}, 0, 0
-        self.wake = threading.Event()
-        self.pool = ThreadPoolExecutor(max_workers=8)
-        threading.Thread(target=self.run, daemon=True).start()
+        self.wake, self.news = threading.Event(), threading.Condition()
+        self.pool = ThreadPoolExecutor(max_workers=len(SERVICES) + len(SOURCES))
+        for part in (self.measure, self.check):  # apart from each other, so a dead service does not hold up the weather
+            threading.Thread(target=self.run, args=(part,), daemon=True).start()
 
     def read(self):
-        self.asked = time.time()
+        self.asked = now = time.time()
         self.wake.set()
-        return {"updated": self.updated, "now": self.asked, "version": version(), **self.values}
+        if now - self.updated > REFRESH + TIMEOUT:
+            with self.news:
+                self.news.wait_for(lambda: self.updated > now, PATIENCE)
+        return {"updated": self.updated, "now": time.time(), "version": version(), **self.values}
 
     @staticmethod
     def fetch(source):
@@ -147,23 +173,30 @@ class State:
             print(f"{source.__name__}: {type(error).__name__}: {error}", flush=True)
             return None
 
-    def run(self):
+    def measure(self):
+        values = self.pool.map(self.fetch, SOURCES)
+        self.values.update({source.__name__: value for source, value in zip(SOURCES, values)})
+        with self.news:
+            self.updated = time.time()
+            self.news.notify_all()
+
+    def check(self):
+        up = self.pool.map(is_up, [service["check"] for service in SERVICES])
+        self.values["services"] = dict(zip([service["id"] for service in SERVICES], up))
+
+    def run(self, part):
         while True:
             self.wake.wait()
-            services = self.pool.map(is_up, [service["check"] for service in SERVICES])
-            values = self.pool.map(self.fetch, SOURCES)
-            self.values = {
-                "services": dict(zip([service["id"] for service in SERVICES], services)),
-                **{source.__name__: value for source, value in zip(SOURCES, values)},
-            }
-            self.updated = time.time()
-            if self.updated - self.asked > IDLE_AFTER:
+            part()
+            if time.time() - self.asked > IDLE_AFTER:
                 self.wake.clear()
             else:
                 time.sleep(REFRESH)
 
 
 class Handler(SimpleHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"   # one connection for many files
+    disable_nagle_algorithm = True  # and no pause between head and body
     timeout = 30
     extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".js": "text/javascript", ".webmanifest": "application/manifest+json"}
 
@@ -181,6 +214,29 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_body((TLS / "castle-ca.crt").read_bytes(), "application/x-x509-ca-cert")
         else:
             super().do_GET()
+
+    def send_head(self):
+        """Files come from memory, packed if the browser can unpack them, and only if it does not have them already."""
+        path = Path(self.translate_path(self.path))
+        if urlsplit(self.path).path.endswith("/"):
+            path /= "index.html"
+        try:
+            file = read(path)
+        except OSError:  # a folder without its slash, or nothing at all
+            return super().send_head()
+        tag, packed = f'W/"{file.checksum[:16]}"', file.packed and "gzip" in self.headers.get("Accept-Encoding", "")
+        known = tag in self.headers.get("If-None-Match", "")
+        body = b"" if known else file.packed if packed else file.body
+        self.send_response(304 if known else 200)
+        self.send_header("ETag", tag)
+        self.send_header("Vary", "Accept-Encoding")
+        if not known:
+            self.send_header("Content-Type", self.guess_type(str(path)))
+            self.send_header("Content-Length", str(len(body)))
+            if packed:
+                self.send_header("Content-Encoding", "gzip")
+        self.end_headers()
+        return BytesIO(body)
 
     def send_json(self, data):
         self.send_body(json.dumps(data, ensure_ascii=False).encode(), "application/json; charset=utf-8")
@@ -218,6 +274,7 @@ def serve(port, tls=None):
 
 if __name__ == "__main__":
     STATE = State()
+    checksums()  # reads and packs everything, so the first visitor does not have to wait for it
     if (TLS / "server.key").exists():
         context = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
         context.load_cert_chain(TLS / "server.crt", TLS / "server.key")

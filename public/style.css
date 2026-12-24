@@ -38,7 +38,7 @@ main {
 
 /* ---------- Texts in the sky ---------- */
 
-header, #house { grid-area: scene; z-index: 1; margin: var(--edge); pointer-events: none; text-shadow: 2px 2px 0 var(--sky0), 2px 0 0 var(--sky0), 0 2px 0 var(--sky0); align-self: start; }
+header, #house { grid-area: scene; z-index: 1; margin: var(--edge); pointer-events: none; --muted: #dedcec; text-shadow: 2px 2px 0 var(--shade), 2px 0 0 var(--shade), 0 2px 0 var(--shade); align-self: start; }
 header { justify-self: start; }
 /* In the wallpaper of the Android app they only take up room, see `fit()` in app.js. Its version 2 hides them altogether */
 .wallpaper header { display: block !important; visibility: hidden; }
@@ -55,6 +55,7 @@ header { justify-self: start; }
 /* ---------- Scene ---------- */
 
 #view { grid-area: scene; position: relative; overflow: hidden; background: var(--sky0); }
+.picture #view { cursor: pointer; }     /* everything answers, see touch.js */
 #stage { position: absolute; left: calc(var(--margin) * var(--scale) * -1px); bottom: calc(var(--sink) * var(--scale) * -1px); width: calc(var(--width) * var(--scale) * 1px); height: calc(var(--height) * var(--scale) * 1px); }
 #stage canvas { position: absolute; width: 100%; height: 100%; image-rendering: pixelated; }
 #places a {
@@ -64,6 +65,13 @@ header { justify-self: start; }
   width: calc(var(--w) * var(--scale) * 1px);
   height: calc(var(--h) * var(--scale) * 1px);
 }
+
+/* Until the first picture is ready a small castle is built. Then the view opens like in an old video game */
+#view::before { content: ""; position: absolute; inset: 0; background: url(loading.svg) center / 192px no-repeat; }
+:root:not(.ready) :is(nav, footer) { visibility: hidden; }
+.ready #view::before { display: none; }
+.ready #view { animation: iris 0.6s steps(12); }
+@keyframes iris { from { clip-path: circle(0 at 50% 60%); } to { clip-path: circle(80% at 50% 60%); } }
 
 /* ---------- Winter: icy frame with snow on top ---------- */
 
@@ -82,14 +90,12 @@ nav { grid-area: legend; margin: 0 var(--edge); }
 #legend li.active > a:first-child::before { visibility: visible; animation: blink 0.8s steps(1) infinite; }
 @keyframes blink { 70% { visibility: hidden; } }
 
-.key { grid-row: span 2; align-self: start; width: 22px; padding-left: 2px; text-align: center; color: var(--muted); background: var(--panel-light); clip-path: polygon(0 2px, 2px 2px, 2px 0, 20px 0, 20px 2px, 100% 2px, 100% 22px, 20px 22px, 20px 100%, 2px 100%, 2px 22px, 0 22px); }
-.up .key { color: var(--panel); background: var(--glow); }
+.key { grid-row: span 2; align-self: start; width: 22px; padding-left: 2px; text-align: center; color: var(--muted); background: var(--panel-light); box-shadow: inset 2px 2px 0 var(--lit, transparent), inset -2px -2px 0 var(--dark, transparent); clip-path: polygon(0 2px, 2px 2px, 2px 0, 20px 0, 20px 2px, 100% 2px, 100% 22px, 20px 22px, 20px 100%, 2px 100%, 2px 22px, 0 22px); }
+/* The number is the lamp of the service: green runs, red does not, a hollow one cannot be reached from here */
+.up .key { --lit: #c4f2b4; --dark: #3c8c50; color: var(--panel); background: var(--fine); }
+.down .key { --lit: #ff9a8c; --dark: #8e2030; color: var(--text); background: var(--signal); }
+.away .key { --lit: var(--muted); --dark: var(--muted); background: none; }
 .note { color: var(--muted); }
-/* Green runs, red does not, an empty one cannot be reached from here */
-.lamp, #adjust.on::before { display: inline-block; width: 10px; height: 10px; margin-left: 8px; }
-.up .lamp { background: var(--fine); box-shadow: inset 2px 2px 0 #c4f2b4, inset -2px -2px 0 #3c8c50; }
-.down .lamp, #adjust.on::before { background: var(--signal); box-shadow: inset 2px 2px 0 #ff9a8c, inset -2px -2px 0 #8e2030; }
-.away .lamp { box-shadow: inset 0 0 0 2px var(--muted); }
 #legend .away { filter: grayscale(1); opacity: 0.5; }
 #legend li.active .name { color: var(--glow); }
 .down .name { color: var(--muted); }
@@ -135,7 +141,7 @@ footer .button { padding: 5px 10px; }
 footer .button:not(:hover, :focus-visible, .on) { color: var(--text); background: var(--panel-light); }
 .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 /* Somebody has changed the picture: a blinking lamp on the button until it is back to now */
-#adjust.on::before { content: ""; margin: 0 8px 0 0; animation: lamp 1.6s steps(1) infinite; }
+#adjust.on::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 8px; background: var(--signal); box-shadow: inset 2px 2px 0 #ff9a8c, inset -2px -2px 0 #8e2030; animation: lamp 1.6s steps(1) infinite; }
 @keyframes lamp { 60% { background: #8e2030; } }
 .picture footer { position: absolute; right: 0; bottom: 0; z-index: 1; }
 .picture footer .button:not(:hover, :focus-visible, .on) { opacity: 0.7; }

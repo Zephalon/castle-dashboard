@@ -120,9 +120,10 @@ function settlement(p, c, village, side, start, end, salt) {
     for (let n = small ? 100 : 0; side * (end - at) > -16; n++) {
       const pick = i => chance(n, salt + 20 + i), away = Math.min(1, Math.abs(at - start) / 260);
       if (pick(0) < 0.2 + away * 0.35) {
-        const size = 3 + Math.round(pick(1) * (small ? 1 : 3)), x = Math.round(at + side * size);
-        hide(village, x - size, ground(x) - size * 3, size * 2, size * 3);
-        paintTree(p, c, x, ground(x) - (small ? 5 : 0), size, Math.floor(pick(2) * 4), c.garden);
+        const size = 3 + Math.round(pick(1) * (small ? 1 : 3)), x = Math.round(at + side * size), tree = [x, ground(x) - (small ? 5 : 0), size, Math.floor(pick(2) * 4), c.garden];
+        // Those of the front row stand on the bank before all houses
+        if (small) hide(village, x - size, ground(x) - size * 3, size * 2, size * 3), paintTree(p, c, ...tree);
+        else village.trees.push(tree);
         at += side * (size * 2 - 1);
       } else at += side * (house(p, c, village, side, at, n, salt, small) + Math.round(pick(3) * 3 - 0.6 + away * 5));
     }
@@ -141,10 +142,10 @@ function church(p, c, village, x) {
   p.rect(x + 2, 150, 2, 4, c.beam);
 }
 
-/** Meadow and gardens in front of the houses. */
-function meadow(p, c, from, to) {
+/** Meadow in front of the houses, it begins `deep` rows below their floors. */
+function meadow(p, c, from, to, deep = 0) {
   for (let x = from; x < to; x++) {
-    const top = ground(x);
+    const top = ground(x) + deep;
     p.rect(x, top, 1, WATER - top, c.turf[bayer(x, top) > 0.5 ? 0 : 1]);
     if (chance(x, 45) < c.season.flowers * 0.3) p.dot(x, top + 1 + chance(x, 46) * 3, c.bloom[3 + Math.floor(chance(x, 47) * 3)]);
   }
@@ -159,11 +160,17 @@ export function drawReeds(p, c) {
   });
 }
 
-/** Returns nothing, but fills `village` with windows [x, y, height], eaves [x, y, house, row] and chimneys [x, y]. */
+/** Returns nothing, but fills `village` with windows [x, y, height], eaves [x, y, house, row], chimneys [x, y] and the `trees` for `drawBank()`. */
 export function drawTown(p, c, village, from, to) {
   settlement(p, c, village, -1, 107, from - 8, 11);
   settlement(p, c, village, 1, 294, to + 8, 29);
   church(p, c, village, CHURCH);
+}
+
+/** Meadow and gardens between the houses and the river, on a plane of their own. */
+export function drawBank(p, c, village, from, to) {
+  meadow(p, c, from, to, 1);
+  for (const tree of village.trees) paintTree(p, c, ...tree);
 }
 
 export const drawGround = (p, c, from, to) => (woods(p, c, from, to), meadow(p, c, from, to));

@@ -1,11 +1,13 @@
 // Light and shadow: which windows are lit, lamps and their glow, the low sun and what glitters on the water.
 import { LAMPS, TERRACE, WATER } from './castle.js';
-import { GLOW, INK, WHITE, bayer, chance, clamp, mix, range } from './pixels.js';
+import { GLOW, INK, Painter, WHITE, bayer, chance, clamp, mix, range } from './pixels.js';
+import { STREET } from './town.js';
 
 const BRIGHT = [255, 236, 178], CANDLE = [240, 172, 92], NIGHTLIGHT = [206, 138, 80], FIRE = [[255, 150, 70], [255, 184, 92], [236, 118, 56]];
+const GROUND = 135;             // row of the lowest windows
 const EVENING = 0.54;           // share of the lit windows
 const STAY = [900, 2700];       // seconds until somebody switches a light on or off
-const GOLD = [255, 168, 84], ROSE = [240, 120, 120], SHADE = [44, 48, 104];
+const GOLD = [255, 168, 84], ROSE = [240, 120, 120], SHADE = [44, 48, 104], EMBER = [255, 186, 150], CREAM = [255, 246, 220], SILVER = [176, 196, 255], MOONSHINE = [214, 224, 250];
 
 /** How strongly lamps shine, from 0 (sunny day) to 1 (from dusk on). */
 export const shine = ({ altitude, cover }) => clamp((5 - altitude) / 9 + cover * 0.3);
@@ -22,11 +24,28 @@ export function switchLights(scene) {
   const { clock, state, windows } = scene, { occupied: share, ball } = state.rooms;
   for (const pane of windows) {
     const { room, id, y } = pane, [least, most] = STAY, stay = least + chance(room, 71) * (most - least), slot = Math.floor(clock / stay + chance(room, 72));
-    pane.on = scene.runs(pane) && (pane.beacon || ball && id === 'dashboard' && y === 115 || chance(slot, room) < share);
+    pane.on = scene.runs(pane) && (pane.beacon || ball && id === 'dashboard' && y === 115 || chance(slot, room) < share) !== scene.touch.flips(pane);
   }
 }
 
-export function paintWindows(p, scene) {
+/** The light of these `windows` stays as it is for a while. So all halos are collected on a sheet and put into the picture at once, `halos` are lists of [columns and rows from the window, radius, strength]. */
+function shed(p, { kept }, name, windows, strength, halos) {
+  if (!windows.length) return;
+  const key = `${strength.toFixed(2)} ${windows.map(({ x, y }) => x * 200 + y).join()}`, { context } = p, known = kept[name] ??= { sheet: new Painter() };
+  if (known.key !== key) {
+    const reach = i => halos.map(halo => halo[2] + Math.abs(halo[i])), ends = ['x', 'y'].map((side, i) => [Math.min(...windows.map(pane => pane[side])) - Math.max(...reach(i)), Math.max(...windows.map(pane => pane[side])) + Math.max(...reach(i)) + 3]);
+    const [[x, right], [y, bottom]] = ends, sheet = known.sheet.reset(right - x, bottom - y, -x, -y);
+    for (const { x, y, width, height } of windows) for (const [dx, dy, radius, share] of halos) sheet.glow(x + (width >> 1) + dx, y + (height >> 1) + dy, radius, strength * share);
+    Object.assign(known, { key, x, y });
+  }
+  context.globalCompositeOperation = 'lighter';
+  p.stamp(known.sheet, known.x, known.y);
+  context.globalCompositeOperation = 'source-over';
+}
+const lit = windows => windows.filter(({ on }) => on);
+
+/** `part` is the name of what they belong to. */
+export function paintWindows(p, scene, part) {
   const { tick, state, windows } = scene, { late } = state.rooms, dusk = shine(state), strength = 0.35 + dusk * 0.65;
   for (const pane of windows) {
     if (!pane.on) continue;
@@ -35,16 +54,21 @@ export function paintWindows(p, scene) {
     const tone = late && !pane.beacon ? NIGHTLIGHT : mood < 0.1 ? FIRE[Math.floor(chance(tick >> 2, index) * 3)] : mood < 0.3 ? CANDLE : GLOW;
     p.faded(strength, () => p.rect(x + arch, y, width - arch * 2, 1, tone).rect(x, y + 1, width, height - 1, tone).rect(x, y + height - 2, Math.max(1, width - 1), 1, late ? CANDLE : BRIGHT));
   }
-  if (dusk > 0.3) for (const { on, x, y, width, height } of windows) if (on) p.glow(x + (width >> 1), y + (height >> 1), 7, dusk * 0.2);
+  // A small halo around each of them, and a wide one that warms the walls
+  if (dusk > 0.3) shed(p, scene, part, lit(windows), dusk, [[0, 0, 7, 0.2], [0, 0, 15, 0.05]]);
 }
 
-/** Lamps on the wall go on one after the other at dusk, late at night they burn low. Two torches light the gate. */
+/** Is the lamp number `i` on the wall of the terrace on? They go on one after the other. */
+const burns = (i, dusk) => dusk > 0.42 + chance(i, 74) * 0.2;
+
+/** Late at night the lamps on the wall burn low. Two torches light the gate, and the lower windows shine on the balustrade. */
 export function paintLamps(p, scene) {
-  const { clock, state } = scene, dusk = shine(state), iron = scene.dim()([92, 84, 96]), low = state.rooms.late ? 0.6 : 1;
+  const { clock, state } = scene, dusk = shine(state), iron = scene.dim()([92, 84, 96]), weak = state.rooms.late ? 0.6 : 1;
+  if (dusk > 0.3) p.within([[TERRACE.left, TERRACE.top - 4, TERRACE.right - TERRACE.left, 8]], () => shed(p, scene, 'terrace', lit(scene.windows).filter(({ y }) => y === GROUND), dusk, [[0, 2, 9, 0.3]]));
   LAMPS.forEach((x, i) => {
-    const on = dusk > 0.42 + chance(i, 74) * 0.2, y = TERRACE.top + 6, flicker = 0.9 + chance(Math.floor(clock * 6), i) * 0.1;
+    const on = burns(i, dusk), y = TERRACE.top + 6, flicker = 0.9 + chance(Math.floor(clock * 6), i) * 0.1;
     p.rect(x - 1, y - 2, 4, 1, iron).rect(x, y + 2, 2, 1, iron).rect(x, y, 2, 2, on ? BRIGHT : mix(iron, WHITE, 0.25));
-    if (on) p.glow(x + 1, y + 1, 17, 0.42 * low * flicker).glow(x + 1, y + 1, 5, 0.4 * low);
+    if (on) p.glow(x + 1, y + 1, 17, 0.42 * weak * flicker).glow(x + 1, y + 1, 5, 0.4 * weak);
   });
   if (scene.since.pihole === undefined) return;
   for (const x of [184, 215]) {
@@ -54,16 +78,50 @@ export function paintLamps(p, scene) {
   }
 }
 
-/** The low sun gilds the side that faces it and leaves the other one in blue shade. Works on finished layers. */
-export function gild(layer, { glow, light, late }) {
-  if (!glow) return;
-  const { context, canvas: { width, height } } = layer.origin();
-  context.globalCompositeOperation = 'source-atop';
-  range(width, x => {
-    const share = clamp(0.5 + (x / width - 0.5) * light * 1.3), quant = value => Math.floor(value * 40 + bayer(x, 0)) / 40;
-    layer.faded(quant(glow * (0.05 + share * 0.24)), () => layer.rect(x, 0, 1, height, late ? ROSE : GOLD));
-    layer.faded(quant(glow * (1 - share) * 0.2), () => layer.rect(x, 0, 1, height, SHADE));
+/* ---------- Light that is painted into the picture once ---------- */
+
+/**
+ * Prepares what lies over the whole picture. `wash`: the low sun gilds the side that faces it and leaves the other one in blue shade, the moon does the same in silver.
+ * `edges`: the borders of the picture are a little darker, at night and in a thunderstorm more so.
+ */
+export function drawLight({ wash, edges, width, height, top, state: { mountains: { glow, light, late, moonlight }, night, thunder } }) {
+  const [bright, dark] = glow ? [late ? ROSE : GOLD, SHADE] : [SILVER, INK], deep = 0.1 + night * 0.24 + thunder * 0.14;
+  const quant = (value, x, y) => Math.floor(value * 40 + bayer(x, y)) / 40 * 255;
+  const columns = range(width, x => {
+    const share = clamp(0.5 + (x / width - 0.5) * light * 1.3), lit = glow ? glow * (0.05 + share * 0.24) : moonlight * share * 0.2, shade = (glow || moonlight) * (1 - share) * 0.2;
+    return { colour: mix(bright, dark, shade / (lit + shade || 1)), opacity: lit + shade };
   });
+  wash.reset(width, height).plot((x, y) => columns[x].opacity && [...columns[x].colour, quant(columns[x].opacity, x, y)]);
+  edges.reset(width, height).plot((x, y) => {
+    const away = Math.hypot((x - width / 2) / (width * 0.6), (y - top - 96) / (height * 0.72));
+    return away > 0.55 && [...INK, quant(clamp((away - 0.55) / 0.6) ** 1.4 * deep, x, y)];
+  });
+}
+
+const mask = new Painter();
+/** Brightens every pixel that has nothing beside it: `dx` and `dy` point away from the light. */
+function rim(layer, colour, share, dx, dy) {
+  const { width, height } = layer.canvas, { context } = mask.reset(width, height).stamp(layer);
+  context.globalCompositeOperation = 'source-in';
+  mask.rect(0, 0, width, height, colour);
+  context.globalCompositeOperation = 'destination-out';
+  mask.stamp(layer, dx, dy);
+  context.globalCompositeOperation = 'source-over';
+  if (dx) context.clearRect(dx < 0 ? width - 1 : 0, 0, 1, height);     // the picture ends there, nothing else does
+  layer.faded(share, () => layer.stamp(mask));
+}
+
+/** Puts a finished layer into the light of the moment. `shine` is how much its outline catches of sun or moon, `haze` how much air lies before it. */
+export function illuminate(layer, { wash, edges, width, height, colours: { air, sunlight }, state: { mountains: { glow, light, late, moonlight } } }, { shine = 0, haze = 0 } = {}) {
+  const { context } = layer.origin(), [colour, strength] = glow ? [late ? EMBER : BRIGHT, glow * 0.6] : moonlight ? [SILVER, moonlight * 0.5] : [CREAM, sunlight * 0.3], aside = Math.min(1, Math.abs(light) * 2);
+  context.globalCompositeOperation = 'source-atop';
+  if (haze) layer.faded(haze, () => layer.rect(0, 0, width, height, air));
+  if (wash) layer.stamp(wash);
+  if (strength * shine > 0.02) {
+    if (aside) rim(layer, colour, strength * shine * aside, -Math.sign(light), 0);
+    rim(layer, colour, strength * shine * (0.9 - aside * 0.4), 0, 1);
+  }
+  layer.stamp(edges);
   context.globalCompositeOperation = 'source-over';
 }
 
@@ -79,16 +137,25 @@ export function drawRays(layer, { width, height, top, state }, x, y) {
   });
 }
 
-/** Sun and moon leave a glittering path on the water. */
-export function paintGlitter(p, scene) {
-  const { top, clock, state, heaven, height } = scene, { cover, altitude, frost, stars } = state;
-  const strength = frost > 1 ? 0 : heaven.sun ? clamp((26 - altitude) / 20) * clamp(1.2 - cover * 1.6) : stars * (1 - Math.cos(state.moon.phase * 2 * Math.PI)) / 2;
-  if (strength < 0.05) return;
-  const behind = Math.abs(heaven.x - scene.left - 200) < 95 ? 0.4 : 1, beat = Math.floor(clock * 4);
-  p.faded(strength * behind * 0.75, () => range(height - top - WATER - 1, row => range(2, i => {
-    const pick = chance(row * 2 + i + beat * 31, 75), spread = 3 + row * 0.8;
-    if (pick < 0.62) p.rect(heaven.x + (chance(row * 2 + i + (beat >> 1) * 17, 76) - 0.5) * spread * 2, top + WATER + 1 + row, 1 + Math.floor(pick * 6), 1, heaven.sun ? (pick < 0.2 ? WHITE : GLOW) : [214, 224, 250]);
+/** Glittering path on the water below a light at the column `x`. It gets `opens` columns wider with every row, `dense` is the share of the dots at the bank and `fades` what gets lost with every row. */
+function trail(p, { top, clock, height }, x, strength, { rows = Infinity, dots = 1, long = 3, wide = 1.2, opens = 0.12, dense = 0.62, fades = 0, colour }) {
+  const beat = Math.floor(clock * 4), surface = top + WATER + 1, seed = Math.round(x) * 7;
+  p.faded(strength, () => range(Math.min(rows, height - surface), row => range(dots, i => {
+    const at = seed + row * 2 + i, pick = chance(at + beat * 31, 75) / dense, spread = wide + row * opens;
+    if (pick < 1 - row * fades) p.rect(x + (chance(at + (beat >> 1) * 17, 76) - 0.5) * spread * 2, surface + row, 1 + Math.floor(pick * long), 1, colour(pick));
   })));
+}
+
+/** Sun and moon leave a path on the river, at night the lamps on both banks and the gate do so as well. */
+export function paintGlitter(p, scene) {
+  const { left, state, heaven, since } = scene, { cover, altitude, frost, stars } = state, dusk = shine(state);
+  if (frost > 1) return;
+  const strength = heaven.sun ? clamp((26 - altitude) / 20) * clamp(1.2 - cover * 1.6) : stars * (1 - Math.cos(state.moon.phase * 2 * Math.PI)) / 2;
+  if (strength > 0.05) trail(p, scene, heaven.x, strength * (Math.abs(heaven.x - left - 200) < 95 ? 0.4 : 1) * 0.75, { dots: 2, long: 4, wide: 3, opens: 0.8, colour: pick => heaven.sun ? pick < 0.3 ? WHITE : GLOW : MOONSHINE });
+  if (dusk < 0.3) return;
+  const lamps = [...LAMPS.filter((x, i) => burns(i, dusk)), ...state.village.hour > 5 ? STREET : []], glow = dusk * (state.rooms.late ? 0.35 : 0.55);
+  for (const x of lamps) trail(p, scene, left + x + 0.5, glow, { rows: 15, long: 2, fades: 0.055, colour: () => GLOW });
+  if (since.pihole !== undefined) trail(p, scene, left + 199, glow, { rows: 18, dots: 2, wide: 6, fades: 0.045, colour: () => BRIGHT });
 }
 
 /** Warm air above the town at night, as a share of light for a point of the sky. */

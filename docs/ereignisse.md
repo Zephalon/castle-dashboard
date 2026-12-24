@@ -34,7 +34,7 @@ In festen Abständen wird ausgelost, was als Nächstes passiert (`Programme` in 
 - Je länger etwas nicht zu sehen war, desto eher ist es dran. Was gerade lief, setzt einige Züge aus (`REST`).
 - Fehlt dem Gewinner der Platz, rückt der nächste nach. Kleine Szenen weichen den großen Auftritten, dem Drachen, dem Dieb und den Rittern aus.
 - Der Beginn schwankt um einige Sekunden, damit es nicht nach Uhrwerk aussieht.
-- Gelost wird anhand der Uhrzeit, deshalb zeigen alle Geräte dasselbe. Ein gerade geöffnetes spielt die letzten Züge im Stillen nach und ist meist sofort dabei. Eine Weile abweichen kann es nach einem Wetterwechsel, auf einem anders geformten Bildschirm und im Kindermodus bei Regen, wenn nur wenige Szenen zur Wahl stehen.
+- Gelost wird anhand der Uhrzeit, deshalb zeigen alle Geräte dasselbe. Ein gerade geöffnetes spielt die letzten Züge im Stillen nach und ist meist sofort dabei. Eine Weile abweichen kann es nach einem Wetterwechsel, auf einem anders geformten Bildschirm und im Kindermodus bei Regen, wenn nur wenige Szenen zur Wahl stehen. Spätestens nach vier Runden (`MEMORY` in `events.js`) fangen alle wieder gemeinsam an.
 
 Drache, Zug, Schiffe, König, Ritter, Tor und Dieb leben im Schloss und behalten ihren eigenen Rhythmus.
 
@@ -54,18 +54,27 @@ Große Auftritte, bei denen das Schloss selbst mitspielt. Das kleine Schlossgesp
 | Riese | stapft heran, hebt das Dach vom linken Turm und findet einen Zauberer darin | bis in die Dämmerung, ohne Gewitter, nur auf breiten Bildschirmen |
 | Bohnenranke | wächst um den rechten Turm in die Wolken, Hans klettert hinauf und kommt mit der goldenen Gans zurück | bei Tageslicht, ohne Gewitter |
 | Drachenstaffel | fünf junge Drachen malen mit farbigem Rauch, darunter ein Herz mit Pfeil | 6 bis 23 Uhr, trocken, unter 9 m/s Wind |
+| Vulkanausbruch | ein Berg neben dem Schloss bricht aus, mit Lava, Aschewolke und Funkenregen. Zwei Kinder grillen Marshmallows | 6 bis 23 Uhr, wenn die Berge zu sehen sind, nur auf breiten Bildschirmen |
+| Asteroid | wächst vom Stern zum Feuerball und schlägt hinter den Bergen ein, die Druckwelle nimmt dem Schloss kurz die Dächer. Danach schaut jemand mit Koffer vorbei | 6 bis 23 Uhr, trocken, nur auf breiten Bildschirmen |
+| Schrumpfzauber | eine Hexe macht das Schloss klein wie Spielzeug, eine Katze stupst es an, dann hat sie ein Einsehen | 6 bis 23 Uhr, ohne Gewitter, sicher an Halloween und in der Walpurgisnacht |
+
+![Vulkan bei Tag und Nacht, Asteroid im Anflug und beim Einschlag, das geschrumpfte Schloss](unheil.png)
+
+Am Ende ist immer alles wieder heil.
 
 Solange das Schloss verzaubert ist, blenden sich die Nummern der Dienste aus.
 
 ## Kleine Szenen
 
-An fünf Orten passiert etwas Kleines: Türme, Terrasse, Fluss, Ufer und Himmel. An jedem Ort läuft höchstens eine Szene. Chancen und Wetter stehen am Ende der Tabelle in `events.js`, die Szenen in `moments.js` und `tales.js`, die mit Feuer in `flames.js`, einige weitere in `fables.js`.
+An fünf Orten passiert etwas Kleines: Türme, Terrasse, Fluss, Ufer und Himmel. An jedem Ort läuft höchstens eine Szene. Chancen und Wetter stehen am Ende der Tabelle in `events.js`, die Szenen in `moments.js` und `tales.js`, die mit Feuer in `flames.js`, einige weitere in `fables.js` und `capers.js`.
 
 ![Zwanzig kleine Szenen](szenen.png)
 
 ![Dachbrand mit Löschboot und die zehn kleinen Szenen mit Feuer](feuer.png)
 
 ![Wäsche, Gestiefelter Kater, Otter, Don Quijote, Glühwürmchen und Sternbild](fabeln.png)
+
+![Kuckucksuhr, Nachtwächter, Fledermäuse, Geschöpf, Regenschirmtanz, Schneckenrennen, Karpfen und Yeti](streiche.png)
 
 | Ort | Szene | Wann |
 |---|---|---|
@@ -88,12 +97,17 @@ An fünf Orten passiert etwas Kleines: Türme, Terrasse, Fluss, Ufer und Himmel.
 | | Kanonensalut, der letzte Schuss mit Blumen | bei Tageslicht und trocken, an Silvester und Neujahr deutlich öfter |
 | | Feuerspucker mit Fackeln | ab der Dämmerung bis 23 Uhr, trocken |
 | | Gestiefelter Kater und der verwandelte Oger | 6 bis 23 Uhr, ohne Regen |
+| | Nachtwächter meldet lautstark, dass alles ruht | im Dunkeln, ohne Gewitter, nach 23 Uhr öfter |
+| | Im linken Turm lebt etwas, und es fürchtet sich vor Blitzen | bei Gewitter, dazu an Halloween und in der Walpurgisnacht |
+| | Kinder tanzen mit Schirmen in den Pfützen, eins hebt ab | bei Tageslicht und Regen |
+| | Schneckenrennen auf der Balustrade | bei Regen und Nebel, sonst selten |
 | Fluss | Froschkönig fängt eine Fliege | ab 6 °C, bei Regen öfter |
 | | Zwei Schwäne, deren Hälse ein Herz bilden | bei Tageslicht und trocken, nicht auf Eis |
 | | Mäuse-Regatta in Nussschalen | 6 bis 23 Uhr, im Dunkeln mit Laternen |
 | | Robbe mit Ball, auf der Scholle oder am Eisloch | Dezember bis Februar und bei Frost |
 | | Schwimmende Lichter | ab Sonnenuntergang bis 23 Uhr, trocken und ohne Frost |
 | | Otter findet eine Perle | bei Tageslicht, ohne Frost |
+| | Karpfen, der nicht nass werden möchte | bei Tageslicht und Regen |
 | Ufer | Hase und Igel laufen um die Wette | bei Tageslicht, nicht bei Schnee |
 | | Schäfchen zählen am Hügel | nachts, trocken |
 | | Schmied im Gewölbe unter der Terrasse | 6 bis 23 Uhr, bei Regen öfter |
@@ -101,13 +115,15 @@ An fünf Orten passiert etwas Kleines: Türme, Terrasse, Fluss, Ufer und Himmel.
 | | Mädchen mit den Schwefelhölzern, hier mit gutem Ende | an Winterabenden bis 23 Uhr, zu Weihnachten öfter |
 | | Don Quijote gegen die Windmühle | bei Tageslicht und trocken |
 | | Glühwürmchen bilden ein Herz | Juni und Juli, nachts, trocken, unter 5 m/s Wind |
+| | Yeti auf Skiern springt über die Windmühle | bei Schnee und strengem Frost, bei Tageslicht |
 | Himmel | Baron Münchhausen auf der Kanonenkugel | alle paar Tage, trocken |
 | | Wolke als Schaf, Herz, Wal, Krone oder Drache | bei Tag und nicht zu trübem Himmel |
 | | Himmelslaternen steigen auf | nachts bis 23 Uhr, trocken, unter 4 m/s Wind, an Silvester deutlich öfter |
 | | Signalfeuer von Gipfel zu Gipfel, das Schloss antwortet | nachts, trocken und nicht zu trüb |
 | | Sternbild, das gerade wirklich am Himmel steht: Großer Wagen, Kassiopeia, Orion, Zwillinge, Löwe, Bärenhüter, Schwan oder Pegasus | in klaren Nächten |
+| | Fledermäuse, die zusammen eine einzige sind | nachts und trocken, an Halloween und in der Walpurgisnacht öfter |
 
-Bei Gewitter arbeitet nur der Schmied weiter. Auf schmalen Bildschirmen fehlen Hase und Igel, die Schäfchen, Rumpelstilzchen, das Mädchen, Don Quijote, die Glühwürmchen und die Signalfeuer, weil neben dem Schloss kein Platz ist.
+Bei Gewitter sind nur der Schmied und das Geschöpf aus dem Turm unterwegs. Auf schmalen Bildschirmen fehlen Hase und Igel, die Schäfchen, Rumpelstilzchen, das Mädchen, Don Quijote, die Glühwürmchen und die Signalfeuer, weil neben dem Schloss kein Platz ist.
 
 ## Gäste
 
@@ -118,7 +134,7 @@ Alles hängt nur an Datum, Uhrzeit und Wetter. Deshalb zeigen alle Geräte dasse
 - Heißluftballon: alle paar Tage, nur bei Tageslicht, ohne Regen und Nebel und unter 5,5 m/s Wind.
 - Enten: tagsüber, von April bis Juli mit Küken.
 - Weihnachtsschlitten: am 24. Dezember nach Einbruch der Dunkelheit, alle 75 Sekunden.
-- Feuerwerk: am 31. Dezember ab 18 Uhr vereinzelt, von 0:00 bis 0:45 Uhr richtig.
+- Feuerwerk: am 31. Dezember ab 18 Uhr vereinzelt, von 0:00 bis 0:45 Uhr richtig. Die letzten zehn Sekunden des Jahres zählt das Bild groß herunter, danach regnet es Konfetti. Zum Ausprobieren unter „Bild einstellen“ „Silvester“ wählen.
 - Sternschnuppen: in klaren Nächten, zu den Perseiden und Geminiden deutlich mehr.
 
 Bei zugefrorenem Fluss ist niemand auf dem Wasser.
@@ -130,6 +146,7 @@ Auch das hängt nur an Datum, Uhrzeit und Wetter. Termine und Häufigkeiten sind
 - Drache: schläft auf dem Hügel rechts vom Schloss. Von 6 bis 22 Uhr fliegt er alle 7 Minuten eine Runde und speit dabei Feuer, bei Regen und starkem Wind seltener. Bei Gewitter und Nebel bleibt er liegen. Fliegt er nachts über das Dorf, gehen dort die Lichter aus.
 - Zug: alle 9 Minuten, von 1 bis 5 Uhr nicht.
 - Am Ufer: alle gut 3 Minuten jemand mit Rad, Hund, Fuhrwerk oder bei Schnee mit Schlitten.
+- Kuckucksuhr im Giebel: Die Zeiger zeigen die Uhrzeit des Bildes, ab der Dämmerung leuchtet das Zifferblatt. Zur vollen Stunde öffnet sich das Türchen, und der Kuckuck ruft so oft, wie es schlägt, zur halben einmal, im Kindermodus zu jeder Viertelstunde. Von 22 bis 6 Uhr ist er müde und sagt nur „PSST!“.
 - Kirche: schlägt von 7 bis 22 Uhr die volle Stunde, tagsüber fliegen dabei die Tauben auf.
 - Dorffenster: gehen zwischen 21:30 und 1 Uhr nach und nach aus. Unter 6 °C rauchen die Kamine.
 - Jahreslauf: Störche (21. März bis 19. August), Maibaum (Mai), Riesenrad (11. bis 21. Juni), Drachensteigen (15. September bis 14. November bei Wind), Laternenumzug (11. November, 17 bis 20 Uhr), Weihnachtsbeleuchtung (Dezember bis 6. Januar): Lichterketten an Dächern, Türmen, Balustrade, Tor, Büschen, Dorf und Boot, Papiersterne in einigen Fenstern, Stern auf der Kirche und zwei Rehe aus Licht am linken Ufer. Ab der Dämmerung leuchtet alles kräftig.

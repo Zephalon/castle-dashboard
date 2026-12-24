@@ -1,21 +1,26 @@
-// A little depth: the mountains stand still, and the closer something is, the further it moves: hills, castle, and whatever passes in front of it.
+// A little depth: the mountains stand still, and the closer something is, the further it moves, see PLANES in scene.js.
 // The direction comes from the mouse, `parallax` in config.json turns that off, or in the Android app from its sensors (event `tilt`).
-const REACH = { middle: [-2, -1], castle: [-5, -3], fore: [-8, -3] };   // columns and rows at most, against the direction of the eye
-const LAZY = 160;                                                       // milliseconds, how slowly the picture follows
+const REACH = {                          // columns and rows at most, against the direction of the eye
+  far: [0, 0], middle: [-2, -1], land: [-3, -1.5], bank: [-5, -2.5], towers: [-4, -2], hall: [-5.5, -2.5], corners: [-7, -3.5], wall: [-8.5, -4], fore: [-11, -5],
+};
+const LOOSE = ['towers', 'corners'];     // they join the hall before somebody plays on all of them
+const LAZY = 160;                        // milliseconds, how slowly the picture follows
 
-/** Splits the picture into planes, `links` stay on the castle. Returns what puts them in their place again after the size has changed. */
+/** Splits the picture into planes, `links` stay on the hall. Returns what puts them in their place again after the size has changed. */
 export function deepen(scene, canvas, links) {
-  const planes = Object.fromEntries(['far', 'middle', 'fore'].map(name => [name, document.createElement('canvas')])), place = [0, 0], goal = [0, 0];
-  const moved = { middle: [planes.middle], castle: [canvas, links].filter(Boolean), fore: [planes.fore] };
-  canvas.before(planes.far, planes.middle);
-  canvas.after(planes.fore);
-  scene.split(planes, ...[0, 1].map(i => Math.max(...Object.values(REACH).map(reach => Math.abs(reach[i])))));
+  const names = Object.keys(REACH), at = names.indexOf('hall'), place = [0, 0], goal = [0, 0];
+  const sheets = Object.fromEntries(names.map(name => [name, name === 'hall' ? canvas : document.createElement('canvas')])), list = Object.values(sheets);
+  canvas.before(...list.slice(0, at));
+  canvas.after(...list.slice(at + 1));
 
   // Whole device pixels keep the edges sharp
-  const show = () => Object.entries(REACH).forEach(([name, reach]) => {
-    const translate = reach.map((most, i) => `${Math.round(most * place[i] * scene.scale * devicePixelRatio) / devicePixelRatio}px`).join(' ');
-    for (const { style } of moved[name]) style.translate = translate;
+  const show = () => names.forEach(name => {
+    const { hall, [name]: own } = REACH, apart = LOOSE.includes(name) ? scene.apart() : 1;
+    const translate = own.map((most, i) => `${Math.round((hall[i] + (most - hall[i]) * apart) * place[i] * scene.scale * devicePixelRatio) / devicePixelRatio}px`).join(' ');
+    for (const node of [sheets[name], name === 'hall' && links]) if (node) node.style.translate = translate;
   });
+  scene.split(sheets, ...[0, 1].map(i => Math.max(...Object.values(REACH).map(reach => Math.abs(reach[i])))), show);
+
   let last = null;
   const step = now => {
     const share = 1 - Math.exp((last ?? now - 16) / LAZY - now / LAZY), rests = goal.every((value, i) => Math.abs(value - place[i]) < 0.004);

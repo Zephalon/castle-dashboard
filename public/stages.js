@@ -4,12 +4,13 @@ import { flight } from './dragon.js';
 import { during } from './events.js';
 import { gateShow } from './gate.js';
 import { duel } from './knights.js';
+import { shout } from './letters.js';
 import { INK, chance, clamp, mix, ramp, range } from './pixels.js';
 import { NOTE } from './rooms.js';
 import { berth } from './visitors.js';
 import { raid } from './watch.js';
 
-const DEN = 104;                                          // column behind the great tree, from where everybody enters the terrace
+export const DEN = TERRACE.left + 1;                             // here everybody comes up the stairs
 const HEART = ['h.h', 'hhh', '.h.'];
 export const ROSE = [255, 112, 138];
 
@@ -27,13 +28,35 @@ export function tune(p, scene, x, y, lean = 2, count = 3) {
   });
 }
 
-/** Comes from behind the tree, stays at `goal` and goes back. `since` counts from the arrival, `rest` are the seconds until the way back. */
-export function stroll(time, takes, goal, pace = 7) {
-  const walk = (goal - DEN) / pace, out = clamp(time / walk), back = clamp((time - takes + walk) / walk);
-  return { x: DEN + (goal - DEN) * (out - back), walks: out < 1 || back > 0, right: !back, since: time - walk, rest: takes - walk - time };
+/**
+ * Stairs lead down behind the wall at both ends of the terrace. Tells how many rows below the floor somebody is
+ * whose left side is at `x`, `wide` columns and `tall` rows large: at the end of the terrace nothing of them shows any more.
+ */
+export function stairs(x, wide = 5, tall = 7) {
+  const deep = tall + 4, long = deep * 0.8;
+  return Math.round(clamp(Math.max(DEN + long - x, x + wide - TERRACE.right + 1 + long) / long) * deep);
 }
 
-/** Only what stands on the terrace shows, not what is still on the stairs behind the tree. */
+/** Comes up the stairs, stays at `goal` and goes back. `since` counts from the arrival, `rest` are the seconds until the way back, `ahead` is how far others walk before. */
+export function stroll(time, takes, goal, pace = 7, ahead = 0) {
+  const den = DEN - ahead, walk = (goal - den) / pace, out = clamp(time / walk), back = clamp((time - takes + walk) / walk);
+  return { x: den + (goal - den) * (out - back), walks: out < 1 || back > 0, right: !back, since: time - walk, rest: takes - walk - time };
+}
+
+/** Somebody comes up the stairs on one side (`right`), stays at `goal` and is gone again at the time `until`. `down` are the rows below the floor. */
+export function guest(time, from, until, goal, right, pace = 9, wide = 5, tall = 7) {
+  const home = right ? TERRACE.right - wide - 1 : DEN, walk = Math.abs(goal - home) / pace, out = clamp((time - from) / walk), back = clamp((time - until + walk) / walk), x = Math.round(home + (goal - home) * (out - back));
+  return { here: out > 0 && back < 1, x, down: stairs(x, wide, tall), walks: out < 1 || back > 0, right: right === back > 0 };
+}
+
+/** Somebody at the castle calls something, see `shout`. Column and row count from its corner. */
+export function call(p, scene, text, x, y, ...how) {
+  const { left, top } = scene;
+  shout(p.origin(), scene, text, left + x, top + y, ...how);
+  p.origin(left, top);
+}
+
+/** Only what is above the terrace shows, nothing beside it. */
 export const onstage = (p, draw) => p.within([[TERRACE.left - 1, 60, TERRACE.right - TERRACE.left, 90]], draw);
 
 /** Is the left half of the terrace free? */
