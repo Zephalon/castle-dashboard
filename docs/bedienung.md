@@ -1,0 +1,23 @@
+# Bedienung
+
+Bild einstellen, Kindermodus und Installation als App. [Zurück zur Übersicht](../README.md)
+
+## Bild einstellen
+
+Der Knopf unten rechts öffnet auf beiden Seiten ein Menü für Uhrzeit, Jahreszeit und Wetter.
+
+- Es ändert nur das Bild auf diesem Gerät. Messwerte, Uhr und Dienste bleiben echt, nach dem Neuladen ist alles wieder wie draußen.
+- Solange etwas eingestellt ist, wird der Knopf hell und ein rotes Lämpchen blinkt darauf. Was eingestellt ist, steht im Hinweis beim Darüberfahren. „Zurück zu jetzt“ hebt alles auf.
+- Jahreszeiten und Wetterlagen stehen oben in `control.js`.
+
+## Kindermodus
+
+`/kind/` zeigt nur Bild, Uhrzeit, Datum, Wetter und den Knopf „Bild einstellen“, ohne Links, Dienste und Hauswerte. Er hat ein eigenes Manifest und lässt sich als App „Schloss“ im Vollbild installieren. Bei einer neuen Version lädt er sich selbst neu.
+
+- Es ist mehr los: kürzere Abstände, seltene Ereignisse jeden Tag, das Riesenrad von April bis Oktober und im Advent, abends Ball und Geist, der Dieb schon ab 16 Uhr. Nur dort gibt es das Drachenkind.
+- Welche Teile erscheinen, entscheidet das HTML: Fehlt `#legend`, lässt `app.js` Menü, Nummern, Werte und das Funkzeichen am Turm weg.
+- Das ist keine Sperre. Wer den Browser öffnet, erreicht die anderen Adressen weiterhin.
+
+## Installation als App
+
+Chrome installiert nur Seiten mit HTTPS. `https://castle.local/` hat ein eigenes Zertifikat, dem jedes Gerät einmal vertrauen muss: `http://castle.local/castle-ca.crt` laden und als CA-Zertifikat installieren. Liegen `server.crt`, `server.key` und `castle-ca.crt` in `/tls`, startet `server.py` zusätzlich HTTPS. Das Skript, das sie erzeugt und erneuert, ist nicht Teil dieses Repos.

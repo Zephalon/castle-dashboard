@@ -1,0 +1,27 @@
+# Wetter, Jahreszeit und Berge
+
+Wie aus Messwerten und Datum das Bild entsteht. [Zurück zur Übersicht](../README.md)
+
+## Wetter und Jahreszeit
+
+Grundlage sind die Werte einer Wetterstation über Node-RED (`sensors.weather`), der Stand der Sonne wird für den Standort aus `config.json` berechnet.
+
+- Wechsel: Das Wetter folgt den Messwerten in ein bis zwei Minuten (`TAKES` in `weather.js`), nach einer Einstellung von Hand zwölfmal so schnell. Schnee, Schmuck und Jahreszeit blenden über.
+- Jahreszeiten: Laub, Blüte, Blumen und Felder stehen je Monat in `MONTHS` (`seasons.js`) und gehen täglich ein Stück ineinander über.
+- Dezember bis Februar: verschneite Dächer, Eiszapfen, Eisschollen, Schneemann. Bis 6. Januar mit Weihnachtsbaum.
+- Bei 0 °C oder weniger, egal in welchem Monat: mehr Schnee, zugefrorener Fluss mit Schlittschuhläufer.
+- Regen bis 0,5 °C erscheint als Schnee. Starkregen ab 12 °C ergibt ein Gewitter mit dunkler Wolkenbank und Blitzen.
+- Regenbogen: bei Regen und Sonne, und bis zu 30 Minuten nach einem Schauer verblassend. `server.py` merkt sich dafür den letzten Regen (`rained`), nach einem Neustart erst wieder ab dem nächsten.
+- Bedeckter Himmel nimmt Landschaft und Schloss Farbe, Regen macht alles dunkler.
+- Licht: Alles, was nicht selbst leuchtet, bekommt über `scene.dim()` das Licht von Burg und Landschaft. Neue Figuren also immer durch `dim` oder `distant` färben.
+- Nebel ab 97 % Luftfeuchtigkeit bei weniger als 2,5 m/s Wind, Herbstlaub ab 2 m/s, Böen ab 8 m/s.
+
+## Berge
+
+`public/mountains.js`, ohne Vorbild in der Umgebung, frei erfunden.
+
+- Jahreszeit: Schneegrenze und Farbe der Hänge stehen je Monat in `MONTHS` und gehen täglich ein Stück ineinander über. Die Hügel davor übernehmen einen Teil der Farbe.
+- Temperatur: Ist es mehr als 5 °C wärmer oder kälter als üblich, wandert die Schneegrenze. Die üblichen Werte sind grob geschätzt.
+- Sonne: Sie beleuchtet die zugewandte Seite und verschwindet hinter den Gipfeln. Bei klarem, tiefem Stand glühen die Berge, der Schatten steigt dabei von unten auf. Nachts leuchtet der Schnee je nach Mondphase.
+- Wetter: Feuchte Luft macht sie blasser, Regen und Nebel lassen sie samt Hütte verschwinden. Bei grauem Himmel hängen Wolken an den Gipfeln, bei lockerer Bewölkung ziehen Schatten über die Hänge, ab 6 m/s weht Schnee von den Graten.
+- In der Hütte brennt nachts Licht, vom 21. bis 24. Juni leuchten Sonnwendfeuer.
