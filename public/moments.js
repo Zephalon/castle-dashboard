@@ -1,8 +1,9 @@
-// Small scenes between the great events. Every place is a stage of its own with one scene at a time, so they never get in each other's way.
+// Small scenes between the great events: with every beat lots are drawn for the next one. Every place is a stage of its own with one scene at a time, so they never get in each other's way.
 // Odds and weather are in events.js, the scenes on the river, the banks and in the sky in tales.js, everything with fire in flames.js, some more in fables.js.
 import { CHIMNEY, TERRACE } from './castle.js';
-import { pick } from './events.js';
+import { Programme } from './events.js';
 import { SPARKS } from './guests.js';
+import { paintGhost } from './haunted.js';
 import { GLOW, INK, WHITE, chance, clamp, facing, lamp, mix, puff, ramp, range, tinted } from './pixels.js';
 import { COATS, SKIN, WALKING } from './village.js';
 import { FLOOR } from './watch.js';
@@ -11,25 +12,24 @@ import { FLAMES } from './flames.js';
 import { ROSE, both, calm, free, love, onstage, shown, sky, stroll, tune, whole } from './stages.js';
 import { TALES } from './tales.js';
 
-const PAUSE = 2.5;                                        // up to this sum of the odds a stage stays empty at times
+const BEAT = { every: [60, 30], late: 0.3 }, REST = 16;   // seconds [usually, on the children's page] and up to which share of them it may take longer, turns until the same may come again
 const HAIR = [92, 62, 48], GOLD = [246, 196, 74], RED = [208, 62, 46], STONE = [150, 154, 168];
 
 /** `takes` are seconds, `place` gives the column or nothing if there is no room, the guard keeps away from whoever `crowds`, `also` is a second layer. At the castle and in the hills everything counts from the corner of the castle, on the river and in the sky from that of the picture. */
 const STAGES = {
   towers: {
-    every: [200, 80],
     cast: {
       sweep: { takes: 18, paint: paintSweep, place: calm },
       bubbles: { takes: 26, paint: paintBubbles, place: calm },
       holle: { takes: 24, paint: paintHolle },
       fanfare: { takes: 15, paint: paintFanfare },
       rapunzel: { takes: 38, paint: paintRapunzel, place: whole, crowds: true },
+      ghost: { takes: 38, paint: paintGhost, place: calm },
       owl: { takes: 28, paint: paintOwl, place: calm },
       stork: { takes: 24, paint: paintStork, place: both(sky, calm) },
     },
   },
   terrace: {
-    every: [260, 110],
     cast: {
       jester: { takes: 32, paint: paintJester, place: free, crowds: true },
       bard: { takes: 36, paint: paintBard, place: free, crowds: true },
@@ -42,39 +42,36 @@ const STAGES = {
 };
 for (const [stage, cast] of [FLAMES, FABLES].flatMap(Object.entries)) Object.assign(STAGES[stage].cast, cast);
 
-export class Moments {
-  playing = {};                                           // stage -> what is on, or nothing
+const STAGE = Object.fromEntries(Object.entries(STAGES).flatMap(([stage, { cast }]) => Object.keys(cast).map(name => [name, stage]))), LONGEST = Math.max(...Object.values(STAGES).flatMap(({ cast }) => Object.values(cast).map(({ takes }) => takes)));
 
-  /** One step of the animation. The weather counts at the beginning, nobody vanishes halfway. */
+export class Moments {
+  visits = [];                                            // what is on right now
+  programme = new Programme(Object.keys(STAGE), REST, (...who) => this.invite(...who));
+
+  /** One step of the animation. */
   move(scene) {
-    const { clock, width, state } = scene;
-    Object.entries(STAGES).forEach(([stage, { every: pace, cast }], i) => {
-      const every = scene.interval({ every: pace }), at = clock + i * 23, turn = Math.floor(at / every), time = at % every, key = `${turn} ${width}`;
-      if (this.playing[stage]?.key !== key) this.playing[stage] = state.events ? { key, visit: this.choose(scene, cast, turn, clock - time, i) } : null;
-      if (this.playing[stage]?.visit) this.playing[stage].visit.time = time;
-    });
+    const { clock, state } = scene, every = scene.interval(BEAT), turn = Math.floor(clock / every), reach = Math.ceil(LONGEST / every + BEAT.late);
+    this.visits = state.events ? range(reach + 1, i => this.programme.at(scene, turn - reach + i)).filter(visit => visit && clock >= visit.start && clock < visit.start + visit.takes) : [];
+    for (const visit of this.visits) visit.time = clock - visit.start;
   }
 
-  /** The fewer scenes are possible, the more often the stage stays empty, so nobody comes all the time. */
-  choose(scene, cast, turn, start, salt) {
-    const names = Object.keys(cast), odds = names.reduce((sum, name) => sum + scene.state.events[name].odds, 0);
-    if (chance(turn, 130 + salt) * PAUSE > odds * (scene.state.busy ? 2 : 1)) return null;
-    const found = pick(scene, names, turn + salt * 7, name => cast[name].place?.(scene, start, cast[name].takes, turn) ?? (cast[name].place ? null : 0));
-    return found && { layer: 'castle', ...cast[found.name], ...found };
+  /** Only to a stage where nobody plays, and nobody climbs on a castle that somebody else needs. */
+  invite(scene, name, turn) {
+    const every = scene.interval(BEAT), start = (turn + chance(turn, 130) * BEAT.late) * every, stage = STAGE[name], part = { layer: 'castle', ...STAGES[stage].cast[name] }, { takes, layer, place } = part;
+    for (const visit of this.programme.visits.values()) if (visit?.stage === stage && visit.start < start && visit.start + visit.takes > start) return null;
+    if (layer === 'castle' && calm(scene, start, takes) === null) return null;
+    const x = place ? place(scene, start, takes, turn) : 0;
+    return x === null ? null : { ...part, stage, start, x };
   }
 
   /** What is on at a stage right now? */
   at(stage) {
-    const visit = this.playing[stage]?.visit;
-    return visit && visit.time < visit.takes ? visit : null;
+    return this.visits.find(visit => visit.stage === stage) ?? null;
   }
 
   /** `layer`: 'clouds' hang behind birds and dragon, 'hills' and 'sky' behind the houses, 'castle' before the walls and behind the terrace, 'path' before it, 'river' on the water. */
   paint(p, scene, layer) {
-    for (const stage of Object.keys(STAGES)) {
-      const visit = this.at(stage);
-      if (visit && (visit.layer === layer || visit.also === layer)) visit.paint(p, scene, visit, layer);
-    }
+    for (const visit of this.visits) if (visit.layer === layer || visit.also === layer) visit.paint(p, scene, visit, layer);
   }
 }
 

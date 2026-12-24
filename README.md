@@ -1,6 +1,6 @@
 # castle-dashboard
 
-Startseite für einen Raspberry Pi als lebendiges Pixelbild. Jeder Gebäudeteil des Schlosses steht für einen Dienst im Haus, Himmel, Wetter und Jahreszeit folgen echten Messwerten. Fällt ein Dienst aus, geht in seinem Turm das Licht aus.
+Startseite für einen Raspberry Pi als lebendiges Pixelbild. Jeder Gebäudeteil des Schlosses steht für einen Dienst im Haus, Himmel, Wetter und Jahreszeit folgen echten Messwerten. Fällt ein Dienst aus, geht in seinem Turm das Licht aus. Jede Minute passiert etwas, und ab und zu etwas Großes.
 
 ![Startseite an einem Sommernachmittag](docs/sommer.png)
 
@@ -12,13 +12,15 @@ Startseite für einen Raspberry Pi als lebendiges Pixelbild. Jeder Gebäudeteil 
 
 Der Kindermodus auf dem Handy. Alle Bilder zeigen Beispieldaten.
 
+![Neun Auftritte: Gespenster, Disco, fliegendes und niesendes Schloss, Lebkuchen, Riese, Bohnenranke und Drachenstaffel](docs/spektakel.png)
+
 ## Dokumentation
 
 | Thema | Inhalt |
 |---|---|
-| [Ereignisse](docs/ereignisse.md) | Gäste, Besucher, kleine Szenen, Drache, Dorf und Schloss, mit Häufigkeit und Wetter |
+| [Ereignisse](docs/ereignisse.md) | der gemeinsame Takt, Spektakel, Gäste, kleine Szenen, Drache, Dorf und Schloss, mit Häufigkeit und Wetter |
 | [Wetter, Jahreszeit und Berge](docs/landschaft.md) | was die Messwerte und das Datum im Bild bewirken |
-| [Bedienung](docs/bedienung.md) | Menü „Bild einstellen“, Kindermodus, Installation als App mit HTTPS |
+| [Bedienung](docs/bedienung.md) | Lämpchen der Dienste, Menü „Bild einstellen“, Kindermodus, Installation als App mit HTTPS |
 | [Aufbau](docs/aufbau.md) | welche Datei wofür zuständig ist, Leistung |
 
 ## Einrichten

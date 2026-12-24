@@ -84,12 +84,12 @@ function watched({ gate, watch, king, duel, visitors, moments, left }) {
 
 function paintFace(p, scene, works) {
   const { clock, state, gate, colours } = scene, { hour } = state.village, dusk = shine(state), stone = scene.dim();
-  const sleeps = !works || !gate && (hour > 23 || hour < 5.5) && clock % 40 > 3, blinks = clock % 7.3 < 0.25 || clock % 31 < 0.2, wide = gate && gate.time < 4;
+  const sleeps = !works || !gate && (hour > 23 || hour < 5.5) && clock % 40 > 3, blinks = clock % 7.3 < 0.25 || clock % 31 < 0.2, mood = scene.visitors.mood(), wide = gate && gate.time < 4 || mood === 'wide';
   const white = mix(stone([250, 236, 206]), GLOW, dusk * 0.8), pupil = Math.round(clamp((watched(scene) - MIDDLE) / 40, -1, 1)), dark = colours.outline;
   EYES.forEach(([x, y], i) => {
     p.rect(x - 1, y - 2, 6, 1, dark).rect(x - 1 + (i ? 4 : 0), y - 1, 2, 1, dark);                     // brow
     p.rect(x, y - 1, 4, 4, dark);
-    if (sleeps || blinks) return void p.rect(x, y - 1, 4, 3, colours.wall).rect(x, y + 1, 4, 1, dark);
+    if (sleeps || blinks || mood === 'shut') return void p.rect(x, y - 1, 4, 3, colours.wall).rect(x, y + 1, 4, 1, dark);
     p.rect(x, y - (wide ? 1 : 0), 4, wide ? 4 : 3, white).rect(x + 1 + pupil, y, 2, 2, INK).dot(x + 1 + pupil, y, dusk > 0.5 ? BRIGHT : WHITE);
     if (dusk > 0.3) p.glow(x + 2, y + 1, 7, 0.3 * dusk);
   });

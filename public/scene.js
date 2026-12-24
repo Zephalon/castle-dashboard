@@ -18,7 +18,7 @@ import { duel, paintDuel } from './knights.js';
 import { VERSION, numeral } from './version.js';
 import { Watch } from './watch.js';
 
-const CREAM = [246, 236, 220], ALARM = [214, 58, 52];
+const CREAM = [246, 236, 220], ALARM = [214, 58, 52], LOST = [112, 114, 132];
 const SKATER = ['.hh..', '.ff..', 'rrrr.', '.rr.r', '.bb..', 'b..b.', 'k..kk'];
 const RAINBOW = [[236, 98, 92], [244, 158, 84], [248, 222, 110], [112, 200, 128], [96, 158, 236], [156, 116, 220]];
 const SKY_BANDS = 26, WATER_BANDS = 7, FOG_STEPS = 9, HORIZON = 130, REFLECTION = 0.62;
@@ -38,14 +38,16 @@ export class Scene {
     this.sky = new Layer();
     this.hills = new Layer();
     this.land = new Layer();
-    this.front = new Layer();     // stands before the lit windows
+    this.castle = new Layer();
+    this.front = new Layer();     // terrace and gate, stand before the lit windows
+    this.stage = new Painter();   // the castle with its lights while somebody enchants it, see enchanted.js
     this.cloud = new Layer();
     this.ice = new Layer();
     this.fog = new Painter();
     this.rainbow = new Painter();
     this.rays = new Painter();
     this.mountains = new Mountains();
-    this.layers = [this.sky, this.hills, this.land, this.front, this.cloud, this.ice, this.mountains.still];
+    this.layers = [this.sky, this.hills, this.land, this.castle, this.front, this.cloud, this.ice, this.mountains.still];
     this.watch = new Watch();
     this.visitors = new Visitors();
     this.moments = new Moments();
@@ -82,7 +84,7 @@ export class Scene {
   }
 
   /**
-   * `state`: colours, `night` (darkness 0..1), stars, cover, altitude, sun, moon, wind, blocked, up, order, festive, `cold` (visible breath),
+   * `state`: colours, `night` (darkness 0..1), stars, cover, altitude, sun, moon, wind, blocked, `up` and `away` (services that run or cannot be reached from here), order, festive, `cold` (visible breath),
    * `busy` (more going on, for children), `now` (date and time of the picture), season,
    * `rain`, `flakes` (share of snow in it), `mist`, `thunder`, `rainbow`, `dew` (morning mist), `rays` (all 0..1 and changing slowly), `snow`, `fog`, `storm`, `sunny`,
    * `frost` (0 none, 1 winter, 2 hard frost)
@@ -127,21 +129,22 @@ export class Scene {
     yield;
 
     const lamp = state.night > 0.3 ? this.colours.houseDark : mix(this.colours.plaster[0][0], GLOW, 0.35);
-    for (const layer of [this.hills, this.land, this.front]) layer.reset(width, height, left, top);
-    Object.assign(this, yield* drawLand(this, this.colours, { from: -left, to: width - left, lamp, festive: state.festive }));
-    yield;
-    const lit = {};
-    for (const pane of this.windows) {
+    for (const layer of [this.hills, this.land, this.castle, this.front]) layer.reset(width, height, left, top);
+    const land = yield* drawLand(this, this.colours, { from: -left, to: width - left, lamp, festive: state.festive }), lit = {};
+    for (const pane of land.windows) {
       pane.index = lit[pane.id] = (lit[pane.id] ?? -1) + 1;
       // Neighbouring windows belong to one room. The top one of each building always shines.
       pane.room = Object.keys(PLACES).indexOf(pane.id) * 100 + (pane.index >> 1);
-      pane.beacon = pane.y === Math.min(...this.windows.filter(({ id }) => id === pane.id).map(({ y }) => y));
+      pane.beacon = pane.y === Math.min(...land.windows.filter(({ id }) => id === pane.id).map(({ y }) => y));
     }
+    // Only now, the picture is painted between the steps and without a number no window has light
+    Object.assign(this, land);
+    yield;
     const depths = range(WATER_BANDS + 1, i => mix(water0, water1, i / WATER_BANDS));
     for (let y = WATER; y < SIZE.height + this.sink; y++) {
       for (let x = -left; x < width - left; x++) this.land.dot(x, y, depths[Math.floor(clamp((y - WATER) / 18) * (WATER_BANDS - 0.01) + bayer(x, y))]);
     }
-    for (const layer of [this.hills, this.land, this.front]) gild(layer, state.mountains);
+    for (const layer of [this.hills, this.land, this.castle, this.front]) gild(layer, state.mountains);
 
     // Low sun colours the clouds from below
     const { glow, late } = state.mountains, dark = step(state.thunder, 0.25), warm = colour => mix(colour, late ? [246, 128, 118] : [255, 190, 130], glow * 0.45);
@@ -289,15 +292,24 @@ export class Scene {
     this.visitors.paint(middle.origin(), this, 'sky');
     this.moments.paint(middle, this, 'sky');
     if (split) view.within([[0, top + WATER, width, height]], () => view.stamp(this.sky.shown));
-    view.stamp(this.land.shown).origin(left, top);
-    paintVillage(view, this);
+    // Under a spell the castle gets a canvas of its own, so it can move as a whole
+    const visit = this.visitors.here(), spell = visit?.enchant, walls = spell ? this.stage.reset(width, height) : view;
+    view.stamp(this.land.shown);
+    walls.stamp(this.castle.shown).origin(left, top);
+    paintVillage(view.origin(left, top), this);
     paintFair(view, this);
-    paintWindows(view, this);
-    this.paintPanels(view);
-    paintRooms(view, this);
-    if (this.state.festive) paintFacade(view, this);
-    paintLookout(view, this);
-    paintKing(view, this);
+    visit?.dress?.(walls, this, visit);
+    paintWindows(walls, this);
+    this.paintPanels(walls);
+    paintRooms(walls, this);
+    if (this.state.festive) paintFacade(walls, this);
+    paintLookout(walls, this);
+    if (spell) {
+      visit.lights?.(walls, this, visit);
+      this.paintRoofs(walls);
+      spell(view.origin(), walls, this, visit);
+    }
+    paintKing(view.origin(left, top), this);
     paintDuel(view, this);
     this.watch.paintTerrace(view, this);
     this.moments.paint(view.origin(left, top), this, 'castle');
@@ -306,6 +318,7 @@ export class Scene {
     paintPath(view, this);
     this.moments.paint(view, this, 'path');
     this.watch.paintWall(view, this);
+    if (!spell) this.paintRoofs(view);
     this.paintLife(view);
     paintLamps(view, this);
     paintGarden(view, this);
@@ -324,7 +337,8 @@ export class Scene {
       fore.context.globalCompositeOperation = 'source-over';
     }
     view.origin(left, top);
-    if (this.numbered) this.state.order.forEach((id, index) => PLACES[id] && this.paintBadge(view, id, index + 1));
+    // Nobody can read them on a castle that jumps
+    if (this.numbered) view.faded(this.visitors.still(), () => this.state.order.forEach((id, index) => PLACES[id] && this.paintBadge(view, id, index + 1)));
     view.origin();
     this.paintAir(fore);
     this.tick++;
@@ -413,8 +427,9 @@ export class Scene {
     });
   }
 
-  paintLife(p) {
-    const { tick, since, state, colours } = this;
+  /** What moves on the roofs: smoke, flag and signals. */
+  paintRoofs(p) {
+    const { tick, since, state } = this;
     // Chimney smoke
     range(5, i => {
       const age = (tick * 0.35 + i * 6) % 30, drift = Math.min(3, state.wind * 0.35);
@@ -434,6 +449,10 @@ export class Scene {
         for (const side of [-1, 1]) ring < 3 && p.dot(x + side * Math.round(Math.cos(angle) * radius), y + Math.round(Math.sin(angle) * radius), GLOW);
       }));
     }
+  }
+
+  paintLife(p) {
+    const { tick, state, colours } = this;
     // Icicles glitter, and drip as long as it is not freezing
     this.icicles.forEach(([x, y], i) => {
       const beat = tick + i * 37;
@@ -496,8 +515,8 @@ export class Scene {
   }
 
   paintBadge(p, id, number) {
-    const [centre, middle] = PLACES[id].badge, active = this.active === id, down = this.state.up[id] === false;
-    const x = centre - 3, y = middle - 4, back = active ? GLOW : down ? ALARM : INK;
+    const [centre, middle] = PLACES[id].badge, active = this.active === id, { up, away } = this.state;
+    const x = centre - 3, y = middle - 4, back = active ? GLOW : up[id] === false ? ALARM : away[id] ? LOST : INK;
     p.rect(x + 1, y, 5, 9, back).rect(x, y + 1, 7, 7, back);
     p.digit(x + 2, y + 2, number, active ? INK : CREAM);
     if (active) range(3, row => p.rect(centre - 2 + row, y - 6 + row + (this.tick >> 2 & 1), 5 - row * 2, 1, GLOW));

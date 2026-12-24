@@ -117,10 +117,15 @@ function paintChild(p, scene, resting, colours, dim) {
     const asleep = clock % scene.interval(ROUND) > ROUND.takes + CHILD.behind || !awake(scene);
     return void p.sprite(HOME - 7, crest(HOME) - (resting ? asleep ? 11 : 10 : 3), CHILD.sitting, asleep ? { ...colours, e: colours.k } : colours);
   }
-  const [cx, middle] = place(scene, at, 8), y = middle - 2 + Math.round(Math.sin(clock * 2.1) * 3), { sprite } = facing(p, cx - 6, y, 13, at.right);
-  const point = (dx, dy) => [cx + (at.right ? dx - 6 : 6 - dx), y + dy], beat = Math.sin(clock * 9);
-  sprite(0, 0, CHILD.flying, colours);
-  p.triangle(point(7, 4), point(3, 4), point(2, 3 - beat * 5), dim(WING));
+  const [cx, middle] = place(scene, at, 8);
+  whelp(p, scene, cx, middle + 1 + Math.round(Math.sin(clock * 2.1) * 3), at.right, colours, dim(WING));
+}
+
+/** A young dragon in the air around (cx, cy). The beat of its wing starts `late`. */
+export function whelp(p, { clock }, cx, cy, right, colours, wing, late = 0) {
+  const y = cy - 3, point = (dx, dy) => [cx + (right ? dx - 6 : 6 - dx), y + dy], beat = Math.sin(clock * 9 + late);
+  facing(p, cx - 6, y, 13, right).sprite(0, 0, CHILD.flying, colours);
+  p.triangle(point(7, 4), point(3, 4), point(2, 3 - beat * 5), wing);
 }
 
 function paintHome(p, scene, colours, dim) {

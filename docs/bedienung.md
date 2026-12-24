@@ -1,6 +1,22 @@
 # Bedienung
 
-Bild einstellen, Kindermodus und Installation als App. [Zurück zur Übersicht](../README.md)
+Dienste, Bild einstellen, Kindermodus und Installation als App. [Zurück zur Übersicht](../README.md)
+
+## Online, offline, nicht erreichbar
+
+Jeder Dienst in der Leiste trägt ein Lämpchen.
+
+| Lämpchen | Bedeutung |
+|---|---|
+| grün | online |
+| rot, Text „offline“ | der Dienst läuft nicht, die Nummer am Schloss ist rot |
+| leer, alles ausgegraut | der Dienst ist von diesem Gerät aus nicht erreichbar, zum Beispiel unterwegs außerhalb des Heimnetzes |
+
+![Unterwegs: fünf Dienste nicht erreichbar, einer offline](unterwegs.png)
+
+- Ob ein Dienst läuft, meldet der Server. Ob dieses Gerät ihn erreicht, fragt der Browser selbst nach (`public/reach.js`): alle zwei Minuten, solange etwas fehlt alle 30 Sekunden, und sofort, wenn sich das Netz ändert.
+- Über `https://` darf der Browser keine `http://`-Adressen abfragen. Für solche Dienste zählt dort nur die Meldung des Servers.
+- Für jede vergebliche Anfrage schreibt der Browser einen Netzwerkfehler in seine Konsole. Das lässt sich nicht abschalten.
 
 ## Bild einstellen
 

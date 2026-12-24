@@ -14,7 +14,6 @@ const FENCE = 104;                                        // on the hill to the 
 /** The stages away from the castle, see `STAGES` in moments.js. */
 export const TALES = {
   river: {
-    every: [250, 100],
     cast: {
       frog: { ...river(34, 16), paint: paintFrog },
       swans: { ...river(40, 44), paint: paintSwans },
@@ -23,14 +22,12 @@ export const TALES = {
     },
   },
   banks: {
-    every: [310, 140],
     cast: {
       hare: { layer: 'path', takes: 32, paint: paintHare, place: ({ left, state }) => left + START[0] < 14 || state.village.lanterns ? null : 0 },
       sheep: { layer: 'hills', takes: 34, paint: paintSheep, place: (scene, start, takes) => scene.left + FENCE < 18 || scene.visitors.expects(scene, 'sky', start, start + takes) ? null : 0 },
     },
   },
   sky: {
-    every: [410, 170],
     cast: {
       baron: { layer: 'sky', takes: 10, paint: paintBaron, place: (scene, start, takes) => balloonAt(scene, start) === null ? sky(scene, start, takes) : null },
       shapes: { layer: 'clouds', takes: 56, paint: paintShape, place: (scene, start, takes, turn) => beside(scene, turn, formOf(turn)[0].length) },

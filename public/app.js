@@ -10,6 +10,7 @@ import { rooms } from './rooms.js';
 import { village } from './village.js';
 import { mountains } from './mountains.js';
 import { clamp, css, step } from './pixels.js';
+import { Reach } from './reach.js';
 import { Scene } from './scene.js';
 import { season } from './seasons.js';
 import { across, cloudCover, moonPhase, palette, sun } from './sky.js';
@@ -42,7 +43,7 @@ function element(tag, attributes = {}, ...children) {
 }
 
 let services = [], names = {}, place, version, parallax, arrange;
-let state = {};
+let state = {}, reach, served = null;   // does the server answer right now?
 const scene = new Scene($('#scene'));
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const weather = new Weather(), control = new Control();
@@ -53,7 +54,7 @@ const menu = $('#legend');   // kind/index.html has none: a mere picture without
 function legendItem(service, index) {
   const link = element('a', { href: href(service) },
     element('span', { className: 'key', textContent: index + 1 }),
-    element('span', { className: 'name', textContent: service.name }),
+    element('span', { className: 'name', textContent: service.name }, element('span', { className: 'lamp', role: 'img' })),
     element('span', { className: 'note', textContent: service.info }));
   const item = element('li', {}, link);
   item.dataset.id = service.id;
@@ -116,6 +117,8 @@ function buildMenu() {
   menu.replaceChildren(...services.map(legendItem));
   $('#places').replaceChildren(...hotspots());
   scene.numbered = true;
+  // Whoever does not run needs no question
+  reach = new Reach(() => services.filter(({ id }) => !served || state.services?.[id] !== false).map(service => [service.id, href(service)]), () => (showServices(), updateScene()));
 
   // Building and legend entry highlight each other
   for (const type of ['pointerover', 'pointerout', 'focusin', 'focusout']) {
@@ -172,6 +175,7 @@ function updateScene() {
     sun: { x: across(azimuth), y: Math.sign(altitude) * Math.sin(Math.abs(altitude) * Math.PI / 180) ** 0.6 },   // high enough for the mountains in winter
     moon: { x: Math.min(hours, 16) / 16, y: Math.sin(Math.min(hours, 16) / 16 * Math.PI), phase: moonPhase(now) },
     up: state.services ?? {},
+    away: Object.fromEntries(services.map(({ id }) => [id, status(id) === 'away'])),
     order: services.map(service => service.id),
     blocked: state.pihole?.blocked ?? 0,
     festive: month === 11 || month === 0 && day <= 6,
@@ -193,14 +197,18 @@ const NOTES = {
   zigbee: ({ low_batteries: low }) => low ? `${low} ${low > 1 ? 'Batterien' : 'Batterie'} schwach` : null,
 };
 
+const STATUS = { up: 'online', down: 'offline', away: 'nicht erreichbar' };
+/** Runs and can be reached from here, does not run, or cannot be reached from here. */
+const status = id => reach?.status(id, served ? state.services?.[id] : undefined);
+
 function showServices() {
-  for (const { id, info } of services) {
-    const up = state.services?.[id];
-    each(`[data-id="${id}"]`, node => {
-      node.classList.toggle('up', up === true);
-      node.classList.toggle('down', up === false);
-    });
-    $(`li[data-id="${id}"] .note`).textContent = up === false ? 'nicht erreichbar' : NOTES[id]?.(state) || info;
+  for (const { id, name, info } of services) {
+    const now = status(id), text = STATUS[now] ?? '';
+    each(`[data-id="${id}"]`, node => Object.keys(STATUS).forEach(type => node.classList.toggle(type, type === now)));
+    each(`#places [data-id="${id}"]`, node => { node.title = text ? `${name}: ${text}` : name; });
+    const item = $(`li[data-id="${id}"]`), lamp = item.querySelector('.lamp');
+    lamp.title = lamp.ariaLabel = text;
+    item.querySelector('.note').textContent = now === 'down' || now === 'away' ? text : NOTES[id]?.(state) || info;
   }
 }
 
@@ -264,6 +272,7 @@ async function poll() {
   if (document.hidden) return;
   root.classList.toggle('offline', !next);
   if (next?.updated) state = next;
+  if (served !== Boolean(next)) served = Boolean(next), reach?.look();
   if (next?.version) showUpdate(next.version !== version);
   if (menu) showServices();
   showValues();

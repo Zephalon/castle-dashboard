@@ -2,6 +2,7 @@
 // `visit` holds the seconds since the arrival (`time`) and the column (`x`), all positions count from the corner of the picture. See visitors.js for who comes when.
 import { DOORS, WATER, near } from './castle.js';
 import { SPARKS } from './guests.js';
+import { write } from './letters.js';
 import { GLOW, INK, WHITE, bayer, chance, clamp, facing, mix, puff, ramp, range, tinted } from './pixels.js';
 import { BANK, NEAR, afloat, splash, surface } from './water.js';
 import { NOTE } from './rooms.js';
@@ -68,10 +69,6 @@ export function paintJumpers(p, scene, { time }) {
 
 /* ---------- Sky ---------- */
 
-const LETTERS = {
-  A: '.#.#.#####.##.#', B: '##.#.###.#.###.', C: '.###..#..#...##', D: '##.#.##.##.###.', E: '####..##.#..###', F: '####..##.#..#..', G: '.###..#.##.#.##', H: '#.##.#####.##.#', I: '###.#..#..#.###', K: '#.##.###.#.##.#', L: '#..#..#..#..###',
-  M: '#.#####.##.##.#', N: '##.#.##.##.##.#', O: '.#.#.##.##.#.#.', P: '##.#.###.#..#..', R: '##.#.###.#.##.#', S: '.###...#...###.', T: '###.#..#..#..#.', U: '#.##.##.##.####', V: '#.##.##.##.#.#.', W: '#.##.##.#####.#', X: '#.##.#.#.#.##.#', Z: '###..#.#.#..###', J: '..#..#..##.#.#.', '!': '.#..#..#.....#.',
-};
 const SIGN = 34;
 
 /** What the airship has to say today. */
@@ -99,7 +96,7 @@ export function paintAirship(p, scene, visit) {
   // The text runs through the sign
   const sign = x - (SIGN >> 1), text = message(new Date(state.now)), long = text.length * 4 + SIGN, shift = Math.floor(clock * 7) % long;
   p.rect(sign - 1, y + 1, SIGN + 2, 7, [30, 26, 48]);
-  p.within([[sign, y + 1, SIGN, 7]], () => [...text].forEach((letter, i) => LETTERS[letter] && [...LETTERS[letter]].forEach((cell, n) => cell === '#' && p.dot(sign + SIGN - shift + i * 4 + n % 3, y + 2 + Math.floor(n / 3), [255, 214, 110]))));
+  p.within([[sign, y + 1, SIGN, 7]], () => write(p, text, sign + SIGN - shift, y + 2, [255, 214, 110]));
   if (night) p.glow(x, y + 4, 22, 0.25);
 }
 

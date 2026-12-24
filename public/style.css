@@ -7,6 +7,7 @@
   --glow: #ffcf7a;
   --alarm: #ff9a86;
   --signal: #dc3c3c;
+  --fine: #78d278;
   --panel: #12152e;
   --panel-light: #2a3060;
   --frame: #e2b98f;
@@ -84,6 +85,12 @@ nav { grid-area: legend; margin: 0 var(--edge); }
 .key { grid-row: span 2; align-self: start; width: 22px; padding-left: 2px; text-align: center; color: var(--muted); background: var(--panel-light); clip-path: polygon(0 2px, 2px 2px, 2px 0, 20px 0, 20px 2px, 100% 2px, 100% 22px, 20px 22px, 20px 100%, 2px 100%, 2px 22px, 0 22px); }
 .up .key { color: var(--panel); background: var(--glow); }
 .note { color: var(--muted); }
+/* Green runs, red does not, an empty one cannot be reached from here */
+.lamp, #adjust.on::before { display: inline-block; width: 10px; height: 10px; margin-left: 8px; }
+.up .lamp { background: var(--fine); box-shadow: inset 2px 2px 0 #c4f2b4, inset -2px -2px 0 #3c8c50; }
+.down .lamp, #adjust.on::before { background: var(--signal); box-shadow: inset 2px 2px 0 #ff9a8c, inset -2px -2px 0 #8e2030; }
+.away .lamp { box-shadow: inset 0 0 0 2px var(--muted); }
+#legend .away { filter: grayscale(1); opacity: 0.5; }
 #legend li.active .name { color: var(--glow); }
 .down .name { color: var(--muted); }
 .down .note { color: var(--alarm); }
@@ -128,7 +135,7 @@ footer .button { padding: 5px 10px; }
 footer .button:not(:hover, :focus-visible, .on) { color: var(--text); background: var(--panel-light); }
 .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 /* Somebody has changed the picture: a blinking lamp on the button until it is back to now */
-#adjust.on::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 8px; background: var(--signal); box-shadow: inset 2px 2px 0 #ff9a8c, inset -2px -2px 0 #8e2030; animation: lamp 1.6s steps(1) infinite; }
+#adjust.on::before { content: ""; margin: 0 8px 0 0; animation: lamp 1.6s steps(1) infinite; }
 @keyframes lamp { 60% { background: #8e2030; } }
 .picture footer { position: absolute; right: 0; bottom: 0; z-index: 1; }
 .picture footer .button:not(:hover, :focus-visible, .on) { opacity: 0.7; }
@@ -136,7 +143,7 @@ footer .button:not(:hover, :focus-visible, .on) { color: var(--text); background
 #host div { gap: 0 0.4rem; }
 #host dt { color: var(--muted); }
 .alarm, #host .alarm dt { color: var(--alarm); }
-.offline :is(#legend li, #house, #host) { opacity: 0.45; }
+.offline :is(#house, #host) { opacity: 0.45; }
 
 @media (min-width: 1900px) {
   #legend { grid-template-columns: repeat(8, auto); }

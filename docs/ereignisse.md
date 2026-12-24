@@ -4,15 +4,14 @@ Wer wann im Bild erscheint und wovon das abhängt. [Zurück zur Übersicht](../R
 
 ## Wie oft kommt was?
 
-`public/events.js` ordnet jedes Ereignis einer von drei Stufen zu. Zum Umsortieren dort nur das Wort `often`, `regular` oder `seldom` tauschen. Das Wetter verschiebt die Chancen innerhalb der Stufe.
+`public/events.js` ordnet jedes Ereignis einer von drei Stufen zu. Zum Umsortieren dort nur das Wort `often`, `regular` oder `seldom` tauschen. Das Wetter verschiebt die Chancen innerhalb der Stufe. Große Auftritte und kleine Szenen werden stattdessen ausgelost, siehe [Der gemeinsame Takt](#der-gemeinsame-takt).
 
 | Stufe | Normal | Kindermodus | Ereignisse |
 |---|---|---|---|
 | häufig (`often`) | alle paar Minuten | alle 1 bis 3 Minuten | Drache, Zug, Frachtschiff, Leute am Ufer, Tor, Schritte und Zauber hinter den Fenstern |
-| regelmäßig (`regular`) | mehrmals am Tag | alle paar Minuten bis mehrmals pro Stunde | Dieb, König, Ausguck, Ritterkampf, Erfinder mit Flugmaschine, Luftballons, Papierflieger, Flaschenpost, Seiltänzer, Fallschirmspringer, Badeente, Luftschiff, fliegender Teppich, Surfer, Dachbrand mit Löschboot |
-| alle paar Tage (`seldom`) | etwa an jedem dritten Tag | täglich | Heißluftballon, U-Boot, Seeungeheuer, Hexe, Ufo, Wal, Piraten, Rakete, Krake, Dinosaurier |
+| regelmäßig (`regular`) | mehrmals am Tag | alle paar Minuten bis mehrmals pro Stunde | Dieb, König, Ausguck, Ritterkampf, dazu als große Auftritte: Erfinder mit Flugmaschine, Luftballons, Papierflieger, Flaschenpost, Seiltänzer, Fallschirmspringer, Badeente, Luftschiff, fliegender Teppich, Surfer, Dachbrand mit Löschboot und die [Spektakel](#spektakel) |
+| alle paar Tage (`seldom`) | etwa an jedem dritten Tag | täglich | Heißluftballon, dazu als große Auftritte: U-Boot, Seeungeheuer, Hexe, Ufo, Wal, Piraten, Rakete, Krake, Dinosaurier |
 
-- Alle ab dem Erfinder und dem U-Boot, außer Ritterkampf und Tor, teilen sich ihre Auftritte (`VISITS` in `visitors.js`): Es ist immer nur einer da und nur, solange der Drache auf seinem Hügel liegt. Fehlt der Platz, kommt ein anderer.
 - Wetter: Der Erfinder startet nur bei Tag, trocken und unter 6 m/s Wind. Flaschenpost kommt öfter nach Regen und bei Wind, U-Boot bei Nebel und Regen, das Seeungeheuer bei Gewitter, Nebel und Dunkelheit, das Ufo bei klarem Sternenhimmel, die Hexe bei Wind, Gewitter und sicher an Halloween und in der Walpurgisnacht.
 - Surfer: nur im Sommer bei Tag, ohne Gewitter und Nebel. Ab 3,5 m/s Wind mit Segel, sonst auf der Welle des Frachtschiffs.
 - Ritter: kämpfen auf der Terrasse, bei Regen selten, bei Gewitter und solange ein Dieb unterwegs ist nie.
@@ -22,9 +21,45 @@ Wer wann im Bild erscheint und wovon das abhängt. [Zurück zur Übersicht](../R
 - Ausguck: ein Wachmann steigt auf den mittleren Turm und schaut mit dem Fernglas zu beiden Seiten, bei Nebel und Regen seltener, bei Gewitter nie.
 - Zirkus und Markt (`CYCLE` in `fair.js`): rechts am Ufer, alle 8 Tage zwei Tage Zirkus (März bis November) und dazwischen ein Markttag, im Kindermodus alle 4 Tage. Im Advent bis 23. Dezember Weihnachtsmarkt statt Zirkus. Bei Gewitter und ab 11 m/s Wind geschlossen. Auf schmalen Bildschirmen ist neben dem Schloss kein Platz dafür.
 
+## Der gemeinsame Takt
+
+In festen Abständen wird ausgelost, was als Nächstes passiert (`Programme` in `events.js`).
+
+| | Normal | Kindermodus | Wo eingestellt |
+|---|---|---|---|
+| kleine Szene | jede Minute | alle 30 Sekunden | `BEAT` in `moments.js` |
+| großer Auftritt | alle 7 Minuten, nach jeder Runde des Drachen | knapp alle 2 Minuten | `VISITS` in `visitors.js` |
+
+- In den Lostopf kommt nur, was zu Wetter, Uhrzeit und Jahreszeit passt. Die Zahlen in `events.js` sind dort Gewichte gegeneinander.
+- Je länger etwas nicht zu sehen war, desto eher ist es dran. Was gerade lief, setzt einige Züge aus (`REST`).
+- Fehlt dem Gewinner der Platz, rückt der nächste nach. Kleine Szenen weichen den großen Auftritten, dem Drachen, dem Dieb und den Rittern aus.
+- Der Beginn schwankt um einige Sekunden, damit es nicht nach Uhrwerk aussieht.
+- Gelost wird anhand der Uhrzeit, deshalb zeigen alle Geräte dasselbe. Ein gerade geöffnetes spielt die letzten Züge im Stillen nach und ist meist sofort dabei. Eine Weile abweichen kann es nach einem Wetterwechsel, auf einem anders geformten Bildschirm und im Kindermodus bei Regen, wenn nur wenige Szenen zur Wahl stehen.
+
+Drache, Zug, Schiffe, König, Ritter, Tor und Dieb leben im Schloss und behalten ihren eigenen Rhythmus.
+
+## Spektakel
+
+Große Auftritte, bei denen das Schloss selbst mitspielt. Das kleine Schlossgespenst kommt als kleine Szene.
+
+![Schlossgespenst, Riesengespenst, Disco, fliegendes, niesendes und gebackenes Schloss, Riese, Bohnenranke und Drachenstaffel](spektakel.png)
+
+| Auftritt | Was passiert | Wann |
+|---|---|---|
+| Riesengespenst | wächst hinter dem Schloss in die Höhe, erschreckt es so, dass die Dächer hüpfen, und winkt zum Abschied | nachts ohne Gewitter, sicher an Halloween und in der Walpurgisnacht |
+| Schloss niest | das Gesicht über dem Tor kneift die Augen zu, dann fliegen alle Dächer hoch | 6 bis 23 Uhr, ohne Gewitter |
+| Disco | Spiegelkugel, bunte Fenster, das Schloss tanzt im Takt | abends im Dunkeln bis 23 Uhr, trocken |
+| Lebkuchenschloss | wird mit Zuckerguss überzogen und angeknabbert | 6 bis 23 Uhr, im Advent öfter |
+| Schloss hebt ab | Countdown, Flammen, eine Drehung in der Luft und sanfte Landung | 6 bis 23 Uhr, ohne Gewitter und Nebel |
+| Riese | stapft heran, hebt das Dach vom linken Turm und findet einen Zauberer darin | bis in die Dämmerung, ohne Gewitter, nur auf breiten Bildschirmen |
+| Bohnenranke | wächst um den rechten Turm in die Wolken, Hans klettert hinauf und kommt mit der goldenen Gans zurück | bei Tageslicht, ohne Gewitter |
+| Drachenstaffel | fünf junge Drachen malen mit farbigem Rauch, darunter ein Herz mit Pfeil | 6 bis 23 Uhr, trocken, unter 9 m/s Wind |
+
+Solange das Schloss verzaubert ist, blenden sich die Nummern der Dienste aus.
+
 ## Kleine Szenen
 
-Zwischen den großen Ereignissen passiert an fünf Orten etwas Kleines: Türme, Terrasse, Fluss, Ufer und Himmel. An jedem Ort läuft höchstens eine Szene, und sie weicht Dieb, Rittern, Drache und Besuchern aus. Chancen und Wetter stehen am Ende der Tabelle in `events.js`, die Abstände (`every`) je Ort in `moments.js` und `tales.js`. Die Szenen mit Feuer stehen in `flames.js`, einige weitere in `fables.js`. Je weniger Szenen gerade möglich sind, desto öfter bleibt ein Ort leer.
+An fünf Orten passiert etwas Kleines: Türme, Terrasse, Fluss, Ufer und Himmel. An jedem Ort läuft höchstens eine Szene. Chancen und Wetter stehen am Ende der Tabelle in `events.js`, die Szenen in `moments.js` und `tales.js`, die mit Feuer in `flames.js`, einige weitere in `fables.js`.
 
 ![Zwanzig kleine Szenen](szenen.png)
 
@@ -39,6 +74,7 @@ Zwischen den großen Ereignissen passiert an fünf Orten etwas Kleines: Türme, 
 | | Frau Holle schüttelt die Betten | bei Tageslicht, in der Kälte schneit es dann, sonst fliegen Federn |
 | | Fanfaren von Turm zu Turm | bei Tageslicht und trocken |
 | | Rapunzel und der Prinz | bis in die Dämmerung, trocken |
+| | Schlossgespenst schwebt durch die Mauern und spielt mit seinem eigenen Kopf | nachts und bei Nebel, ohne Gewitter |
 | | Eule auf der Gaube | nachts, trocken |
 | | Storch mit Bündel für den Kamin | März bis August, bei Tageslicht und trocken |
 | | Koch mit angebranntem Kuchen | 6 bis 23 Uhr |

@@ -11,8 +11,7 @@ const ANYWAY = 10;                                 // from this value on it come
 
 /**
  * Tier and weather of every event. 0 keeps it away, 1 is usual.
- * The events in the middle part share their opportunities (see visitors.js), there the numbers are weights against each other.
- * So do the small scenes in the last part, each with the others at the same place (see moments.js).
+ * The great events in the middle part share one beat (see visitors.js) and all the small scenes after them another one (see moments.js), there the numbers are weights against each other.
  */
 const EVENTS = {
   dragon: ['often', ({ dragon, rain, wind }) => dragon !== 'lively' ? 0 : rain ? 0.4 : wind > 9 ? 0.5 : 1],
@@ -55,7 +54,7 @@ const EVENTS = {
   holle: ['often', ({ light, storm, snow, cold }) => !light || storm ? 0 : snow ? 4 : cold ? 1.5 : 0.4],        // when she shakes the beds, it snows
   fanfare: ['often', ({ light, dry }) => light && dry ? 1 : 0],
   rapunzel: ['often', ({ altitude, dry, wind }) => altitude > -6 && dry && wind < 8 ? 1 : 0],
-  owl: ['often', ({ dark, dry, wind }) => dark && dry && wind < 7 ? 1.2 : 0],
+  owl: ['often', ({ dusk, dry, wind }) => dusk && dry && wind < 7 ? 1.2 : 0],
   // Terrace
   jester: ['often', ({ light, dry, sunny }) => light && dry ? sunny ? 2 : 1 : 0],
   bard: ['often', ({ altitude, dry, evening, cold }) => dry && evening && altitude < 10 ? cold ? 0.7 : 1.5 : 0],
@@ -85,8 +84,8 @@ const EVENTS = {
   smith: ['often', ({ awake, rain }) => awake ? rain ? 1.5 : 0.8 : 0],                                          // works in any weather, his fire is under the vault
   rumpel: ['often', ({ dark, dry }) => dark && dry ? 1 : 0],                                                    // how good that nobody knows
   matches: ['often', ({ frost, dark, evening, storm, rain, snow, festive }) => frost && dark && evening && !storm && (!rain || snow) ? festive ? 3 : 1.5 : 0],
-  skylights: ['often', ({ dark, dry, awake, wind, lucky }) => dark && dry && awake && wind < 4 ? lucky ? 5 : 1.2 : 0],
-  beacons: ['often', ({ dark, dry, cover }) => dark && dry && cover < 0.8 ? 1 : 0],
+  skylights: ['often', ({ dusk, dry, awake, wind, lucky }) => dusk && dry && awake && wind < 4 ? lucky ? 5 : 1.2 : 0],
+  beacons: ['often', ({ dusk, dry, cover }) => dusk && dry && cover < 0.8 ? 1 : 0],
 
   // Some more, see fables.js
   laundry: ['often', ({ day, dry, wind, sunny }) => day && dry && wind < 10 ? sunny ? 1.5 : 0.6 : 0],
@@ -95,13 +94,24 @@ const EVENTS = {
   quixote: ['often', ({ light, dry }) => light && dry ? 1 : 0],
   glowworms: ['often', ({ season: { month }, dark, dry, wind }) => (month === 5 || month === 6) && dark && dry && wind < 5 ? 2.5 : 0],
   constellation: ['often', ({ stars, dry }) => dry && stars > 0.6 ? 1.2 : 0],
+
+  // The great spectacles, see haunted.js, enchanted.js and legends.js. The small ghost is on its way more often
+  ghost: ['often', ({ dusk, fog, storm, eerie }) => storm ? 0 : dusk ? eerie ? 8 : 1.5 : fog ? 1 : 0],
+  phantom: ['regular', ({ dark, storm, eerie }) => dark && !storm ? eerie ? 20 : 3 : 0],
+  sneeze: ['regular', ({ storm, light, awake }) => storm || !awake ? 0 : light ? 3 : 1.5],
+  disco: ['regular', ({ dark, storm, rain, evening }) => dark && !storm && !rain && evening ? 3 : 0],
+  gingerbread: ['regular', ({ storm, awake, festive }) => storm || !awake ? 0 : festive ? 5 : 2.5],
+  liftoff: ['regular', ({ storm, fog, awake }) => storm || fog || !awake ? 0 : 2.5],
+  giant: ['regular', ({ altitude, storm, fog }) => altitude < -6 || storm ? 0 : fog ? 3 : 2.5],
+  beanstalk: ['regular', ({ light, storm, frost }) => light && !storm ? frost ? 1 : 2.5 : 0],
+  squadron: ['regular', ({ dry, wind, alone, awake }) => dry && wind < 9 && alone && awake ? 2.5 : 0],
 };
 
 /** What may happen now? Takes the state of the scene, see `updateScene()`. */
 export function events(now, mood) {
   const { altitude, night, rain, fog, frost, guests, busy } = mood, page = busy ? 1 : 0, date = now.getMonth() * 100 + now.getDate(), today = Math.floor((now - now.getTimezoneOffset() * 6e4) / 864e5);
   const weather = {
-    ...mood, day: altitude > 1, light: altitude > -4, dark: night > 0.3, dry: !rain && !fog, open: frost < 2,
+    ...mood, day: altitude > 1, light: altitude > -4, dark: night > 0.3, dusk: altitude <= -4, dry: !rain && !fog, open: frost < 2,
     alone: !guests.sleigh && !guests.fireworks,                                   // nobody else in the night sky
     eerie: date === 931 || date === 330,                                          // Halloween, Walpurgis Night
     lucky: date === 1131 || date === 1,                                           // turn of the year
@@ -114,19 +124,56 @@ export function events(now, mood) {
   }));
 }
 
+const CYCLE = 24;                                  // turns after which nobody remembers what has really been on
+
 /**
- * One of several events that share their opportunities, `place` gives its column or nothing if there is no room.
- * Steps of the golden ratio: neighbouring turns hardly ever pick the same.
+ * Draws lots among events that share one beat: whatever suits the weather, preferably what has not been on for a long time.
+ * Only the clock decides, so all screens show the same. One that has just been opened goes through the turns of this cycle once more and imagines those before, just as everybody does.
  */
-export function pick({ state }, names, turn, place) {
-  let rest = names.map(name => [name, state.events[name].odds]).filter(([, weight]) => weight);
-  while (rest.length) {
-    let at = turn * 0.618034 % 1 * rest.reduce((sum, [, weight]) => sum + weight, 0);
-    const [name] = rest.find(([, weight]) => (at -= weight) < 0) ?? rest[0], x = place(name);
-    if (x !== null) return { name, turn, x };
-    rest = rest.filter(([other]) => other !== name);
+export class Programme {
+  visits = new Map();                              // turn -> who comes, or nobody
+
+  /** `rest`: turns until an event is as likely again as at first, in the first quarter of them it does not come at all. `invite(scene, name, turn)` gives the visit, or nothing if there is no room. */
+  constructor(names, rest, invite) {
+    Object.assign(this, { names, rest, invite });
   }
-  return null;
+
+  /** Who comes in this turn? Weather and place count at the first question, later changes do not make anybody vanish. */
+  at(scene, turn, back = true) {
+    if (this.width !== scene.width) Object.assign(this, { width: scene.width, visits: new Map() });
+    const { visits, rest } = this, first = turn - turn % CYCLE, past = new Map();
+    if (visits.has(turn)) return visits.get(turn);
+    for (let next = first - 2 * rest; next < first; next++) past.set(next, this.order(scene, past, next)[0]);
+    // Only the last two must not come again at once
+    const last = back ? [2, 1].map(ago => this.at(scene, first - ago, false)?.name) : [];
+    for (let next = first; next <= turn; next++) {
+      if (!visits.has(next)) visits.set(next, this.draw(scene, past, next, next < first + 2 ? last : []));
+      past.set(next, visits.get(next)?.name);
+    }
+    for (const known of visits.keys()) if (known < first - 2 * CYCLE) visits.delete(known);
+    return visits.get(turn);
+  }
+
+  /** The first one with enough room. */
+  draw(scene, past, turn, last) {
+    for (const name of this.order(scene, past, turn)) {
+      const visit = last.includes(name) ? null : this.invite(scene, name, turn);
+      if (visit) return { name, turn, ...visit };
+    }
+    return null;
+  }
+
+  /** Everybody who may come, the winner first. Each one has a lot of its own, so a missing candidate does not change the order of the others. */
+  order({ state }, past, turn) {
+    const { names, rest } = this, lots = [];
+    for (const name of names) {
+      const { odds, salt } = state.events[name];
+      let age = 1;
+      while (age < rest && past.get(turn - age) !== name) age++;
+      if (odds && age >= rest / 4) lots.push([name, -Math.log(chance(turn, 400 + salt)) / odds / (age / rest) ** 2]);
+    }
+    return lots.sort(([, a], [, b]) => a - b).map(([name]) => name);
+  }
 }
 
 /** Does something (`what` gets the scene) go on at any time between `start` and the end? */

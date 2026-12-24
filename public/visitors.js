@@ -1,17 +1,22 @@
 // Visitors that share their opportunities: only one of them is there at a time, and only while the dragon is at home.
 import { WATER, crest, near } from './castle.js';
 import { ROUND } from './dragon.js';
+import { duel } from './knights.js';
 import { paintBlaze } from './blaze.js';
 import { audience } from './court.js';
-import { during, pick } from './events.js';
+import { bake, crew, dance, face, flash, launch, nibble, paintDisco, paintGingerbread, paintLiftoff, paintSneeze, sneeze } from './enchanted.js';
+import { Programme, during } from './events.js';
 import { gateShow } from './gate.js';
+import { hall, paintBeanstalk, paintGiant, paintSquadron, quake } from './legends.js';
+import { haunt, paintPhantom, scare } from './haunted.js';
 import { BREEZE, SPARKS, balloonAt, swimmers } from './guests.js';
+import { bend } from './magic.js';
 import { GLOW, WHITE, chance, clamp, facing, mirrored, mix, puff, ramp, range, tinted } from './pixels.js';
 import { BANK, splash, surface } from './water.js';
 import { raid } from './watch.js';
 import { ROPE, glide, paintAirship, paintCarpet, paintDino, paintDuckie, paintJumpers, paintKraken, paintPirates, paintRocket, paintRope, paintWhale, paintWindsurfer, sparkle } from './wonders.js';
 
-const VISITS = { every: [ROUND.every[0] * 2, ROUND.every[1]], after: ROUND.takes + 4, notice: 6 };   // seconds, a multiple of the rounds of the dragon
+const VISITS = { ...ROUND, after: ROUND.takes + 4, notice: 6 }, REST = 12;   // seconds: one after every round of the dragon, and turns until the same may come again
 const LONGEST = 50;                                                                                    // no visitor stays longer
 const BARN = 98, MEADOW = 100, HOVER = 80, TOWER = [124, 72];                                           // columns and rows
 
@@ -102,23 +107,41 @@ const VISITORS = {
   whale: { ...river(40, 46), paint: paintWhale },
   kraken: { ...river(44, 52), paint: paintKraken },
   // The roof burns and the fireboat comes, so both need room. Neither king nor thief gets in the way
-  blaze: { layer: 'castle', also: 'river', crowds: true, takes: 50, paint: paintBlaze, place: (scene, turn, start) => raid(scene, start, start + 50) || during(scene, start, 50, gateShow) || during(scene, start, 50, audience) ? null : 0 },
+  blaze: { layer: 'castle', also: 'river', crowds: true, takes: 50, paint: paintBlaze, place: undisturbed() },
+  // Spells on the castle: `enchant` puts its canvas into the picture, before that `dress` paints on the dark castle, `lights` on the lit one (see scene.js), `face` is for the one above the gate
+  phantom: { layer: 'castle', also: 'sky', crowds: true, takes: 50, paint: paintPhantom, lights: haunt, enchant: scare, place: undisturbed() },
+  sneeze: { layer: 'castle', also: 'river', takes: 31, paint: paintSneeze, enchant: sneeze, face, place: undisturbed(duel) },
+  disco: { layer: 'castle', also: 'sky', crowds: true, takes: 50, paint: paintDisco, lights: flash, enchant: dance, place: undisturbed(duel) },
+  gingerbread: { layer: 'castle', crowds: true, takes: 50, paint: paintGingerbread, dress: bake, lights: nibble, enchant: bend, place: undisturbed(duel) },
+  liftoff: { layer: 'castle', also: 'river', takes: 46, paint: paintLiftoff, enchant: launch, face: crew, place: undisturbed(duel) },
+  giant: { layer: 'castle', also: 'sky', crowds: true, takes: 50, paint: paintGiant, enchant: quake, place: (scene, ...when) => hall(scene) === null ? null : undisturbed()(scene, ...when) },
+  beanstalk: { layer: 'castle', also: 'sky', takes: 50, paint: paintBeanstalk, place: undisturbed(duel) },
+  squadron: { layer: 'sky', takes: 43, paint: paintSquadron, place: () => 0 },
   pirates: { layer: 'river', takes: 50, paint: paintPirates, place: scene => scene.gate ? null : 0 },
   surfer: { layer: 'river', takes: 36, paint: paintWindsurfer, place: scene => scene.gate || scene.state.wind < BREEZE ? null : 0 },   // without wind he follows the cargo ship
 };
 
+/** Neither thief nor king plays at the castle meanwhile, and none of the `others`. */
+function undisturbed(...others) {
+  return (scene, turn, start) => raid(scene, start, start + LONGEST) || [gateShow, audience, ...others].some(show => during(scene, start, LONGEST, show)) ? null : 0;
+}
+
 export class Visitors {
-  constructor() {
-    this.visit = this.tried = null;
-  }
+  visit = null;                                            // who is on the way or there
+  programme = new Programme(Object.keys(VISITORS), REST, (scene, name, turn) => {
+    const x = VISITORS[name].place(scene, turn, this.start(scene, turn));
+    return x === null ? null : { ...VISITORS[name], x };
+  });
 
   /** One step of the animation. */
   move(scene) {
-    const { clock, width } = scene, every = scene.interval(VISITS), turn = Math.floor(clock / every), time = clock % every - VISITS.after, key = `${turn} ${width}`;
-    if (time < -VISITS.notice) return void (this.visit = null);
-    // Weather and place count at the beginning, later changes do not make anybody vanish
-    if (this.tried !== key && scene.state.events) Object.assign(this, { tried: key, visit: this.choose(scene, turn, clock - time) });
+    const { clock, state } = scene, turn = Math.floor(clock / scene.interval(VISITS)), time = clock - this.start(scene, turn);
+    this.visit = time < -VISITS.notice || !state.events ? null : this.programme.at(scene, turn);
     if (this.visit) this.visit.time = time;
+  }
+
+  start(scene, turn) {
+    return turn * scene.interval(VISITS) + VISITS.after;
   }
 
   /** From 0 to 1: how far the kite has to come down, because somebody flies by. */
@@ -127,9 +150,15 @@ export class Visitors {
     return visit && visit.layer !== 'river' ? ramp(visit.time, -VISITS.notice, 0) - ramp(visit.time, visit.takes, visit.takes + 6) : 0;
   }
 
-  choose(scene, turn, start) {
-    const found = pick(scene, Object.keys(VISITORS), turn, name => VISITORS[name].place(scene, turn, start));
-    return found && { ...VISITORS[found.name], ...found };
+  /** From 1 (the castle stands still) to 0 (somebody enchants it). */
+  still() {
+    const { enchant, time, takes } = this.here() ?? {};
+    return enchant ? 1 - ramp(time, 0, 1.5) + ramp(time, takes - 1.5, takes) : 1;
+  }
+
+  /** What the face above the gate makes of it: 'wide' eyes, 'shut' ones, or nothing special. */
+  mood() {
+    return this.here()?.face?.(this.visit.time);
   }
 
   /** Who is there right now? */
@@ -140,9 +169,8 @@ export class Visitors {
 
   /** Will somebody be on the given layer between two moments? */
   expects(scene, layer, from, to) {
-    const every = scene.interval(VISITS);
     return [from, to].some(clock => {
-      const turn = Math.floor(clock / every), start = turn * every + VISITS.after, visit = start < to && start + LONGEST > from && this.choose(scene, turn, start);
+      const turn = Math.floor(clock / scene.interval(VISITS)), start = this.start(scene, turn), visit = start < to && start + LONGEST > from && this.programme.at(scene, turn);
       return visit && (visit.layer === layer || visit.also === layer);
     });
   }

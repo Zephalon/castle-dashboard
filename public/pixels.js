@@ -162,9 +162,9 @@ export class Painter {
     return this;
   }
 
-  /** A number from 1 to 9, 3 by 5 pixels. */
-  digit(x, y, number, colour) {
-    [...DIGITS[number]].forEach((cell, i) => cell === '1' && this.dot(x + i % 3, y + Math.floor(i / 3), colour));
+  /** A number from 1 to 9, 3 by 5 pixels of the given size. */
+  digit(x, y, number, colour, size = 1) {
+    [...DIGITS[number]].forEach((cell, i) => cell === '1' && this.rect(x + i % 3 * size, y + Math.floor(i / 3) * size, size, size, colour));
     return this;
   }
 

@@ -288,9 +288,9 @@ function icicles(p, c, tips, left, right, y) {
  * because life in the village and the light of the windows are painted in between.
  * Pauses after each larger part, so nobody has to wait for all of it. Returns the windows in lighting order, the tips of the icicles, and windows, eaves and chimneys of the village.
  */
-export function* drawLand({ hills: back, land, front }, c, { from, to, lamp, festive }) {
+export function* drawLand({ hills: back, land, castle, front }, c, { from, to, lamp, festive }) {
   const list = [], tips = [], village = { panes: [], eaves: [], chimneys: [], lamp }, sheet = new Layer(undefined, { willReadFrequently: true }), { e: left, f: top } = land.pen.getTransform();
-  for (const painter of [back, land, front, sheet]) painter.side = c.side;
+  for (const painter of [back, land, castle, front, sheet]) painter.side = c.side;
   let p = back;
   // Every part gets its own snow, so it also lies on roofs in front of other walls
   const part = (draw, ...options) => {
@@ -306,6 +306,8 @@ export function* drawLand({ hills: back, land, front }, c, { from, to, lamp, fes
   part(drawGround, from, to);
   part(drawTown, village, from, to);
   yield;
+
+  p = castle;
   for (const id of ['fritzbox', 'nas']) part(tower, list, id, ...TOWERS[id]);
   part(keep, list);
   part(hall, list);
