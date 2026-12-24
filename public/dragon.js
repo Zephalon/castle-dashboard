@@ -1,10 +1,10 @@
 // The dragon lives on the hill beside the castle. By day it flies a round every few minutes, otherwise it sleeps.
 import { crest } from './castle.js';
-import { GLOW, WHITE, chance, clamp, facing, puff, range, tinted } from './pixels.js';
+import { breathe } from './fire.js';
+import { WHITE, clamp, facing, puff, range, tinted } from './pixels.js';
 
 export const ROUND = { every: [420, 110], takes: 54, rise: 5, land: 4 };   // seconds, `every` is [usually, on the children's page]
 const HOME = 292, TALL = 9;
-const FIRE = [[255, 246, 190], [255, 206, 92], [255, 138, 52], [214, 66, 46], [96, 84, 92]];
 const GREEN = { g: [78, 158, 98], l: [122, 194, 116], k: [46, 104, 82], y: [232, 202, 126], R: [190, 82, 62], s: [206, 96, 66], d: [190, 82, 62], h: [240, 226, 196], e: [255, 224, 92] };
 const WING = [208, 98, 68], VEIL = [150, 62, 60], BONE = [112, 44, 50];
 
@@ -107,7 +107,7 @@ function paintFlight(p, scene, at, colours, dim) {
   sprite(0, 0, FLYING, colours);
   wing(0, dim(WING), 2 + beat * 12);
   if (state.festive) wear(sprite, 20, -3, dim);
-  if (turn > 0.38 && turn < 0.46 || turn > 0.7 && turn < 0.79) paintFire(p, scene, point(28, 4), right ? 1 : -1);
+  if (turn > 0.38 && turn < 0.46 || turn > 0.7 && turn < 0.79) breathe(p, scene, point(28, 4), right ? 1 : -1);
 }
 
 /** Follows the big one in little loops, at home it sits on its back. */
@@ -123,20 +123,12 @@ function paintChild(p, scene, resting, colours, dim) {
   p.triangle(point(7, 4), point(3, 4), point(2, 3 - beat * 5), dim(WING));
 }
 
-function paintFire(p, { clock, state }, [x, y], side) {
-  if (state.night > 0.1) p.faded(0.2, () => p.blob(x + side * 9, y + 2, 9, [GLOW, GLOW, GLOW]));
-  range(46, i => {
-    const age = (clock * 1.5 + chance(i)) % 1, away = age * 24;
-    p.faded(1.1 - age * 0.75, () => p.rect(x + side * away, y + away * 0.22 + (chance(i, 1) - 0.5) * age * 11, age > 0.35 ? 2 : 1, age > 0.5 ? 2 : 1, FIRE[Math.min(4, Math.floor(age * 5.4))]));
-  });
-}
-
 function paintHome(p, scene, colours, dim) {
   const { clock, state } = scene, pale = share => scene.hazy(0.8)(scene.steam(share)), time = clock % scene.interval(ROUND), up = time < ROUND.takes && awake(scene), rows = up ? AWAKE : SLEEPING;
   const x = HOME - 11, y = crest(HOME) - rows.length + 1 - (up || Math.sin(clock * 1.3) < 0.4 ? 0 : 1), { sprite } = facing(p, x, y, 22, true);
   sprite(0, 0, rows, colours);
   if (state.festive) wear(sprite, up ? 14 : 15, up ? -2 : 1, dim);
-  if (up) return void (time > 2 && time < ROUND.rise && paintFire(p, scene, [x + 22, y + 3], 1));
+  if (up) return void (time > 2 && time < ROUND.rise && breathe(p, scene, [x + 22, y + 3], 1));
   // Smoke from the nose, and a snore now and then
   const breath = clock % 5 / 3;
   if (breath < 1) p.faded(0.7 - breath * 0.5, () => puff(p, x + 22 + breath * 4, y + 4 - breath * 7, 1 + Math.ceil(breath * 2), pale(0.6)));

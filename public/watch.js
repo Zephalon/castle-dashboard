@@ -11,7 +11,7 @@ const STAGE = 168;                                                             /
 const RESPECT = [7, 13];                                                       // distance at which the guard stands before the king
 const PACE = { guard: 1 / 3, chase: 1.6, loot: 0.34, flight: 1.8, swim: 0.8 }; // pixels per step of the animation
 
-const GUARD = ['..h.s', '.hhhs', '.hffs', 'bbbbs', 'bbb.s', 'bbb.s'], RUNNING = ['..h.s', '.hhhs', '.hffs', 'bbbbs', '.bbbs', 'b..bs'];
+export const GUARD = ['..h.s', '.hhhs', '.hffs', 'bbbbs', 'bbb.s', 'bbb.s'], RUNNING = ['..h.s', '.hhhs', '.hffs', 'bbbbs', '.bbbs', 'b..bs'];
 const UMBRELLA = ['..uuu..', '.uuvuu.', 'uuvvvuu', '...s...', '...s...'];
 /** Colours of the guards. */
 export const UNIFORM = { h: [188, 198, 216], f: [240, 190, 150], b: [66, 92, 176], s: [222, 200, 160] };
@@ -52,7 +52,7 @@ export class Watch {
       if (guard.runs) this.walk(Math.sign(way) * PACE.chase);
       else guard.right = !thief.left;
     } else {
-      const { king, duel, moments } = scene, [edge, side] = (duel || moments.at('towers')?.crowds) && guard.x > ARENA - 16 ? [ARENA, 1] : moments.at('terrace')?.crowds && guard.x < STAGE + 16 ? [STAGE, -1] : [], way = king?.waits ? king.x - guard.x - 2 : 0, away = Math.abs(way);
+      const { king, duel, moments, visitors } = scene, [edge, side] = (duel || moments.at('towers')?.crowds) && guard.x > ARENA - 16 ? [ARENA, 1] : (moments.at('terrace')?.crowds || visitors.here()?.crowds) && guard.x < STAGE + 16 ? [STAGE, -1] : [], way = king?.waits ? king.x - guard.x - 2 : 0, away = Math.abs(way);
       guard.runs = false;
       if (side) (guard.x - edge) * side > 0 ? this.walk(-side * PACE.chase) : guard.right = side > 0;   // makes room and watches the knights or the artists
       else if (away >= RESPECT[0] && away <= RESPECT[1]) guard.right = way > 0;

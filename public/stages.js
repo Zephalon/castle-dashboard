@@ -1,0 +1,53 @@
+// Rules and tools of the small scenes: who may play where (a column, or nothing if there is no room), and what several of them need.
+import { TERRACE } from './castle.js';
+import { flight } from './dragon.js';
+import { during } from './events.js';
+import { gateShow } from './gate.js';
+import { duel } from './knights.js';
+import { INK, clamp, mix, ramp, range } from './pixels.js';
+import { NOTE } from './rooms.js';
+import { berth } from './visitors.js';
+import { raid } from './watch.js';
+
+const DEN = 104;                                          // column behind the great tree, from where everybody enters the terrace
+const HEART = ['h.h', 'hhh', '.h.'];
+export const ROSE = [255, 112, 138];
+
+/** From 0 to 1 at the beginning and back at the end. */
+export const shown = (time, takes, lasts = 1.5) => ramp(time, 0, lasts) - ramp(time, takes - lasts, takes);
+
+/** A heart that rises and fades, `age` in seconds. */
+export const love = (p, x, y, age) => age > 0 && age < 3 && p.faded(3 - age, () => p.sprite(Math.round(x + Math.sin(age * 3)), Math.round(y - age * 4), HEART, { h: ROSE }));
+
+/** Notes that rise and sway, `lean` is their drift to the side. */
+export function tune(p, scene, x, y, lean = 2, count = 3) {
+  range(count, i => {
+    const age = (scene.clock / 3.2 + i / count) % 1;
+    p.faded(clamp(age * 6) * (1 - age), () => p.sprite(Math.round(x + age * lean * 5 + Math.sin(age * 8 + i * 2)), Math.round(y - age * 14), NOTE, { n: scene.state.night > 0.3 ? [255, 236, 178] : mix(scene.colours.sky0, INK, 0.65) }));
+  });
+}
+
+/** Comes from behind the tree, stays at `goal` and goes back. `since` counts from the arrival, `rest` are the seconds until the way back. */
+export function stroll(time, takes, goal, pace = 7) {
+  const walk = (goal - DEN) / pace, out = clamp(time / walk), back = clamp((time - takes + walk) / walk);
+  return { x: DEN + (goal - DEN) * (out - back), walks: out < 1 || back > 0, right: !back, since: time - walk, rest: takes - walk - time };
+}
+
+/** Only what stands on the terrace shows, not what is still on the stairs behind the tree. */
+export const onstage = (p, draw) => p.within([[TERRACE.left - 1, 60, TERRACE.right - TERRACE.left, 90]], draw);
+
+/** Is the left half of the terrace free? */
+export const free = (scene, start, takes) => raid(scene, start - 5, start + takes) || scene.visitors.expects(scene, 'castle', start, start + takes) ? null : 0;
+/** And the right one, where the knights fight? */
+export const whole = (scene, start, takes) => during(scene, start, takes, duel) ? null : free(scene, start, takes);
+/** Is nobody expected before the walls of the castle? */
+export const calm = (scene, start, takes) => scene.visitors.expects(scene, 'castle', start, start + takes) ? null : 0;
+/** Room on the river for something that is `span` wide, if nobody else is expected there. */
+export function river(takes, span) {
+  const place = (scene, start, _, turn) => during(scene, start, takes, gateShow) || scene.visitors.expects(scene, 'river', start, start + takes) ? null : berth(scene, turn, start, takes, span);
+  return { layer: 'river', takes, place };
+}
+/** The sky, as long as neither the dragon nor anybody else is up there. */
+export const sky = (scene, start, takes) => during(scene, start, takes, moment => flight(moment)) || scene.visitors.expects(scene, 'sky', start, start + takes) ? null : 0;
+/** Several rules at once. */
+export const both = (...rules) => (...when) => rules.some(rule => rule(...when) === null) ? null : 0;

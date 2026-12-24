@@ -1,22 +1,15 @@
 // The small scenes away from the castle: on the river, on the banks and hills, and in the sky. See moments.js for how they take turns.
 import { WATER, near } from './castle.js';
-import { flight } from './dragon.js';
-import { gateShow } from './gate.js';
 import { balloonAt } from './guests.js';
 import { GLOW, INK, WHITE, bayer, chance, clamp, facing, lamp, mix, puff, ramp, range, tinted } from './pixels.js';
+import { love, river, shown, sky } from './stages.js';
 import { SKIN } from './village.js';
-import { berth } from './visitors.js';
 import { BANK, afloat, mirror, splash } from './water.js';
-import { during, glide, love, shown } from './wonders.js';
+import { glide } from './wonders.js';
 
 const RED = [208, 62, 46], GOLD = [246, 196, 74], WOOD = [150, 100, 62];
 const START = [92, 304];                                  // where hare and hedgehog meet, on both banks
 const FENCE = 104;                                        // on the hill to the left
-
-/** Room on the river for something that is `span` wide, if nobody else is expected there. */
-const river = (takes, span) => ({ layer: 'river', takes, place: (scene, start, _, turn) => during(scene, start, takes, gateShow) || scene.visitors.expects(scene, 'river', start, start + takes) ? null : berth(scene, turn, start, takes, span) });
-/** The sky, as long as neither the dragon nor anybody else is up there. */
-export const sky = (scene, start, takes) => during(scene, start, takes, moment => flight(moment)) || scene.visitors.expects(scene, 'sky', start, start + takes) ? null : 0;
 
 /** The stages away from the castle, see `STAGES` in moments.js. */
 export const TALES = {

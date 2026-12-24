@@ -1,5 +1,5 @@
 // All events at one glance: how often they come and what the weather makes of it. To see one more or less often, move it to another tier.
-import { chance } from './pixels.js';
+import { chance, range } from './pixels.js';
 
 // Always [usually, on the children's page]. `turns`: one of so many opportunities is taken, `days`: share of the days on which it comes at all
 const TIERS = {
@@ -74,6 +74,19 @@ const EVENTS = {
   baron: ['seldom', ({ dry, wind, alone, awake }) => dry && wind < 10 && alone && awake ? 1 : 0],
   stork: ['often', ({ season: { month }, light, dry, wind }) => month > 1 && month < 8 && light && dry && wind < 8 ? 1 : 0],
   shapes: ['often', ({ day, dry, cover, wind }) => day && dry && cover < 0.75 && wind < 8 ? 1.5 : 0],
+
+  // Everything with fire. The great one belongs to the visitors in the middle part
+  blaze: ['regular', ({ dry, open, wind, dark }) => dry && open && wind < 9 ? dark ? 1.5 : 1 : 0],
+  cake: ['often', ({ storm, awake }) => storm || !awake ? 0 : 0.8],
+  phoenix: ['often', ({ dry, wind, dark }) => dry && wind < 8 ? dark ? 1 : 0.4 : 0],
+  salute: ['often', ({ light, dry, lucky }) => light && dry ? lucky ? 5 : 0.8 : 0],
+  fireeater: ['often', ({ altitude, dry, evening, wind }) => dry && evening && altitude < 4 && wind < 8 ? 1.5 : 0],
+  candles: ['often', ({ altitude, frost, dry, awake, wind }) => !frost && altitude < 0 && dry && awake && wind < 6 ? 1.2 : 0],
+  smith: ['often', ({ awake, rain }) => awake ? rain ? 1.5 : 0.8 : 0],                                          // works in any weather, his fire is under the vault
+  rumpel: ['often', ({ dark, dry }) => dark && dry ? 1 : 0],                                                    // how good that nobody knows
+  matches: ['often', ({ frost, dark, evening, storm, rain, snow, festive }) => frost && dark && evening && !storm && (!rain || snow) ? festive ? 3 : 1.5 : 0],
+  skylights: ['often', ({ dark, dry, awake, wind, lucky }) => dark && dry && awake && wind < 4 ? lucky ? 5 : 1.2 : 0],
+  beacons: ['often', ({ dark, dry, cover }) => dark && dry && cover < 0.8 ? 1 : 0],
 };
 
 /** What may happen now? Takes the state of the scene, see `updateScene()`. */
@@ -107,3 +120,6 @@ export function pick({ state }, names, turn, place) {
   }
   return null;
 }
+
+/** Does something (`what` gets the scene) go on at any time between `start` and the end? */
+export const during = (scene, start, takes, what) => range(takes / 3 + 1, i => start + i * 3).some(clock => what(Object.create(scene, { clock: { value: clock } })));

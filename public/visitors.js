@@ -1,7 +1,10 @@
 // Visitors that share their opportunities: only one of them is there at a time, and only while the dragon is at home.
 import { WATER, crest, near } from './castle.js';
 import { ROUND } from './dragon.js';
-import { pick } from './events.js';
+import { paintBlaze } from './blaze.js';
+import { audience } from './court.js';
+import { during, pick } from './events.js';
+import { gateShow } from './gate.js';
 import { BREEZE, SPARKS, balloonAt, swimmers } from './guests.js';
 import { GLOW, WHITE, chance, clamp, facing, mirrored, mix, puff, ramp, range, tinted } from './pixels.js';
 import { BANK, splash, surface } from './water.js';
@@ -98,6 +101,8 @@ const VISITORS = {
   duckie: { ...river(46, 40), paint: paintDuckie },
   whale: { ...river(40, 46), paint: paintWhale },
   kraken: { ...river(44, 52), paint: paintKraken },
+  // The roof burns and the fireboat comes, so both need room. Neither king nor thief gets in the way
+  blaze: { layer: 'castle', also: 'river', crowds: true, takes: 50, paint: paintBlaze, place: (scene, turn, start) => raid(scene, start, start + 50) || during(scene, start, 50, gateShow) || during(scene, start, 50, audience) ? null : 0 },
   pirates: { layer: 'river', takes: 50, paint: paintPirates, place: scene => scene.gate ? null : 0 },
   surfer: { layer: 'river', takes: 36, paint: paintWindsurfer, place: scene => scene.gate || scene.state.wind < BREEZE ? null : 0 },   // without wind he follows the cargo ship
 };
@@ -127,19 +132,25 @@ export class Visitors {
     return found && { ...VISITORS[found.name], ...found };
   }
 
+  /** Who is there right now? */
+  here() {
+    const { visit } = this;
+    return visit && visit.time >= 0 && visit.time < visit.takes ? visit : null;
+  }
+
   /** Will somebody be on the given layer between two moments? */
   expects(scene, layer, from, to) {
     const every = scene.interval(VISITS);
     return [from, to].some(clock => {
       const turn = Math.floor(clock / every), start = turn * every + VISITS.after, visit = start < to && start + LONGEST > from && this.choose(scene, turn, start);
-      return visit && visit.layer === layer;
+      return visit && (visit.layer === layer || visit.also === layer);
     });
   }
 
   /** `layer`: 'sky' is behind houses and castle, 'castle' before its walls and behind the terrace, 'river' on the water. */
   paint(p, scene, layer) {
-    const { visit } = this;
-    if (visit?.layer === layer && visit.time >= 0 && visit.time < visit.takes) visit.paint(p, scene, visit);
+    const visit = this.here();
+    if (visit && (visit.layer === layer || visit.also === layer)) visit.paint(p, scene, visit, layer);
   }
 }
 

@@ -1,51 +1,30 @@
 // Small scenes between the great events. Every place is a stage of its own with one scene at a time, so they never get in each other's way.
-// Odds and weather are in events.js, the scenes on the river, the banks and in the sky in tales.js.
+// Odds and weather are in events.js, the scenes on the river, the banks and in the sky in tales.js, everything with fire in flames.js.
 import { CHIMNEY, TERRACE } from './castle.js';
-import { duel } from './knights.js';
 import { pick } from './events.js';
 import { SPARKS } from './guests.js';
 import { GLOW, INK, WHITE, chance, clamp, facing, lamp, mix, puff, ramp, range, tinted } from './pixels.js';
-import { NOTE } from './rooms.js';
 import { COATS, SKIN, WALKING } from './village.js';
-import { FLOOR, raid } from './watch.js';
-import { TALES, sky } from './tales.js';
-import { ROSE, during, love, shown } from './wonders.js';
+import { FLOOR } from './watch.js';
+import { FLAMES } from './flames.js';
+import { ROSE, both, calm, free, love, onstage, shown, sky, stroll, tune, whole } from './stages.js';
+import { TALES } from './tales.js';
 
 const PAUSE = 2.5;                                        // up to this sum of the odds a stage stays empty at times
-const DEN = 104;                                          // column behind the great tree, from where everybody enters the terrace
 const HAIR = [92, 62, 48], GOLD = [246, 196, 74], RED = [208, 62, 46], STONE = [150, 154, 168];
 
-/** Notes that rise and sway, `lean` is their drift to the side. */
-function tune(p, scene, x, y, lean = 2, count = 3) {
-  range(count, i => {
-    const age = (scene.clock / 3.2 + i / count) % 1;
-    p.faded(clamp(age * 6) * (1 - age), () => p.sprite(Math.round(x + age * lean * 5 + Math.sin(age * 8 + i * 2)), Math.round(y - age * 14), NOTE, { n: scene.state.night > 0.3 ? [255, 236, 178] : mix(scene.colours.sky0, INK, 0.65) }));
-  });
-}
-
-/** Comes from behind the tree, stays at `goal` and goes back. `since` counts from the arrival, `rest` are the seconds until the way back. */
-function stroll(time, takes, goal, pace = 7) {
-  const walk = (goal - DEN) / pace, out = clamp(time / walk), back = clamp((time - takes + walk) / walk);
-  return { x: DEN + (goal - DEN) * (out - back), walks: out < 1 || back > 0, right: !back, since: time - walk, rest: takes - walk - time };
-}
-
-/** Is the left half of the terrace free? */
-const free = (scene, start, takes) => raid(scene, start - 5, start + takes) || scene.visitors.expects(scene, 'castle', start, start + takes) ? null : 0;
-/** And the right one, where the knights fight? */
-const whole = (scene, start, takes) => during(scene, start, takes, duel) ? null : free(scene, start, takes);
-
-/** `takes` are seconds, `place` gives the column or nothing if there is no room, the guard keeps away from whoever `crowds`. At the castle and in the hills everything counts from the corner of the castle, on the river and in the sky from that of the picture. */
+/** `takes` are seconds, `place` gives the column or nothing if there is no room, the guard keeps away from whoever `crowds`, `also` is a second layer. At the castle and in the hills everything counts from the corner of the castle, on the river and in the sky from that of the picture. */
 const STAGES = {
   towers: {
     every: [200, 80],
     cast: {
-      sweep: { takes: 18, paint: paintSweep },
-      bubbles: { takes: 26, paint: paintBubbles },
+      sweep: { takes: 18, paint: paintSweep, place: calm },
+      bubbles: { takes: 26, paint: paintBubbles, place: calm },
       holle: { takes: 24, paint: paintHolle },
       fanfare: { takes: 15, paint: paintFanfare },
       rapunzel: { takes: 38, paint: paintRapunzel, place: whole, crowds: true },
-      owl: { takes: 28, paint: paintOwl },
-      stork: { takes: 24, paint: paintStork, place: sky },
+      owl: { takes: 28, paint: paintOwl, place: calm },
+      stork: { takes: 24, paint: paintStork, place: both(sky, calm) },
     },
   },
   terrace: {
@@ -60,6 +39,7 @@ const STAGES = {
   },
   ...TALES,
 };
+for (const [stage, cast] of Object.entries(FLAMES)) Object.assign(STAGES[stage].cast, cast);
 
 export class Moments {
   playing = {};                                           // stage -> what is on, or nothing
@@ -92,8 +72,7 @@ export class Moments {
   paint(p, scene, layer) {
     for (const stage of Object.keys(STAGES)) {
       const visit = this.at(stage);
-      if (visit?.layer !== layer) continue;
-      visit.paint(p, scene, visit);
+      if (visit && (visit.layer === layer || visit.also === layer)) visit.paint(p, scene, visit, layer);
     }
   }
 }
@@ -225,9 +204,6 @@ function paintStork(p, scene, { time, takes, turn }) {
 }
 
 /* ---------- Terrace ---------- */
-
-/** Only what stands on the terrace shows, not what is still on the stairs behind the tree. */
-const onstage = (p, draw) => p.within([[TERRACE.left - 1, 60, TERRACE.right - TERRACE.left, 90]], draw);
 
 const JESTER = { stand: ['y...y', 'rr.gg', '.rrg.', '.ff..', 'rrggg', '.rgg.', '.g.r.'], up: ['y...y', 'rr.gg', '.rrg.', 'f.ffg', 'rrggg', '.rgg.', '.g.r.'], walk: ['y...y', 'rr.gg', '.rrg.', '.ff..', 'rrggg', '.rgg.', '..gr.'], bow: ['.....', '.....', 'y....', 'rrg..', '.frgg', 'yfrgg', '..g.r'] };
 

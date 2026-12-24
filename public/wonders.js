@@ -9,18 +9,6 @@ import { FLOOR } from './watch.js';
 
 const SKIN = [240, 190, 150], RED = [208, 62, 46], STEEL = [206, 212, 226], PITCH = [70, 50, 48];
 
-const HEART = ['h.h', 'hhh', '.h.'];
-export const ROSE = [255, 112, 138];
-
-/** From 0 to 1 at the beginning and back at the end. */
-export const shown = (time, takes, lasts = 1.5) => ramp(time, 0, lasts) - ramp(time, takes - lasts, takes);
-
-/** Does something (`what` gets the scene) go on at any time between `start` and the end? */
-export const during = (scene, start, takes, what) => range(takes / 3 + 1, i => start + i * 3).some(clock => what(Object.create(scene, { clock: { value: clock } })));
-
-/** A heart that rises and fades, `age` in seconds. */
-export const love = (p, x, y, age) => age > 0 && age < 3 && p.faded(3 - age, () => p.sprite(Math.round(x + Math.sin(age * 3)), Math.round(y - age * 4), HEART, { h: ROSE }));
-
 /** Crosses the picture in a gentle wave and stays below the texts: gives the place at a share of the way. */
 export function glide(scene, { turn }, half, lift = 0, waves = 11) {
   const right = turn % 2 === 0, at = share => (right ? share : 1 - share) * (scene.width + half * 2 + 20) - half - 10;
