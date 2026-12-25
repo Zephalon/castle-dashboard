@@ -8,9 +8,10 @@ const TIERS = {
   seldom: { turns: [1, 1], days: [1 / 3, 1] },     // every few days, for children every day
 };
 const ANYWAY = 10;                                 // from this value on it comes on any day
+const CHILDREN = true;                             // as a third entry: only on the children's page, for whatever is loud, silly or makes a mess of the whole castle
 
 /**
- * Tier and weather of every event. 0 keeps it away, 1 is usual.
+ * Tier and weather of every event, and whether it is for `CHILDREN` only. 0 keeps it away, 1 is usual.
  * The great events in the middle part share one beat (see visitors.js) and all the small scenes after them another one (see moments.js), there the numbers are weights against each other.
  */
 const EVENTS = {
@@ -125,6 +126,46 @@ const EVENTS = {
   baker: ['often', ({ morning, dry }) => morning && dry ? 3 : 0],
   drill: ['often', ({ morning, light, dry }) => morning && light && dry ? 2.5 : 0],
   milk: ['often', ({ morning, storm }) => morning && !storm ? 2.5 : 0],
+
+  // The school of magic, small scenes in wizards.js
+  owlpost: ['often', ({ awake, storm, dry }) => !awake || storm ? 0 : dry ? 1.5 : 0.5],
+  feathers: ['often', ({ light, dry }) => light && dry ? 1.2 : 0, CHILDREN],
+  wands: ['often', ({ awake, dry }) => awake && dry ? 1.2 : 0],
+  sorting: ['often', ({ awake, evening, dry, season: { month } }) => awake && dry ? evening && month === 8 ? 4 : 1 : 0],   // term begins in September
+  cloak: ['often', ({ storm, rain }) => storm || rain ? 0 : 1],                                                     // at night he is on his way, too
+  pillar: ['often', ({ awake, storm, morning, season: { month } }) => !awake || storm ? 0 : morning && month === 8 ? 4 : 1],
+  hound: ['often', ({ storm, rain }) => storm || rain ? 0 : 1],
+  chess: ['often', ({ awake, dry }) => awake && dry ? 1 : 0],
+  mandrakes: ['often', ({ light, frost, storm }) => light && !frost && !storm ? 1.2 : 0, CHILDREN],
+  howler: ['often', ({ light, storm }) => light && !storm ? 1 : 0, CHILDREN],
+  ferries: ['often', ({ frost, storm, awake, dusk }) => frost || storm || !awake ? 0 : dusk ? 2.5 : 0.5],
+  keeper: ['often', ({ awake, storm, dusk }) => !awake || storm ? 0 : dusk ? 1.5 : 1],
+  car: ['often', ({ awake, dry, wind, alone }) => awake && dry && wind < 9 && alone ? 1.2 : 0],
+  // And the great ones in school.js
+  broomball: ['regular', ({ awake, storm, fog, wind }) => !awake || storm || fog || wind > 9 ? 0 : 2.5],                // they play in the rain, too
+  express: ['regular', ({ awake, storm, fog, alone }) => awake && !storm && !fog && alone ? 2.5 : 0],
+  serpent: ['regular', ({ awake, storm }) => awake && !storm ? 2.5 : 0],
+  wraiths: ['regular', ({ dark, storm, evening, eerie }) => dark && !storm && evening ? eerie ? 20 : 3 : 0],
+  shield: ['regular', ({ awake, storm, dusk }) => !awake || storm ? 0 : dusk ? 3 : 1.5],
+  housecup: ['regular', ({ awake, storm, dusk, festive }) => !awake || storm ? 0 : festive ? 5 : dusk ? 3 : 1.5, CHILDREN],
+  // An evening at the cinema, small scenes in films.js and great ones in cinema.js
+  hoverboard: ['often', ({ awake, dry }) => awake && dry ? 1.2 : 0],
+  guitar: ['often', ({ awake, dry, dusk }) => awake && dry ? dusk ? 2 : 1 : 0],
+  trap: ['often', ({ awake, dry, eerie }) => awake && dry ? eerie ? 4 : 1.2 : 0, CHILDREN],
+  wagon: ['often', ({ awake, storm, eerie }) => awake && !storm ? eerie ? 4 : 1.2 : 0],
+  timecar: ['regular', ({ awake, storm, fog }) => !awake || fog ? 0 : storm ? 20 : 2.5],                               // a real thunderstorm, that is what he has been waiting for
+  marshmallow: ['regular', ({ awake, storm, fog, eerie }) => !awake || storm || fog ? 0 : eerie ? 10 : 2.5, CHILDREN],
+  // The road goes ever on, small scenes in fellows.js and great ones in quest.js
+  rider: ['often', ({ awake, storm, dusk, fog }) => !awake || storm ? 0 : dusk || fog ? 2.5 : 0],
+  birthday: ['often', ({ awake, dry, dusk, season: { month } }) => awake && dry && dusk ? month === 8 ? 5 : 2 : 0],    // he was born in September
+  moondoor: ['often', ({ dark, dry }) => dark && dry ? 1.5 : 0],
+  contest: ['often', ({ light, dry }) => light && dry ? 1.2 : 0],
+  treasure: ['often', ({ frost, storm }) => frost || storm ? 0 : 1, CHILDREN],
+  nine: ['often', ({ awake, storm }) => awake && !storm ? 1.5 : 0],
+  eye: ['regular', ({ dark, storm, fog }) => dark && !storm && !fog ? 3 : 0],
+  bridge: ['regular', ({ awake, storm, fog, dusk }) => !awake || storm || fog ? 0 : dusk ? 3 : 1.5],
+  siege: ['regular', ({ awake, storm, fog }) => awake && !storm && !fog ? 2 : 0],
+  elephant: ['regular', ({ awake, storm, fog }) => awake && !storm && !fog ? 2.5 : 0, CHILDREN],
 };
 
 const REST = [[0, 0.2], [5, 0.2], [6.5, 1], [21, 1], [23, 0.2], [24, 0.2]];   // hour -> how much of all this is left, at night the country sleeps
@@ -149,8 +190,8 @@ export function events(now, mood) {
     sunrise: hour < 12 && altitude > -3 && altitude < 1.5,
   };
   weather.bustle = bustle(now, weather);
-  const list = Object.entries(EVENTS).map(([name, [tier, likely]], i) => {
-    const { turns, days } = TIERS[tier], odds = likely(weather);
+  const list = Object.entries(EVENTS).map(([name, [tier, likely, children]], i) => {
+    const { turns, days } = TIERS[tier], odds = children && !busy ? 0 : likely(weather);
     return [name, { turns: turns[page], salt: 60 + i, odds: odds >= ANYWAY || chance(today, 60 + i) < days[page] ? odds : 0 }];
   });
   return { ...Object.fromEntries(list), bustle: weather.bustle };

@@ -1,5 +1,5 @@
 // Small scenes between the great events: with every beat lots are drawn for the next one. Every place is a stage of its own with one scene at a time, so they never get in each other's way.
-// Odds and weather are in events.js, the scenes on the river, the banks and in the sky in tales.js, everything with fire in flames.js, some more in fables.js and capers.js, those of the morning in dawn.js.
+// Odds and weather are in events.js, the scenes on the river, the banks and in the sky in tales.js, everything with fire in flames.js, some more in fables.js and capers.js, those of the morning in dawn.js, the school of magic, the cinema and the ring in wizards.js, films.js and fellows.js.
 import { CHIMNEY, TERRACE } from './castle.js';
 import { NOTICE, Programme, loose, on } from './events.js';
 import { SPARKS } from './guests.js';
@@ -10,14 +10,17 @@ import { FLOOR } from './watch.js';
 import { CAPERS } from './capers.js';
 import { DAWN } from './dawn.js';
 import { FABLES } from './fables.js';
+import { FELLOWS } from './fellows.js';
+import { FILMS } from './films.js';
 import { FLAMES } from './flames.js';
 import { ROSE, both, calm, free, love, onstage, shown, sky, stairs, stroll, tune, whole } from './stages.js';
 import { TALES } from './tales.js';
+import { WIZARDS } from './wizards.js';
 
 const BEAT = { every: [60, 30], late: 0.3 }, REST = 16;   // seconds [usually, on the children's page] and up to which share of them it may take longer, turns until the same may come again
 const HAIR = [92, 62, 48], GOLD = [246, 196, 74], RED = [208, 62, 46], STONE = [150, 154, 168];
 
-/** `takes` are seconds, `place` gives the column or nothing if there is no room, the guard keeps away from whoever `crowds`, `also` is a second layer, `plane` says on which plane of the castle they stand (see scene.js), without one, or if somebody `joins` them, its parts move together. At the castle and in the hills everything counts from the corner of the castle, on the river and in the sky from that of the picture. */
+/** `takes` are seconds, `place` gives the column or nothing if there is no room, the guard keeps away from whoever `crowds` (all of them need the same room, others name the column where he waits), `also` is a second layer, `plane` says on which plane of the castle they stand (see scene.js), without one, or if somebody `joins` them, its parts move together. At the castle and in the hills everything counts from the corner of the castle, on the river and in the sky from that of the picture. */
 const STAGES = {
   towers: {
     cast: {
@@ -43,7 +46,7 @@ const STAGES = {
   },
   ...TALES,
 };
-for (const [stage, cast] of [FLAMES, FABLES, CAPERS, DAWN].flatMap(Object.entries)) Object.assign(STAGES[stage].cast, cast);
+for (const [stage, cast] of [FLAMES, FABLES, CAPERS, DAWN, WIZARDS, FILMS, FELLOWS].flatMap(Object.entries)) Object.assign(STAGES[stage].cast, cast);
 
 const STAGE = Object.fromEntries(Object.entries(STAGES).flatMap(([stage, { cast }]) => Object.keys(cast).map(name => [name, stage]))), LONGEST = Math.max(...Object.values(STAGES).flatMap(({ cast }) => Object.values(cast).map(({ takes }) => takes)));
 

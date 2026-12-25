@@ -103,6 +103,8 @@ nav { grid-area: legend; margin: 0 var(--edge); }
 
 .button { padding: 10px 14px; font: inherit; color: var(--panel); background: var(--glow); border: 0; clip-path: var(--notch); cursor: pointer; }
 .button:is(:hover, :focus-visible) { background: var(--text); outline: none; }
+/* Icons are drawings in the page and no letters: iPhones keep an old font for a while and show empty boxes instead of new ones */
+.button svg { width: 0.9em; height: 0.9em; vertical-align: -0.05em; fill: currentColor; }
 
 /* ---------- Hint about a new version, a second window of the same menu ---------- */
 

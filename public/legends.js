@@ -8,7 +8,7 @@ import { GLOW, INK, WHITE, chance, clamp, facing, mix, ramp, range, tinted } fro
 import { SKIN } from './village.js';
 
 /** Three tones of a colour: in the light, usual, in the shade. */
-const tones = colour => [mix(colour, WHITE, 0.24), colour, mix(colour, INK, 0.34)];
+export const tones = colour => [mix(colour, WHITE, 0.24), colour, mix(colour, INK, 0.34)];
 
 /* ---------- The giant ---------- */
 
@@ -29,7 +29,7 @@ export function quake(p, stage, scene, { time }) {
 }
 
 /** A thick arm or leg between two points. */
-const limb = (p, [x0, y0], [x1, y1], thick, [lit, base, dark]) => range(Math.ceil(Math.hypot(x1 - x0, y1 - y0)) + 1, (i, _, share = i / Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0)))) => {
+export const limb = (p, [x0, y0], [x1, y1], thick, [lit, base, dark]) => range(Math.ceil(Math.hypot(x1 - x0, y1 - y0)) + 1, (i, _, share = i / Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0)))) => {
   const x = Math.round(x0 + (x1 - x0) * share - thick / 2), y = Math.round(y0 + (y1 - y0) * share - thick / 2);
   p.rect(x, y, thick, thick, base).rect(x, y, thick, 1, lit).rect(x, y + thick - 2, thick, 2, dark);
 });

@@ -4,12 +4,12 @@ Wer wann im Bild erscheint und wovon das abhängt. [Zurück zur Übersicht](../R
 
 ## Wie oft kommt was?
 
-`public/events.js` ordnet jedes Ereignis einer von drei Stufen zu. Zum Umsortieren dort nur das Wort `often`, `regular` oder `seldom` tauschen. Das Wetter verschiebt die Chancen innerhalb der Stufe. Große Auftritte und kleine Szenen werden stattdessen ausgelost, siehe [Der gemeinsame Takt](#der-gemeinsame-takt).
+`public/events.js` ordnet jedes Ereignis einer von drei Stufen zu. Zum Umsortieren dort nur das Wort `often`, `regular` oder `seldom` tauschen. Das Wetter verschiebt die Chancen innerhalb der Stufe. Große Auftritte und kleine Szenen werden stattdessen ausgelost, siehe [Der gemeinsame Takt](#der-gemeinsame-takt). Steht hinter dem Wetter noch `CHILDREN`, kommt ein Ereignis nur im Kindermodus.
 
 | Stufe | Normal | Kindermodus | Ereignisse |
 |---|---|---|---|
 | häufig (`often`) | alle paar Minuten | alle 1 bis 3 Minuten | Drache, Zug, Frachtschiff, Leute am Ufer, Tor, Schritte und Zauber hinter den Fenstern |
-| regelmäßig (`regular`) | mehrmals am Tag | alle paar Minuten bis mehrmals pro Stunde | Dieb, König, Ausguck, Ritterkampf, dazu als große Auftritte: Erfinder mit Flugmaschine, Luftballons, Papierflieger, Flaschenpost, Seiltänzer, Fallschirmspringer, Badeente, Luftschiff, fliegender Teppich, Surfer, Dachbrand mit Löschboot und die [Spektakel](#spektakel) |
+| regelmäßig (`regular`) | mehrmals am Tag | alle paar Minuten bis mehrmals pro Stunde | Dieb, König, Ausguck, Ritterkampf, dazu als große Auftritte: Erfinder mit Flugmaschine, Luftballons, Papierflieger, Flaschenpost, Seiltänzer, Fallschirmspringer, Badeente, Luftschiff, fliegender Teppich, Surfer, Dachbrand mit Löschboot, die [Spektakel](#spektakel) und die [Abenteuer](#abenteuer) |
 | alle paar Tage (`seldom`) | etwa an jedem dritten Tag | täglich | Heißluftballon, dazu als große Auftritte: U-Boot, Seeungeheuer, Hexe, Ufo, Wal, Piraten, Rakete, Krake, Dinosaurier |
 
 - Nachts ist weniger los: Von 23 bis 5 Uhr bleibt etwa ein Fünftel der kleinen Szenen, Züge, Schiffe und Spaziergänger übrig, davor und danach geht es allmählich über (`REST` in `events.js`). An Halloween, in der Walpurgisnacht, zu Neujahr und beim Feuerwerk gilt das nicht.
@@ -130,7 +130,60 @@ An fünf Orten passiert etwas Kleines: Türme, Terrasse, Fluss, Ufer und Himmel.
 | | Sternbild, das gerade wirklich am Himmel steht: Großer Wagen, Kassiopeia, Orion, Zwillinge, Löwe, Bärenhüter, Schwan oder Pegasus | in klaren Nächten |
 | | Fledermäuse, die zusammen eine einzige sind | nachts und trocken, an Halloween und in der Walpurgisnacht öfter |
 
-Bei Gewitter sind nur der Schmied und das Geschöpf aus dem Turm unterwegs. Auf schmalen Bildschirmen fehlen Hase und Igel, die Schäfchen, Rumpelstilzchen, das Mädchen, Don Quijote, die Glühwürmchen, die Signalfeuer und die Milchfrau, weil neben dem Schloss kein Platz ist.
+Bei Gewitter sind von diesen nur der Schmied und das Geschöpf aus dem Turm unterwegs. Auf schmalen Bildschirmen fehlen Hase und Igel, die Schäfchen, Rumpelstilzchen, das Mädchen, Don Quijote, die Glühwürmchen, die Signalfeuer und die Milchfrau, weil neben dem Schloss kein Platz ist.
+
+## Abenteuer
+
+Drei Pakete, die sich vor großen Geschichten verbeugen: eine Schule für Zauberei, ein Kinoabend und ein Ring. Alles ist selbst gezeichnet, Namen und Originalbilder kommen nicht vor. Gesprochen wird kaum, höchstens ein, zwei Ausrufe pro Szene. Ausgelost werden sie zusammen mit allen anderen.
+
+![Sechzehn Abenteuer: Besenball, Zug, Schlange, kalte Gestalten, Schutzzauber, Hauspokal, Zeitreise, Zuckerriese, Auge, Brücke, Bäume, Elefant, Frühstück, Rätseltür, Wettschießen und Geburtstag](abenteuer.png)
+
+Nur für Kinder sind die Szenen mit reinem Klamauk und alle, die Lärm machen oder das ganze Schloss auf den Kopf stellen. Sie sind mit K gekennzeichnet.
+
+### Schule für Zauberei
+
+`school.js` (groß) und `wizards.js` (klein)
+
+| Größe | Was passiert | Wann | |
+|---|---|---|---|
+| groß | Besenball, Rot gegen Grün, bis jemand die goldene Kugel fängt | 6 bis 23 Uhr, auch bei Regen, unter 9 m/s Wind | |
+| | Eine Dampflok fliegt ums Schloss, ein blaues Auto hinterher | 6 bis 23 Uhr, ohne Gewitter und Nebel | |
+| | Eine Riesenschlange windet sich aus dem Keller um die Türme | 6 bis 23 Uhr, ohne Gewitter | |
+| | Kalte Gestalten löschen jedes Licht, ein Hirsch bringt es zurück | abends im Dunkeln, sicher an Halloween | |
+| | Die ganze Schule hält eine Kuppel über dem Schloss | 6 bis 23 Uhr, in der Dämmerung öfter | |
+| | Hauspokal mit Bannern, Kerzen und Konfetti | 6 bis 23 Uhr, abends öfter | K |
+| klein | Eulenpost, Zauberduell, sprechender Hut (im September öfter), Tarnumhang, Lauf durch den Pfeiler, dreiköpfiger Hund, Zauberschach, Bootsfahrt der Jüngsten, Wildhüter mit Drachenbaby, fliegendes Auto | je nach Szene, meist trocken und 6 bis 23 Uhr | |
+| | Schwebende Feder, schreiende Alraune, Brief mit Gebrüll | bei Tageslicht | K |
+
+### Kinoabend
+
+`cinema.js` (groß) und `films.js` (klein)
+
+| Größe | Was passiert | Wann | |
+|---|---|---|---|
+| groß | Ein Auto braucht einen Blitz, um nach Hause zu kommen | 6 bis 23 Uhr, bei echtem Gewitter sicher | |
+| | Ein Riese aus Zucker steht am falschen Ort | 6 bis 23 Uhr, ohne Gewitter und Nebel, an Halloween öfter | K |
+| klein | Schwebebrett, Gitarre beim Ball, Geisterwagen mit Sirene | 6 bis 23 Uhr | |
+| | Ein Gespenst am Buffet geht in die Falle | 6 bis 23 Uhr, trocken, an Halloween öfter | K |
+
+### Der Ring
+
+`quest.js` (groß) und `fellows.js` (klein)
+
+| Größe | Was passiert | Wann | |
+|---|---|---|---|
+| groß | Ein flammendes Auge sucht die Terrasse ab, zwei Kleine schleichen zum Schornstein | nachts, ohne Gewitter und Nebel | |
+| | Ein Zauberer lässt den Feuerdämon nicht über die Brücke | 6 bis 23 Uhr, abends öfter | |
+| | Belagerung mit Leitern und Rammbock, bis der weiße Reiter und die Bäume kommen | 6 bis 23 Uhr, ohne Gewitter und Nebel | |
+| | Ein Elefant, so hoch wie die Türme, eine Elfe und ein Zwerg, der genau zählt | 6 bis 23 Uhr, ohne Gewitter und Nebel | K |
+| klein | Schwarzer Reiter, der gern Möhren hätte | in der Dämmerung, nachts bis 23 Uhr und bei Nebel | |
+| | Geburtstag mit Feuerdrache und verschwundenem Gastgeber | abends, trocken, im September öfter | |
+| | Tür mit Rätsel | im Dunkeln, trocken | |
+| | Wettschießen, 42 zu 43 | bei Tageslicht, trocken | |
+| | Neun Wanderer und ein zweites Frühstück | 6 bis 23 Uhr, nur auf breiten Bildschirmen | |
+| | Jemand angelt und verliert seinen Schatz | ohne Frost und Gewitter | K |
+
+Auf schmalen Bildschirmen fehlen außerdem der Wildhüter und der Geisterwagen.
 
 ## Gäste
 

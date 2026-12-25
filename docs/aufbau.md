@@ -25,6 +25,7 @@ Welche Datei wofür zuständig ist. [Zurück zur Übersicht](../README.md)
 - `public/dawn.js`: die kleinen Szenen am Morgen.
 - `public/haunted.js`, `public/enchanted.js`, `public/legends.js`: Gespenster, das verzauberte Schloss (niest, tanzt, fliegt, wird Lebkuchen), Riese, Bohnenranke und Drachenstaffel. `public/magic.js` verbiegt und schrumpft das Schloss und hebt seine Dächer ab.
 - `public/calamities.js`: Vulkanausbruch, Asteroid und Schrumpfzauber.
+- `public/school.js`, `public/cinema.js`, `public/quest.js`: die großen [Abenteuer](ereignisse.md#abenteuer), ihre kleinen Szenen stehen in `public/wizards.js`, `public/films.js` und `public/fellows.js`. Figuren und Tricks, die mehrere davon brauchen, liegen in `public/cast.js`.
 - `public/letters.js`: Pixelbuchstaben und Ausrufe im Bild.
 - `public/reach.js`: welche Dienste dieses Gerät erreicht.
 - `public/version.js`: die Versionsnummer, in römischen Ziffern auf der Fahne. Bei jeder neuen Fassung um eins erhöhen.

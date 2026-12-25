@@ -1,4 +1,5 @@
 // What only happens in the morning: the cock crows, fresh rolls, the milk, and the guards have to do their exercises. See moments.js for how the scenes take turns.
+import { COCK, CROWING, FLYING, PLUMES, dizzy, guard } from './cast.js';
 import { CHIMNEY } from './castle.js';
 import { WHITE, chance, clamp, facing, lamp, mix, puff, ramp, range, tinted } from './pixels.js';
 import { call, calm, free, guest, love, onstage, shown } from './stages.js';
@@ -25,15 +26,12 @@ export const DAWN = {
 
 /* ---------- Roof ---------- */
 
-const COCK = ['........', '.....rr.', '.....wwo', 't....wwr', 'tt..www.', 'ttwwwww.', '.twwwww.', '..wwww..', '...o.o..'];
-const CROWING = ['....rr.o', '....wwo.', 't...wwwo', 'tt..wwr.', 'ttwwwww.', '.twwwww.', '..wwwww.', '..wwww..', '...o.o..'];
-const FLYING = ['..v..rr.', '..vv.wwo', 't.vvvwwr', 'ttvvwww.', 'ttwwwww.', '.twwwww.', '..wwww..', '........', '........'];
 const RIVAL = ['..rr.', '..bbo', 't.bb.', 'tbbb.', '..o..'], CROWS = { first: 3.4, second: 9.6, third: 17 };
 
 /** The whole country hears it. The cock on the church tower hears it too, and that cannot remain unanswered. */
 function paintRooster(p, scene, { time, takes }) {
   const { clock, planes, left, top } = scene, dim = scene.dim(0, 0.3), [cx, cy] = [CHIMNEY[0] - 3, CHIMNEY[1] - 9], { first, second, third } = CROWS, loud = age => age >= 0 && age < 1.6;
-  const colours = tinted({ r: RED, w: [246, 240, 228], v: [214, 206, 196], o: GOLD, t: [44, 128, 112] }, dim), away = ramp(time, 0, 1.6) - ramp(time, takes - 1.8, takes - 0.2), flies = away < 1;
+  const colours = tinted(PLUMES, dim), away = ramp(time, 0, 1.6) - ramp(time, takes - 1.8, takes - 0.2), flies = away < 1;
   const x = Math.round(DORMER[0] - 3 + (cx - DORMER[0] + 3) * away), y = Math.round(DORMER[1] - 6 + (cy - DORMER[1] + 6) * away - Math.sin(away * Math.PI) * 7), crows = [first, second, third].some(at => loud(time - at)) || time > third && time < third + 2.6;
   const breathes = time > 14.6 && time < third ? 1 + Math.floor((time - 14.6) * 1.2) : 0, dizzy = time > third + 3 && time < takes - 3, looks = time > 6 && time < 9 || time > 12 && time < 14.4;
   const { sprite, at } = facing(p, x, y, 8, !(looks || time > takes - 1.8));

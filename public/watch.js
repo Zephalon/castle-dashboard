@@ -52,7 +52,7 @@ export class Watch {
       if (guard.runs) this.walk(Math.sign(way) * PACE.chase);
       else guard.right = !thief.left;
     } else {
-      const { king, duel, moments, visitors } = scene, [edge, side] = (duel || moments.at('towers')?.crowds) && guard.x > ARENA - 16 ? [ARENA, 1] : (moments.at('terrace')?.crowds || visitors.here()?.crowds) && guard.x < STAGE + 16 ? [STAGE, -1] : [], way = king?.waits ? king.x - guard.x - 2 : 0, away = Math.abs(way);
+      const { king, duel, moments, visitors } = scene, crowds = moments.at('terrace')?.crowds || visitors.here()?.crowds, stage = crowds === true ? STAGE : crowds, [edge, side] = (duel || moments.at('towers')?.crowds) && guard.x > ARENA - 16 ? [ARENA, 1] : stage && guard.x < stage + 16 ? [stage, -1] : [], way = king?.waits ? king.x - guard.x - 2 : 0, away = Math.abs(way);
       guard.runs = false;
       if (side) (guard.x - edge) * side > 0 ? this.walk(-side * PACE.chase) : guard.right = side > 0;   // makes room and watches the knights or the artists
       else if (away >= RESPECT[0] && away <= RESPECT[1]) guard.right = way > 0;
