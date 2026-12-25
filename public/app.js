@@ -200,6 +200,7 @@ function updateScene() {
 
 const NOTES = {
   pihole: ({ pihole }) => pihole && `${number(pihole.blocked)} % geblockt`,
+  battery: ({ energy }) => known(energy?.soc, v => `${number(v)} % geladen`),
   zigbee: ({ low_batteries: low }) => low ? `${low} ${low > 1 ? 'Batterien' : 'Batterie'} schwach` : null,
 };
 
@@ -238,7 +239,7 @@ const fill = (list, rows) => $(list).replaceChildren(...rows.filter(([, value]) 
   element('div', { className }, element('dt', { textContent: name }), element('dd', { textContent: value }))));
 
 function showValues() {
-  const { climate, rooms, energy, host, backup } = state;
+  const { climate, rooms, energy, host, nas, backup } = state, share = value => known(value, v => `${number(v)} %`);
   const weather = climate && !climate.imagined ? [`${number(climate.temperature, 1)} °C draußen`, `Wind ${number(climate.wind, 1)} m/s`, climate.rain > 0 && (climate.temperature <= FROST ? 'Schnee' : 'Regen')].filter(Boolean) : [];
   $('#weather').replaceChildren(...weather.map(text => element('span', { textContent: text })));
 
@@ -247,12 +248,13 @@ function showValues() {
   fill('#house', [
     ...Object.entries(rooms ?? {}).map(([id, value]) => [names[id] ?? id, known(value, v => `${number(v, 1)} °C`)]),
     ['Netzbezug', known(energy?.grid, v => `${number(v)} W`)],
-    ['Akku', known(energy?.soc, v => `${number(v)} %`)],
+    ['Akku', share(energy?.soc)],
   ]);
   fill('#host', [
-    ['CPU', host && `${number(host.load)} %, ${number(host.temperature)} °C`],
-    ['RAM', known(host?.memory, v => `${number(v)} %`)],
-    ['SSD', known(host?.disk, v => `${number(v)} %`)],
+    ['CPU', share(host?.load)],
+    ['RAM', share(host?.memory)],
+    ['SSD', share(host?.disk)],
+    ['NAS', share(nas)],
     ['Laufzeit', known(host?.uptime, uptime)],
     ['Backup', backup && backupTime(backup), backup?.state === 'ok' ? '' : 'alarm'],
   ]);

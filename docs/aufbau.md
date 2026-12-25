@@ -22,6 +22,7 @@ Welche Datei wofür zuständig ist. [Zurück zur Übersicht](../README.md)
 - `public/fire.js`, `public/flames.js`, `public/blaze.js`: Flammen und Funken für alle, die kleinen Szenen mit Feuer, der große Dachbrand mit Löschboot.
 - `public/stars.js`: die Sternbilder und wie sie nach Datum, Uhrzeit und Standort (`place`) am Himmel stehen.
 - `public/fables.js`, `public/capers.js`: weitere kleine Szenen für alle fünf Orte, in der zweiten Datei vor allem für schlechtes Wetter und die Nacht.
+- `public/dawn.js`: die kleinen Szenen am Morgen.
 - `public/haunted.js`, `public/enchanted.js`, `public/legends.js`: Gespenster, das verzauberte Schloss (niest, tanzt, fliegt, wird Lebkuchen), Riese, Bohnenranke und Drachenstaffel. `public/magic.js` verbiegt und schrumpft das Schloss und hebt seine Dächer ab.
 - `public/calamities.js`: Vulkanausbruch, Asteroid und Schrumpfzauber.
 - `public/letters.js`: Pixelbuchstaben und Ausrufe im Bild.
@@ -38,6 +39,7 @@ Welche Datei wofür zuständig ist. [Zurück zur Übersicht](../README.md)
 
 Das Bild wird achtmal pro Sekunde gezeichnet. Alles Unbewegte liegt fertig bereit und entsteht nur neu, wenn sich Licht, Wetter oder Jahreszeit ändern. Das geschieht in kleinen Teilen über mehrere Bilder (`drawBackdrop()` in `scene.js`), damit keins davon hängt. Im verdeckten Tab ruht alles.
 
+- Drehen: Das Bild der vorigen Größe bleibt auf Vorrat (`stock()` und `change()` in `scene.js`). Wer das Tablet zurückdreht, sieht es deshalb sofort wieder.
 - Tiefe: Das Bild liegt auf neun statt auf einer Zeichenfläche (`PLANES` und `split()` in `scene.js`): Himmel und Berge, Hügel, Stadt, Gärten, hintere Türme, Saalbau, Ecktürme, Terrasse, Vordergrund. Wie weit sich jede bewegt, steht in `REACH` in `depth.js`. Der Browser verschiebt nur diese Flächen, gezeichnet wird dafür nichts neu. Stadt, Gärten und hintere Türme sind nur so groß wie nötig, deshalb setzt er kaum mehr Fläche zusammen als bei sieben vollen Ebenen. Ohne Maus und außerhalb der Android-App bleibt es bei einer Fläche.
 - Licht: Sonne, Mond und die dunkleren Bildränder werden beim Neuzeichnen einmal eingemalt (`illuminate()` in `lights.js`) und kosten danach nichts. Der Schein der Fenster liegt auf einem eigenen Blatt, das nur neu entsteht, wenn ein Licht an- oder ausgeht (`shed()`).
 - Spiegelung: Kopiert wird nur der Streifen über dem Wasser. Hilfsflächen behalten ihre Größe, denn in der Android-App kostet eine neue Größe mehr als die ganze Spiegelung.

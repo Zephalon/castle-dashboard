@@ -43,33 +43,40 @@ const CASTLE = ['towers', 'hall', 'corners'];     // its parts, each one with a 
 /** Light on the layers: how much their outlines catch of it, and how much air lies before them. */
 const LIGHT = { hills: { shine: 0.5 }, land: { shine: 0.8 }, bank: { shine: 0.8 }, towers: { shine: 1, haze: 0.1 }, hall: { shine: 1 }, corners: { shine: 1 }, eaves: {}, front: { shine: 0.8 }, river: {} };
 
+/** Everything that is drawn for one size of the picture and then only shown. */
+const stock = () => ({
+  sky: new Layer(),
+  hills: new Layer(),
+  land: new Layer(),
+  bank: new Layer(),           // meadow and gardens before the houses
+  towers: new Layer(),         // those behind the great hall
+  hall: new Layer(),
+  corners: new Layer(),        // the great towers
+  castle: new Layer(),         // all three of them
+  eaves: new Layer(),          // icicles before the lit windows
+  front: new Layer(),          // terrace and gate
+  river: new Layer(),
+  ice: new Layer(),
+  mountains: new Mountains(),
+  rainbow: new Painter(),
+  rays: new Painter(),
+  wash: new Painter(),         // light and shade over the whole picture, see `drawLight()`
+  edges: new Painter(),
+  kept: {},                    // light that stays the same for a while, see lights.js
+  colours: null, windows: null, icicles: null, village: null,
+  form: null, drawnFor: null, drawing: null, turning: null, dress: null, settled: false,
+});
+
 export class Scene {
   constructor(canvas) {
     this.view = new Plane(canvas);
     this.planes = Object.fromEntries(Object.keys(PLANES).map(name => [name, this.view]));   // usually everything is on one canvas, see `split()`
     this.margin = this.sink = 0;  // columns at both sides and rows above and below that are out of sight
-    this.sky = new Layer();
-    this.hills = new Layer();
-    this.land = new Layer();
-    this.bank = new Layer();      // meadow and gardens before the houses
-    this.towers = new Layer();    // those behind the great hall
-    this.hall = new Layer();
-    this.corners = new Layer();   // the great towers
-    this.castle = new Layer();    // all three of them
-    this.eaves = new Layer();     // icicles before the lit windows
-    this.front = new Layer();     // terrace and gate
-    this.river = new Layer();
+    Object.assign(this, stock());
+    this.other = null;            // the same for the size before this one, see `change()`
     this.stage = new Painter();   // the castle with its lights while somebody enchants it, see enchanted.js
     this.clouds = new Clouds();
-    this.ice = new Layer();
     this.fog = new Painter();
-    this.rainbow = new Painter();
-    this.rays = new Painter();
-    this.wash = new Painter();    // light and shade over the whole picture, see `drawLight()`
-    this.edges = new Painter();
-    this.kept = {};               // light that stays the same for a while, see lights.js
-    this.mountains = new Mountains();
-    this.layers = [this.sky, this.hills, this.land, this.bank, this.castle, this.eaves, this.front, this.river, ...this.clouds.layers, this.ice, this.mountains.still];
     this.watch = new Watch();
     this.visitors = new Visitors();
     this.moments = new Moments();
@@ -93,7 +100,6 @@ export class Scene {
   split(canvases, margin, sink, place) {
     for (const name in PLANES) if (canvases[name] !== this.view.canvas) this.planes[name] = new Plane(canvases[name]);
     Object.assign(this, { margin, sink, place });
-    this.layers.push(...CASTLE.map(name => this[name]));
     this.glass = new Painter();   // what stands just above the river once more in one piece, for the reflection
   }
 
@@ -110,6 +116,23 @@ export class Scene {
       this.planes[name].crop(left, top, right, bottom);
       Object.entries({ left, top, width: right - left, height: bottom - top }).forEach(([side, value]) => { style[side] = `${value * this.scale}px`; });
     }
+  }
+
+  get size() {
+    return `${this.width} ${this.height}`;
+  }
+
+  /** Whatever turns slowly into its next version. */
+  get layers() {
+    const { sky, hills, land, bank, castle, eaves, front, river, ice, clouds, mountains, glass } = this;
+    return [sky, hills, land, bank, castle, eaves, front, river, ice, ...clouds.layers, mountains.still, ...glass ? CASTLE.map(name => this[name]) : []];
+  }
+
+  /** The picture has another size now. The old one stays in stock: a tablet is soon turned back, and then everything is there at once. */
+  change() {
+    const empty = stock(), old = Object.fromEntries(Object.keys(empty).map(name => [name, this[name]]));
+    if (old.drawing) Object.assign(old, { form: null, drawing: null });      // half of it would be from another time
+    Object.assign(this, this.other ?? empty, { other: old });
   }
 
   /** Date and time of the picture in milliseconds, they may be set by hand. */
@@ -136,14 +159,16 @@ export class Scene {
       if (!up) delete this.since[id];
       else this.since[id] ??= this.tick;
     }
-    const key = JSON.stringify([this.width, this.height, state.colours, state.night > 0.3, state.festive, state.frost, step(state.thunder, 0.25), state.rainbow > 0, state.rays > 0, state.mountains, state.season, step(state.night, 0.1), state.stars > 0.6]), form = `${this.width} ${this.height}`, dress = `${state.frost} ${state.festive}`;
+    const turned = this.form !== null && this.form !== this.size;
+    if (turned) this.change();
+    const key = JSON.stringify([this.width, this.height, state.colours, state.night > 0.3, state.festive, state.frost, step(state.thunder, 0.25), state.rainbow > 0, state.rays > 0, state.mountains, state.season, step(state.night, 0.1), state.stars > 0.6]), form = this.size, dress = `${state.frost} ${state.festive}`;
     const blends = this.form === form && this.settled;
     // While the picture still turns, the next change has to wait
     if (key !== this.drawnFor && !(blends && (this.drawing || this.tick < this.turning.from + this.turning.takes))) {
       if (blends) this.layers.forEach(layer => layer.remember());
       this.drawing = this.drawBackdrop();
       if (!blends) while (this.drawing) this.drawOn();
-      this.turning = { from: this.tick, takes: blends ? BLEND[dress === this.dress ? 0 : 1] / (state.hurry ? 6 : 1) : 0 };
+      this.turning = { from: this.tick, takes: blends ? BLEND[dress === this.dress ? 0 : 1] / (state.hurry || turned ? 6 : 1) : 0 };
       Object.assign(this, { drawnFor: key, form, dress, settled: state.settled });
     }
   }
@@ -312,7 +337,7 @@ export class Scene {
   }
 
   paint() {
-    if (!this.state || !this.drawnFor) return;
+    if (!this.state || this.form !== this.size) return;
     this.clock = Date.now() / 1000;
     this.blown += this.state.wind;
     this.heaven = this.look();

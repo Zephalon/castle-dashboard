@@ -21,7 +21,7 @@ Das Feld mit der Nummer eines Dienstes ist zugleich sein Lämpchen, in der Leist
 
 ## Bild einstellen
 
-Der Knopf unten rechts öffnet auf beiden Seiten ein Menü für Uhrzeit, Jahreszeit und Wetter.
+Der Knopf mit den Reglern unten rechts öffnet auf beiden Seiten ein Menü für Uhrzeit, Jahreszeit und Wetter. Auf der Startseite liegen daneben der Teddy (Kindermodus) und der Pfeil (Android-App laden).
 
 - Es ändert nur das Bild auf diesem Gerät. Messwerte, die große Uhrzeit und Dienste bleiben echt, nur die Uhr im Giebel geht mit, nach dem Neuladen ist alles wieder wie draußen.
 - Solange etwas eingestellt ist, wird der Knopf hell und ein rotes Lämpchen blinkt darauf. Was eingestellt ist, steht im Hinweis beim Darüberfahren. „Zurück zu jetzt“ hebt alles auf.

@@ -4,7 +4,7 @@ Startseite für einen Raspberry Pi als lebendiges Pixelbild. Jeder Gebäudeteil 
 
 ![Startseite an einem Sommernachmittag](docs/sommer.png)
 
-| Heiligabend | Gewitter, das NAS ist nicht erreichbar |
+| Heiligabend | Gewitter, die Haus-Batterie ist nicht erreichbar |
 |---|---|
 | ![Verschneites Schloss mit Lichterketten](docs/weihnachten.png) | ![Schloss im Gewitter](docs/gewitter.png) |
 
@@ -53,9 +53,10 @@ Es braucht nur Python ab 3.11, keine weiteren Pakete und keinen Build-Schritt.
          - "443:8443"    # nur mit Zertifikat
        volumes:
          - ./castle-dashboard:/app:ro
-         # optional: Zertifikat und Stand des letzten Backups
+         # optional: Zertifikat, Stand des letzten Backups und das eingebundene NAS
          # - ./startpage-tls:/tls:ro
          # - ./backup.status.json:/status/backup.json:ro
+         # - /media:/media:ro,rslave
    ```
 
 Nach Änderungen an `config.json` oder `server.py`: `docker restart startpage`
@@ -67,7 +68,7 @@ Nach Änderungen an `config.json` oder `server.py`: `docker restart startpage`
 | `place` | Standort für den Stand der Sonne. Eine Nachkommastelle reicht. |
 | `parallax` | Ob das Bild im Browser leicht auf den Mauszeiger reagiert. Ohne Eintrag: ja. |
 | `rooms` | Räume, deren Temperatur angezeigt wird: Name in Node-RED und Beschriftung. |
-| `sources` | Adressen von Node-RED und Pi-hole aus Sicht des Containers. Pi-hole antwortet nur unter seiner eigenen Adresse, nicht unter dem Containernamen. |
+| `sources` | Adressen von Node-RED und Pi-hole aus Sicht des Containers. Pi-hole antwortet nur unter seiner eigenen Adresse, nicht unter dem Containernamen. `nas` ist der Ordner im Container, in dem das NAS eingebunden ist, und darf fehlen. |
 | `services` | Alle verlinkten Dienste. `port`/`path` nutzt den Namen, unter dem die Seite aufgerufen wurde, `url` eine feste Adresse. `check` ist die Prüfadresse aus Sicht des Containers (`http://` oder `tcp://`) und wird nicht an den Browser ausgeliefert. |
 
 Welcher Gebäudeteil zu einem Dienst gehört, entscheidet seine `id` über `PLACES` in `public/castle.js`. Dienste ohne Eintrag stehen nur in der Legende.
@@ -83,3 +84,4 @@ Jede Quelle darf fehlen, die Seite lässt den Wert dann einfach weg.
 | Node-RED, globale Variable `zigbee_devices` | je Gerät `battery` |
 | Pi-hole ab Version 6 | `/api/stats/summary` |
 | `/status/backup.json` | `state` (`ok` oder etwas anderes) und `time` als Unix-Zeit |
+| NAS, Ordner `nas` aus `sources` | Gezeigt wird, wie voll es ist. Dem Container den Ordner darüber geben, also `/media` statt `/media/nas`: Sonst startet er nicht, wenn das NAS gerade aus ist. Gefragt wird nur einmal am Tag und nach einem Neustart des Containers, damit die Platte schlafen kann. Kommt keine Antwort, folgt nach einer Stunde der nächste Versuch. Liegt der Ordner auf der eigenen Platte, ist das NAS nicht eingebunden und der Wert fehlt. |

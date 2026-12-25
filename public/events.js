@@ -15,9 +15,9 @@ const ANYWAY = 10;                                 // from this value on it come
  */
 const EVENTS = {
   dragon: ['often', ({ dragon, rain, wind }) => dragon !== 'lively' ? 0 : rain ? 0.4 : wind > 9 ? 0.5 : 1],
-  train: ['often', () => 1],
-  barge: ['often', ({ storm, wind }) => storm ? 0 : wind > 10 ? 0.5 : 1],
-  passers: ['often', ({ storm, snow, rain, fog, sunny, cold }) => storm ? 0 : snow ? 0.9 : rain ? 0.35 : fog ? 0.5 : sunny ? 1 : cold ? 0.6 : 0.8],
+  train: ['often', ({ bustle }) => bustle],
+  barge: ['often', ({ storm, wind, bustle }) => storm ? 0 : wind > 10 ? 0.5 * bustle : bustle],
+  passers: ['often', ({ storm, snow, rain, fog, sunny, cold, bustle }) => bustle * (storm ? 0 : snow ? 0.9 : rain ? 0.35 : fog ? 0.5 : sunny ? 1 : cold ? 0.6 : 0.8)],
   stroll: ['often', ({ rain, cold }) => rain || cold ? 1 : 0.6],                   // in bad weather everybody stays inside
   spell: ['often', ({ storm, fog, dark }) => storm || fog || dark ? 1 : 0.6],
   thief: ['regular', ({ fog, rain }) => fog ? 1 : rain ? 0.4 : 0.75],
@@ -45,7 +45,7 @@ const EVENTS = {
   kraken: ['seldom', ({ open, storm, rain }) => open ? storm || rain ? 3 : 1 : 0],
   dino: ['seldom', ({ light, storm, fog }) => light && !storm ? fog ? 2 : 1 : 0],
 
-  gate: ['often', ({ storm }) => storm ? 0.4 : 1],                                                   // from here on again everybody for himself
+  gate: ['often', ({ storm, bustle }) => bustle * (storm ? 0.4 : 1)],                                              // from here on again everybody for himself
   duel: ['regular', ({ light, storm, rain, snow }) => storm ? 0 : rain && !snow ? 0.15 : light ? 1 : 0.6],
 
   // Roofs and towers
@@ -119,23 +119,41 @@ const EVENTS = {
   carp: ['often', ({ rain, light, storm, frost, snow }) => rain && light && !storm && !frost && !snow ? 3 : 0],
   yeti: ['often', ({ snow, frost, light, storm }) => !light || storm ? 0 : snow ? 4 : frost > 1 ? 2 : 0],
   bats: ['often', ({ dusk, dry, wind, cold, eerie }) => dusk && dry && wind < 9 ? eerie ? 8 : cold ? 0.4 : 1.2 : 0],
+
+  // Only in the morning, see dawn.js. Around sunrise the cock goes before everybody else
+  rooster: ['often', ({ sunrise, morning, storm }) => storm ? 0 : sunrise ? 30 : morning ? 1.5 : 0],
+  baker: ['often', ({ morning, dry }) => morning && dry ? 3 : 0],
+  drill: ['often', ({ morning, light, dry }) => morning && light && dry ? 2.5 : 0],
+  milk: ['often', ({ morning, storm }) => morning && !storm ? 2.5 : 0],
 };
+
+const REST = [[0, 0.2], [5, 0.2], [6.5, 1], [21, 1], [23, 0.2], [24, 0.2]];   // hour -> how much of all this is left, at night the country sleeps
+
+/** Share of the usual events at this time, only in the great nights of the year nobody goes to bed. */
+export function bustle(now, { eerie, lucky, guests }) {
+  const hour = now.getHours() + now.getMinutes() / 60, next = REST.findIndex(([at]) => at > hour), [[from, before], [to, after]] = [REST[next - 1], REST[next]];
+  return eerie || lucky || guests.fireworks ? 1 : before + (after - before) * (hour - from) / (to - from);
+}
 
 /** What may happen now? Takes the state of the scene, see `updateScene()`. */
 export function events(now, mood) {
-  const { altitude, night, rain, fog, frost, guests, busy } = mood, page = busy ? 1 : 0, date = now.getMonth() * 100 + now.getDate(), today = Math.floor((now - now.getTimezoneOffset() * 6e4) / 864e5);
+  const { altitude, night, rain, fog, frost, guests, busy } = mood, page = busy ? 1 : 0, hour = now.getHours(), date = now.getMonth() * 100 + now.getDate(), today = Math.floor((now - now.getTimezoneOffset() * 6e4) / 864e5);
   const weather = {
     ...mood, day: altitude > 1, light: altitude > -4, dark: night > 0.3, dusk: altitude <= -4, dry: !rain && !fog, open: frost < 2,
     alone: !guests.sleigh && !guests.fireworks,                                   // nobody else in the night sky
     eerie: date === 931 || date === 330,                                          // Halloween, Walpurgis Night
     lucky: date === 1131 || date === 1,                                           // turn of the year
-    awake: now.getHours() > 5 && now.getHours() < 23,
-    evening: now.getHours() > 14 && now.getHours() < 23,
+    awake: hour > 5 && hour < 23,
+    evening: hour > 14 && hour < 23,
+    morning: hour < 10 && (hour > 5 || altitude > -4),
+    sunrise: hour < 12 && altitude > -3 && altitude < 1.5,
   };
-  return Object.fromEntries(Object.entries(EVENTS).map(([name, [tier, likely]], i) => {
+  weather.bustle = bustle(now, weather);
+  const list = Object.entries(EVENTS).map(([name, [tier, likely]], i) => {
     const { turns, days } = TIERS[tier], odds = likely(weather);
     return [name, { turns: turns[page], salt: 60 + i, odds: odds >= ANYWAY || chance(today, 60 + i) < days[page] ? odds : 0 }];
-  }));
+  });
+  return { ...Object.fromEntries(list), bustle: weather.bustle };
 }
 
 const CYCLE = 24, MEMORY = 4;                      // turns after which nobody remembers what has really been on, and cycles after which not even the last ones matter
@@ -180,6 +198,7 @@ export class Programme {
   /** Everybody who may come, the winner first. Each one has a lot of its own, so a missing candidate does not change the order of the others. */
   order({ state }, past, turn) {
     const { names, rest } = this, lots = [];
+    if (chance(turn, 380 + rest) >= state.events.bustle) return lots;           // a turn off, mostly at night
     for (const name of names) {
       const { odds, salt } = state.events[name];
       let age = 1;

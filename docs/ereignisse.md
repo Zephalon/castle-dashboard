@@ -12,6 +12,7 @@ Wer wann im Bild erscheint und wovon das abhängt. [Zurück zur Übersicht](../R
 | regelmäßig (`regular`) | mehrmals am Tag | alle paar Minuten bis mehrmals pro Stunde | Dieb, König, Ausguck, Ritterkampf, dazu als große Auftritte: Erfinder mit Flugmaschine, Luftballons, Papierflieger, Flaschenpost, Seiltänzer, Fallschirmspringer, Badeente, Luftschiff, fliegender Teppich, Surfer, Dachbrand mit Löschboot und die [Spektakel](#spektakel) |
 | alle paar Tage (`seldom`) | etwa an jedem dritten Tag | täglich | Heißluftballon, dazu als große Auftritte: U-Boot, Seeungeheuer, Hexe, Ufo, Wal, Piraten, Rakete, Krake, Dinosaurier |
 
+- Nachts ist weniger los: Von 23 bis 5 Uhr bleibt etwa ein Fünftel der kleinen Szenen, Züge, Schiffe und Spaziergänger übrig, davor und danach geht es allmählich über (`REST` in `events.js`). An Halloween, in der Walpurgisnacht, zu Neujahr und beim Feuerwerk gilt das nicht.
 - Wetter: Der Erfinder startet nur bei Tag, trocken und unter 6 m/s Wind. Flaschenpost kommt öfter nach Regen und bei Wind, U-Boot bei Nebel und Regen, das Seeungeheuer bei Gewitter, Nebel und Dunkelheit, das Ufo bei klarem Sternenhimmel, die Hexe bei Wind, Gewitter und sicher an Halloween und in der Walpurgisnacht.
 - Surfer: nur im Sommer bei Tag, ohne Gewitter und Nebel. Ab 3,5 m/s Wind mit Segel, sonst auf der Welle des Frachtschiffs.
 - Ritter: kämpfen auf der Terrasse, bei Regen selten, bei Gewitter und solange ein Dieb unterwegs ist nie.
@@ -76,6 +77,8 @@ An fünf Orten passiert etwas Kleines: Türme, Terrasse, Fluss, Ufer und Himmel.
 
 ![Kuckucksuhr, Nachtwächter, Fledermäuse, Geschöpf, Regenschirmtanz, Schneckenrennen, Karpfen und Yeti](streiche.png)
 
+![Hahn, Bäcker, Frühsport und Milchfrau](morgens.png)
+
 | Ort | Szene | Wann |
 |---|---|---|
 | Türme | Schornsteinfeger, winkt mit dem Zylinder | bei Tag und trocken, an Silvester und Neujahr deutlich öfter |
@@ -89,6 +92,7 @@ An fünf Orten passiert etwas Kleines: Türme, Terrasse, Fluss, Ufer und Himmel.
 | | Koch mit angebranntem Kuchen | 6 bis 23 Uhr |
 | | Phönix verbrennt und schlüpft neu | trocken, vor allem nachts |
 | | Große Wäsche, eine Socke entkommt immer | bei Tag und trocken, unter 10 m/s Wind |
+| | Hahn kräht von der Turmspitze, der Kirchturm antwortet | bei Sonnenaufgang sehr oft, danach bis 10 Uhr ab und zu, ohne Gewitter |
 | Terrasse | Hofnarr jongliert mit fünf Bällen | bei Tageslicht und trocken |
 | | Minnesänger, bekommt eine Rose oder einen Eimer Wasser | ab dem späten Nachmittag bis 23 Uhr, trocken |
 | | Sieben Zwerge, im Dunkeln mit Laternen | 6 bis 23 Uhr, eher morgens und abends |
@@ -99,6 +103,8 @@ An fünf Orten passiert etwas Kleines: Türme, Terrasse, Fluss, Ufer und Himmel.
 | | Gestiefelter Kater und der verwandelte Oger | 6 bis 23 Uhr, ohne Regen |
 | | Nachtwächter meldet lautstark, dass alles ruht | im Dunkeln, ohne Gewitter, nach 23 Uhr öfter |
 | | Im linken Turm lebt etwas, und es fürchtet sich vor Blitzen | bei Gewitter, dazu an Halloween und in der Walpurgisnacht |
+| | Bäcker bringt frische Brötchen, die Vögel zahlen ihren Anteil | 6 bis 10 Uhr, trocken |
+| | Frühsport der Wachen, einer schläft dabei ein | 6 bis 10 Uhr, bei Tageslicht und trocken |
 | | Kinder tanzen mit Schirmen in den Pfützen, eins hebt ab | bei Tageslicht und Regen |
 | | Schneckenrennen auf der Balustrade | bei Regen und Nebel, sonst selten |
 | Fluss | Froschkönig fängt eine Fliege | ab 6 °C, bei Regen öfter |
@@ -116,6 +122,7 @@ An fünf Orten passiert etwas Kleines: Türme, Terrasse, Fluss, Ufer und Himmel.
 | | Don Quijote gegen die Windmühle | bei Tageslicht und trocken |
 | | Glühwürmchen bilden ein Herz | Juni und Juli, nachts, trocken, unter 5 m/s Wind |
 | | Yeti auf Skiern springt über die Windmühle | bei Schnee und strengem Frost, bei Tageslicht |
+| | Milchfrau mit tropfendem Wagen und einem Zug Katzen | 6 bis 10 Uhr, ohne Gewitter |
 | Himmel | Baron Münchhausen auf der Kanonenkugel | alle paar Tage, trocken |
 | | Wolke als Schaf, Herz, Wal, Krone oder Drache | bei Tag und nicht zu trübem Himmel |
 | | Himmelslaternen steigen auf | nachts bis 23 Uhr, trocken, unter 4 m/s Wind, an Silvester deutlich öfter |
@@ -123,7 +130,7 @@ An fünf Orten passiert etwas Kleines: Türme, Terrasse, Fluss, Ufer und Himmel.
 | | Sternbild, das gerade wirklich am Himmel steht: Großer Wagen, Kassiopeia, Orion, Zwillinge, Löwe, Bärenhüter, Schwan oder Pegasus | in klaren Nächten |
 | | Fledermäuse, die zusammen eine einzige sind | nachts und trocken, an Halloween und in der Walpurgisnacht öfter |
 
-Bei Gewitter sind nur der Schmied und das Geschöpf aus dem Turm unterwegs. Auf schmalen Bildschirmen fehlen Hase und Igel, die Schäfchen, Rumpelstilzchen, das Mädchen, Don Quijote, die Glühwürmchen und die Signalfeuer, weil neben dem Schloss kein Platz ist.
+Bei Gewitter sind nur der Schmied und das Geschöpf aus dem Turm unterwegs. Auf schmalen Bildschirmen fehlen Hase und Igel, die Schäfchen, Rumpelstilzchen, das Mädchen, Don Quijote, die Glühwürmchen, die Signalfeuer und die Milchfrau, weil neben dem Schloss kein Platz ist.
 
 ## Gäste
 

@@ -12,7 +12,7 @@ export const MIDDLE = 200, TERRACE = { left: 108, right: 292, top: 142 };
 /** Service id -> plane (see scene.js), clickable areas [x, y, width, height] and the position of its number. Back to front. */
 export const PLACES = {
   fritzbox: { plane: 'towers', areas: [[155, 46, 17, 53]], badge: [163, 38] },
-  nas: { plane: 'towers', areas: [[229, 46, 17, 53]], badge: [237, 38] },
+  battery: { plane: 'towers', areas: [[229, 46, 17, 53]], badge: [237, 38] },
   portainer: { plane: 'towers', areas: [[175, 28, 26, 70]], badge: [177, 34] },
   dashboard: { plane: 'hall', areas: [[147, 98, 107, 44], [183, 80, 35, 32]], badge: [200, 74] },
   nodered: { plane: 'corners', areas: [[122, 38, 27, 104]], badge: [135, 32] },
@@ -128,7 +128,7 @@ const SMALL = {
 };
 
 /** Service id -> middle, top and base of the wall, shape. */
-const TOWERS = { fritzbox: [163, 75, 105, SMALL], nas: [237, 75, 105, SMALL], nodered: [135, 80, 142, LARGE], zigbee: [265, 80, 142, LARGE] };
+const TOWERS = { fritzbox: [163, 75, 105, SMALL], battery: [237, 75, 105, SMALL], nodered: [135, 80, 142, LARGE], zigbee: [265, 80, 142, LARGE] };
 
 /** Square tower with balustrade, drum, bell shaped roof, lantern and spire. */
 function tower(p, c, list, id, centre, top, base, { half, columns, window, rows, step, drum, tip, lantern, bell }) {
@@ -226,7 +226,7 @@ const roofline = (...ids) => ids.flatMap(id => {
 
 /** Where lights hang at Christmas: on every plane of the castle, `gate` and `terrace` before it. */
 export const HOOKS = {
-  towers: [...roofline('fritzbox', 'nas'), ...edges(KEEP.x, KEEP.y - 15, range(14, row => Math.floor(row * 0.42))), ...chain(KEEP.x - KEEP.half - 1, KEEP.x + KEEP.half + 1, KEEP.y + 1, 1, 4)],
+  towers: [...roofline('fritzbox', 'battery'), ...edges(KEEP.x, KEEP.y - 15, range(14, row => Math.floor(row * 0.42))), ...chain(KEEP.x - KEEP.half - 1, KEEP.x + KEEP.half + 1, KEEP.y + 1, 1, 4)],
   hall: [...edges(MIDDLE, 112 - GABLE.length, GABLE), ...chain(148, 182, 113, 1, 2), ...chain(218, 252, 113, 1, 2)],
   corners: roofline('nodered', 'zigbee'),
   gate: [...edges(MIDDLE, 133, range(8, row => Math.ceil(row * 1.7))), ...edges(MIDDLE, GATE.y + 2, range(12, () => 7))],
@@ -329,7 +329,7 @@ export function* drawLand({ hills: back, land, bank, towers, hall: house, corner
   yield;
 
   p = towers;
-  for (const id of ['fritzbox', 'nas']) part(tower, list, id, ...TOWERS[id]);
+  for (const id of ['fritzbox', 'battery']) part(tower, list, id, ...TOWERS[id]);
   part(keep, list);
   if (c.depth) icicles(p, c, tips, 'towers', 177, 192, 59);
   p = house;

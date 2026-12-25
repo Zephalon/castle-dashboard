@@ -1,5 +1,5 @@
 // Small scenes between the great events: with every beat lots are drawn for the next one. Every place is a stage of its own with one scene at a time, so they never get in each other's way.
-// Odds and weather are in events.js, the scenes on the river, the banks and in the sky in tales.js, everything with fire in flames.js, some more in fables.js and capers.js.
+// Odds and weather are in events.js, the scenes on the river, the banks and in the sky in tales.js, everything with fire in flames.js, some more in fables.js and capers.js, those of the morning in dawn.js.
 import { CHIMNEY, TERRACE } from './castle.js';
 import { NOTICE, Programme, loose, on } from './events.js';
 import { SPARKS } from './guests.js';
@@ -8,6 +8,7 @@ import { GLOW, INK, WHITE, chance, clamp, facing, lamp, mix, puff, ramp, range, 
 import { COATS, SKIN, WALKING } from './village.js';
 import { FLOOR } from './watch.js';
 import { CAPERS } from './capers.js';
+import { DAWN } from './dawn.js';
 import { FABLES } from './fables.js';
 import { FLAMES } from './flames.js';
 import { ROSE, both, calm, free, love, onstage, shown, sky, stairs, stroll, tune, whole } from './stages.js';
@@ -42,7 +43,7 @@ const STAGES = {
   },
   ...TALES,
 };
-for (const [stage, cast] of [FLAMES, FABLES, CAPERS].flatMap(Object.entries)) Object.assign(STAGES[stage].cast, cast);
+for (const [stage, cast] of [FLAMES, FABLES, CAPERS, DAWN].flatMap(Object.entries)) Object.assign(STAGES[stage].cast, cast);
 
 const STAGE = Object.fromEntries(Object.entries(STAGES).flatMap(([stage, { cast }]) => Object.keys(cast).map(name => [name, stage]))), LONGEST = Math.max(...Object.values(STAGES).flatMap(({ cast }) => Object.values(cast).map(({ takes }) => takes)));
 

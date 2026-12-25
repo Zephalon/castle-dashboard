@@ -31,14 +31,19 @@ except FileNotFoundError:
     sys.exit("config.json is missing. Copy config.example.json and fill in your own values.")
 SERVICES, ROOMS, SOURCE = CONFIG["services"], CONFIG["rooms"], CONFIG["sources"]
 BACKUP_STATUS = Path("/status/backup.json")
+NAS = Path(SOURCE["nas"]) if SOURCE.get("nas") else None   # where the NAS is mounted, if there is one
 TLS = Path("/tls")   # server.crt, server.key and the public castle-ca.crt, made by /etc/cron.monthly/castle-cert
 TIMEOUT = 4          # seconds per source
 REFRESH = 10         # seconds between two refreshes while somebody is watching
 IDLE_AFTER = 60      # stop refreshing when nobody has asked for this long
+NAS_PAUSE = 86400    # seconds between two questions to the NAS, its disk shall sleep
+NAS_RETRY = 3600     # the same as long as it has not answered
 PATIENCE = 0.6       # seconds the first visitor after a break waits for fresh values
 TEXT = {".html", ".js", ".css", ".svg", ".ttf", ".webmanifest"}   # worth packing
 KNOWN = {}           # path -> its time and size, and what was read then
 BATTERIES = {}       # Zigbee device -> last known battery level
+NAS_READER = ThreadPoolExecutor(max_workers=1)   # one question at a time, a dead NAS may never answer
+NAS_SPACE = {}       # when the NAS was asked last, and its answer
 RAIN = {"last": 0}   # when it rained for the last time, a rainbow may follow
 
 
@@ -127,15 +132,41 @@ def low_batteries():
     return sum(level <= 20 for level in BATTERIES.values())
 
 
+def used(path):
+    """Share of a disk that is in use, in percent."""
+    disk = os.statvfs(path)
+    return (1 - disk.f_bavail / disk.f_blocks) * 100
+
+
+def nas_space():
+    if not NAS or not NAS.exists():
+        return None
+    # An empty folder instead of the NAS lies on the own disk, whose values would be wrong here
+    own, disk = os.statvfs("/"), os.statvfs(NAS)
+    return None if own.f_blocks * own.f_frsize == disk.f_blocks * disk.f_frsize else used(NAS)
+
+
+def nas_due():
+    answer = NAS_SPACE.get("answer")
+    if not answer or not answer.done():
+        return not answer
+    known = not answer.exception() and answer.result() is not None
+    return time.time() - NAS_SPACE["asked"] > (NAS_PAUSE if known else NAS_RETRY)
+
+
+def nas():
+    if nas_due():
+        NAS_SPACE.update(asked=time.time(), answer=NAS_READER.submit(nas_space))
+    return NAS_SPACE["answer"].result(TIMEOUT)
+
+
 def host():
     memory = dict(line.split(":") for line in Path("/proc/meminfo").read_text().splitlines())
     total, available = (int(memory[key].split()[0]) for key in ("MemTotal", "MemAvailable"))
-    disk = os.statvfs("/")
     return {
-        "temperature": int(Path("/sys/class/thermal/thermal_zone0/temp").read_text()) / 1000,
         "load": os.getloadavg()[0] / os.cpu_count() * 100,
         "memory": (1 - available / total) * 100,
-        "disk": (1 - disk.f_bavail / disk.f_blocks) * 100,
+        "disk": used("/"),
         "uptime": float(Path("/proc/uptime").read_text().split()[0]),
     }
 
@@ -144,7 +175,7 @@ def backup():
     return json.loads(BACKUP_STATUS.read_text())
 
 
-SOURCES = (pihole, rooms, energy, climate, low_batteries, host, backup)
+SOURCES = (pihole, rooms, energy, climate, low_batteries, host, nas, backup)
 
 
 class State:
