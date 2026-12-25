@@ -64,9 +64,7 @@ export function paintGiant(p, scene, { time, takes }, layer) {
   limb(p, [x - 17, y + 26], elbow, 9, red), limb(p, elbow, fist, 8, red), p.blob(Math.round(fist[0]), Math.round(fist[1]), 5, tones(dim(SKIN)));
   if (holds < 0.05) limb(p, shoulder, [x + 23, y + 42], 9, red), limb(p, [x + 23, y + 42], [x + 21 - swing, y + 60], 8, red), p.blob(Math.round(x + 21 - swing), Math.round(y + 62), 5, tones(dim(SKIN)));
   paintGiantHead(p, scene, Math.round(hx), Math.round(hy), right, { laughs, looks: peeks > 0.2 ? 1 : 0, time }, dim);
-  const say = (text, begins, lasts, size = 2) => shout(p, scene, text, x + 4, y - 40, time - begins, lasts, { size });
-  if (walking(time)) shout(p, scene, 'BUMM', x + 6, top + 118, time % STRIDE, 0.6, { size: 1 });
-  say('HALLO?', 23, 3), say('OH, PARDON!', 29.5, 3), say('HO HO HO!', 35.4, 3.2), say('BIS BALD!', 40.5, 4);
+  shout(p, scene, 'OH, PARDON!', x + 4, y - 40, time - 29.5, 3, { size: 2 });
 }
 
 function paintGiantHead(p, { clock }, x, y, right, { laughs, looks, time }, dim) {
@@ -97,7 +95,6 @@ function paintUnderRoof(p, scene, time) {
   const pops = Math.round(9 * ramp(time, 25, 25.6) * (1 - ramp(time, 31, 31.8))), shakes = Math.floor(clock * 6) % 2;
   if (pops) p.within([[0, 0, scene.width, y + 1]], () => p.sprite(x - 3, y - pops, ['...m...', '..mmm..', '..mym..', '.mmmmm.', '..fkf..', '..www..', '.mwwwm.', '.mmwmm.', '.mmmmm.'], tinted({ m: [104, 84, 196], y: [255, 226, 110], f: SKIN, k: INK, w: WHITE }, dim)).rect(x + 4, y - pops + 3 - shakes * 2, 2, 3, dim(SKIN)).rect(x - 5, y - pops + 1 + shakes * 2, 2, 3, dim(SKIN)));
   range(10, i => { const age = (clock * 0.7 + i / 10) % 1; p.faded((1 - age) * open, () => p.dot(x + Math.sin(i * 4 + age * 3) * 8, y - age * 20, [[170, 110, 255], [96, 232, 168], GLOW][i % 3])); });
-  shout(p, scene, 'HE! MEIN DACH!', x + 44, y - 18, time - 26, 3.4, { size: 1, colour: [226, 206, 255] });
 }
 
 /* ---------- Jack and the beanstalk ---------- */
@@ -140,7 +137,7 @@ export function paintBeanstalk(p, scene, { time }, layer) {
     p.faded(Math.min(come * 4, (1 - runs) * 5), () => (sprite(0, 0, JACK[Math.floor(clock * (climb || runs || come < 1 ? 7 : 0)) % 2], tinted({ g: [214, 72, 62], f: SKIN, j: [246, 214, 120], p: [92, 84, 140] }, dim)), down && sprite(-4, 1, GOOSE, { y: [255, 222, 92], o: [255, 150, 60] })));
     if (down) p.glow(x - 2, y + 3, 9, 0.5);
   }
-  shout(p, scene, 'HAU RUCK!', left + ROOT - 34, top + 126, time - CLIMBS[0] - 0.4, 2.4), shout(p, scene, 'WER STIEHLT MEINE GANS?', tip.x - 10, tip.y + 16, time - 28, 3.6, { size: 1, colour: [255, 200, 190] }), shout(p, scene, 'JUHU!', left + ROOT - 30, top + 122, time - SLIDES[1], 2.6, { size: 2, colour: [255, 226, 110] });
+  shout(p, scene, 'WER STIEHLT MEINE GANS?', tip.x - 10, tip.y + 16, time - 28, 3.6, { size: 1, colour: [255, 200, 190] });
 }
 
 /** A flower that opens: `open` from 0 to 1. */

@@ -50,12 +50,7 @@ function paintWatchman(p, scene, { time, takes }) {
   const flies = (since - shouts - 0.9) / 0.8;
   if (flies > 0 && flies < 1) p.sprite(Math.round(wx + (x - wx) * flies), Math.round(wy + (y - 3 - wy) * flies ** 1.6 - Math.sin(flies * Math.PI) * 9), Math.floor(clock * 8) % 2 ? ['kk.', 'kk.', 'kkk'] : ['kkk', 'kk.', 'k..'], { k: dim([120, 74, 48]) });
   if (stunned) range(4, i => { const angle = clock * 5 + i * Math.PI / 2; p.faded((hit + 4 - since) * 2, () => p.rect(x + 2 + Math.cos(angle) * 5, y - 3 + Math.sin(angle) * 1.6, 1, 1, GOLD)); });
-  call(p, scene, 'TUUUT!', x + 14, y - 12, since - 0.5, 1.7, { colour: GOLD });
-  call(p, scene, 'HORCHT!', x, y - 13, since - 2.8, 2.4);
-  call(p, scene, 'ALLES RUHT!', x, y - 13, since - 5.8, 2.8);
-  call(p, scene, 'TUUUT!', x + 16, y - 18, since - 9.3, 1.7, { size: 2, colour: GOLD });
   call(p, scene, 'RUHE!', wx + 1, wy - 12, since - shouts, 2, { colour: [255, 170, 130] });
-  call(p, scene, 'AUTSCH!', x, y - 14, since - hit, 2);
 }
 
 const CREATURE = ['.kkkkkk.', '.kkkkkk.', '.gkgggk.', 'bgegggeb', '.gggggg.', '.gkkkkg.', 'cccccccc', 'cccccccc', 'cccccccc', '.cccccc.', '.pp..pp.', '.pp..pp.', '.kk..kk.'];
@@ -83,7 +78,6 @@ function paintCreature(p, scene, { time }) {
     corners.glow(tip, 88, 34, boils * flicker * 0.5, SLIME);
     range(6, i => { const age = (clock * 0.5 + i / 6) % 1; corners.faded((1 - age) * boils, () => puff(corners, Math.round(tip + (i % 2 ? 12 : -13) + Math.sin(age * 6 + i) * 2), Math.round(84 - age * 22), 1 + Math.ceil(age * 2), i % 2 ? SLIME : [214, 150, 255])); });
   }
-  call(p, scene, 'ES LEBT!', tip + 10, 62, time - 5, 3, { size: 2, colour: SLIME });
   const { here, x, down, walks, right } = guest(time, 9, 39.5, 146, false, 6, 8, 13), scared = time > 20 && time < 26, dry = ramp(time, 26, 26.8) * (1 - ramp(time, 35, 36)), step = walks ? Math.floor(clock * 3) % 2 : 0, y = FLOOR - 13 + down + (scared ? 3 : 0);
   if (!here) return;
   onstage(p, () => {
@@ -96,7 +90,6 @@ function paintCreature(p, scene, { time }) {
       range(5, row => rect(10 - Math.round((row + 1) * 1.6 * dry), -9 + row, Math.round((row + 1) * 1.6 * dry) * 2 + 1, 1, dim(row % 2 ? [255, 190, 214] : [250, 120, 160])));
     }
   });
-  call(p, scene, 'UAAAH!', x + 4, y - 14, time - 14.5, 2.6, { colour: SLIME });
   call(p, scene, 'MAMA!', x + 4, y - 12, time - 20.8, 2.4);
   if (dry === 1) love(p, x + 3, y - 12, time - 28), love(p, x + 9, y - 13, time - 30), tune(p, scene, x + 16, y - 6, 2, 2);
 }
@@ -116,14 +109,14 @@ function paintUmbrellas(p, scene, { time, takes }) {
     });
     // The puddle splashes at every landing
     if (!walks && !lifts && hop < 0.45) range(6, n => p.faded(0.9 - hop, () => p.dot(dx + 2 + (n - 2.5) * (1.4 + hop * 5), FLOOR - 1 - Math.sin(hop * 3) * (2 + n % 2 * 2), [206, 226, 250])));
-    if (i === 1) call(p, scene, 'HUIII!', dx + 2, y - 16, time - 16.5, 3), call(p, scene, 'NOCHMAL!', dx + 2, y - 16, time - 27.6, 2.4);
+    if (i === 1) call(p, scene, 'HUIII!', dx + 2, y - 16, time - 16.5, 3);
   });
   if (time > 7 && time < takes - 9) tune(p, scene, 170, FLOOR - 14, 2, 2);
 }
 
 const SNAIL = ['.sss..e.', 'sttts.e.', 'ststsbb.', '.bbbbbb.'], TRACK = [113, 156], RACERS = [RED, [92, 142, 200], [150, 190, 80]];
 
-/** The great race on the balustrade. The last one has thought of something. */
+/** The great race along the terrace. The last one has thought of something. */
 function paintSnails(p, scene, { time, takes }) {
   const { clock } = scene, dim = scene.dim(0, 0.15), [from, to] = TRACK, seen = shown(time, takes, 1.5), starts = 6, burst = 26, ends = 29, line = FLOOR - 4, won = time > ends;
   p.faded(seen, () => {
@@ -140,9 +133,6 @@ function paintSnails(p, scene, { time, takes }) {
       if (i === 0) call(p, scene, 'ZZZ', x + 6, y - 9, time - 20.5, 4);
     });
   });
-  call(p, scene, 'LOS!', from + 6, FLOOR - 16, time - starts + 0.4, 1.8);
-  call(p, scene, 'ZISCH!', to - 22, FLOOR - 17, time - burst - 0.5, 2, { size: 2, colour: [255, 214, 92] });
-  call(p, scene, 'GEWONNEN!', to + 2, FLOOR - 22, time - ends - 1.6, 4, { colour: [190, 255, 160] });
 }
 
 /* ---------- River ---------- */
@@ -162,7 +152,6 @@ function paintCarp(p, scene, { x: start, time, takes }) {
   }));
   splash(p, scene, x + 4, line, time - 1), splash(p, scene, x + 4, line, time - dives - 0.5, 1.6);
   shout(p, scene, 'IGITT!', x + 4, line - 18, time - 3.4, 1.8);
-  shout(p, scene, 'NASS!', x + 4, line - 18, time - 5.4, 1.7);
   if (sings) tune(p, scene, x + 14, line - 10, 2, 2);
 }
 
@@ -178,9 +167,6 @@ function paintYeti(p, scene, { time, takes, turn }) {
   rect(-3, flies ? 11 : 12, 15, 1, dim(WOOD)), rect(12, flies ? 10 : 11, 1, 1, dim(WOOD)), rect(8, 5, 1, flies ? 5 : 7, dim(STEEL));
   rect(-3, 4 + Math.floor(clock * 6) % 2, 3, 1, dim(RED)), rect(-5, 4 + Math.floor(clock * 6 + 1) % 2, 2, 1, dim(RED));
   if (!flies) range(12, i => { const age = chance(i + scene.tick, 491); p.faded(1 - age, () => rect(-4 - Math.round(age * 12), 12 - Math.round(Math.sin(age * 2.6) * 6 * chance(i, 492)), 2, 1, WHITE)); });
-  const cries = (goal - edge) / takes, over = at => time - (at - edge) / cries + 0.6;
-  call(p, scene, 'JUHU!', MILL.x, crest(MILL.x) - 62, over(MILL.x), 2.2);
-  call(p, scene, 'HUI!', 56, crest(56) - 48, over(56), 1.8);
 }
 
 const FLOCK = ['#.........#.#.........#', '##.......#####.......##', '####.....#####.....####', '######..#######..######', '#######################', '#######################', '.#####.#########.#####.', '..###...#######...###..', '...#.....#####.....#...', '...........#...........'];
@@ -200,5 +186,4 @@ function paintBats(p, scene, { x: place, time, takes }) {
   // It has a look around and winks
   const seen = ramp(time, 11.5, 12) * (1 - ramp(time, takes - 9.6, takes - 9.2));
   if (seen) p.faded(seen, () => [-1, 1].forEach(side => p.rect(x + side * 4 - 1, y - 3 + (side > 0 && time > 18 && time < 18.6 ? 1 : 0), 3, side > 0 && time > 18 && time < 18.6 ? 1 : 3, [255, 226, 110]).rect(x + side * 4 + Math.round(Math.sin(time)), y - 2, 1, 1, INK).rect(x + side * 2, y + 4, 1, 2, WHITE)));
-  shout(p, scene, 'BUH!', x, y + (above ? -26 : 26), time - 14, 2.4, { size: 2, colour: [214, 180, 255] });
 }

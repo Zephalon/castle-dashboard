@@ -2,14 +2,16 @@
 import { CHIMNEY, PANELS, PLACES, SIZE, SPIRES, TERRACE, WATER, drawLand, shades } from './castle.js';
 import { Clouds } from './clouds.js';
 import { paintClock, paintCountdown } from './clock.js';
+import { DEPTH, drawDepths, paintDepths } from './depths.js';
 import { paintDragon } from './dragon.js';
-import { paintFacade, paintYard } from './festive.js';
+import { paintFacade, paintTreeLights, paintYard } from './festive.js';
 import { paintRiverGuests, paintSkyGuests } from './guests.js';
+import { speak } from './letters.js';
 import { NIGHT, drawLight, drawRays, illuminate, milky, paintGlitter, paintLamps, paintWindows, switchLights, townglow } from './lights.js';
 import { Mountains } from './mountains.js';
 import { GLOW, INK, Layer, Painter, Plane, WHITE, bayer, chance, clamp, mirrored, mix, random, range, step } from './pixels.js';
 import { paintRooms } from './rooms.js';
-import { paintAdrift, paintAurora, paintDrift, paintFlock, paintGarden } from './seasons.js';
+import { paintAdrift, paintAurora, paintDrift, paintFlock, paintGarden, paintPumpkins } from './seasons.js';
 import { paintBank, paintFarVillage, paintPath, paintVillage } from './village.js';
 import { Visitors } from './visitors.js';
 import { Moments } from './moments.js';
@@ -38,7 +40,7 @@ const STARS = starsAt(190);
  * terrace, gate and river, and whatever passes in front of it (boats, rain).
  * Some never show more than a part of the picture [left, top, right, bottom], counted from the corner of the castle. The smaller a canvas is, the less there is to put together.
  */
-const ALL = Infinity, PLANES = { far: null, middle: null, land: [-ALL, 98, ALL, ALL], bank: [-ALL, 112, ALL, ALL], towers: [130, 0, 290, 116], hall: null, corners: null, wall: null, fore: null };
+const ALL = Infinity, WHOLE = [-ALL, -ALL, ALL, ALL], CLOSE = 0.8, PLANES = { far: WHOLE, middle: WHOLE, land: [-ALL, 98, ALL, ALL], bank: [-ALL, 112, ALL, ALL], towers: [130, 0, 290, 116], hall: WHOLE, corners: WHOLE, wall: WHOLE, fore: WHOLE };
 const CASTLE = ['towers', 'hall', 'corners'];     // its parts, each one with a layer of the same name
 /** Light on the layers: how much their outlines catch of it, and how much air lies before them. */
 const LIGHT = { hills: { shine: 0.5 }, land: { shine: 0.8 }, bank: { shine: 0.8 }, towers: { shine: 1, haze: 0.1 }, hall: { shine: 1 }, corners: { shine: 1 }, eaves: {}, front: { shine: 0.8 }, river: {} };
@@ -57,6 +59,7 @@ const stock = () => ({
   front: new Layer(),          // terrace and gate
   river: new Layer(),
   ice: new Layer(),
+  below: new Layer(),          // the world below the water line, see depths.js
   mountains: new Mountains(),
   rainbow: new Painter(),
   rays: new Painter(),
@@ -71,6 +74,8 @@ export class Scene {
   constructor(canvas) {
     this.view = new Plane(canvas);
     this.planes = Object.fromEntries(Object.keys(PLANES).map(name => [name, this.view]));   // usually everything is on one canvas, see `split()`
+    this.deep = this.open = 0;    // rows of the river that show below its surface, and how many of them no menu covers
+    this.full = 0;                // rows of the whole picture, `height` ends just below the water line at the front
     this.margin = this.sink = 0;  // columns at both sides and rows above and below that are out of sight
     Object.assign(this, stock());
     this.other = null;            // the same for the size before this one, see `change()`
@@ -91,6 +96,7 @@ export class Scene {
     this.numbered = false;    // shows numbers and signals of the services
     this.state = null;
     this.quiet = [];          // areas with text, no stars there
+    this.words = [];          // what is called in this picture, see letters.js
   }
 
   /**
@@ -103,29 +109,39 @@ export class Scene {
     this.glass = new Painter();   // what stands just above the river once more in one piece, for the reflection
   }
 
-  /** Fits the grid into the given area (CSS pixels), `headroom` stays free above the castle. A drawn pixel always covers whole device pixels, `back` makes it that much smaller and shows more of the country. */
-  resize(width, height, headroom = 0, back = 0, ratio = window.devicePixelRatio || 1) {
-    const unit = Math.max(1, Math.floor(Math.min(width * ratio / SIZE.terrace, (height - headroom) * ratio / SIZE.tall)) - back);
-    this.scale = unit / ratio;
+  /**
+   * Fits the grid into the given area (CSS pixels), `headroom` stays free above the castle. A drawn pixel always covers whole device pixels, `back` makes it that much smaller and shows more of the country.
+   * `texts` is what the river below has to leave free at the top, `below` is the part at the bottom where the menu stands: behind it there is only water.
+   */
+  resize(width, height, { headroom = 0, back = 0, texts = headroom, below = 0, ratio = window.devicePixelRatio || 1 } = {}) {
+    const free = height - below, unit = Math.max(1, Math.floor(Math.min(width * ratio / SIZE.terrace, (free - headroom) * ratio / SIZE.tall)) - back);
+    // A good part of the free sky above the castle goes to the fish
+    const spare = pixels => Math.floor(((free - texts) * ratio / pixels - SIZE.tall) * DEPTH.share), wet = pixels => spare(pixels) >= (below ? DEPTH.menu : DEPTH.least);
+    // A little step back if there is water to see then
+    const drawn = range(unit - Math.ceil(unit * CLOSE) + 1, i => unit - i).find(wet) ?? unit;
+    this.scale = drawn / ratio;
     this.width = Math.ceil(width / this.scale) + 2 * this.margin;
-    this.height = Math.ceil(height / this.scale) + 2 * this.sink;
+    this.full = Math.ceil(height / this.scale) + 2 * this.sink;
     this.left = Math.floor(this.width / 2) - SIZE.width / 2;
+    this.open = wet(drawn) ? Math.min(DEPTH.most, spare(drawn)) : 0;
+    this.deep = this.open + Math.floor(below / this.scale);
+    this.height = this.full - this.deep;
     this.top = this.height - this.sink - SIZE.height;
-    if (this.place) for (const [name, area] of Object.entries(PLANES)) if (area) {
-      const whole = [this.width, this.height], [left, top, right, bottom] = area.map((value, i) => clamp(value + (i % 2 ? this.top : this.left), 0, whole[i % 2])), { style } = this.planes[name].canvas;
+    if (this.place) for (const [name, area] of Object.entries(PLANES)) {
+      const whole = [this.width, name === 'fore' ? this.full : this.height], [left, top, right, bottom] = area.map((value, i) => clamp(value + (i % 2 ? this.top : this.left), 0, whole[i % 2])), { style } = this.planes[name].canvas;
       this.planes[name].crop(left, top, right, bottom);
       Object.entries({ left, top, width: right - left, height: bottom - top }).forEach(([side, value]) => { style[side] = `${value * this.scale}px`; });
     }
   }
 
   get size() {
-    return `${this.width} ${this.height}`;
+    return `${this.width} ${this.height} ${this.full}`;
   }
 
   /** Whatever turns slowly into its next version. */
   get layers() {
-    const { sky, hills, land, bank, castle, eaves, front, river, ice, clouds, mountains, glass } = this;
-    return [sky, hills, land, bank, castle, eaves, front, river, ice, ...clouds.layers, mountains.still, ...glass ? CASTLE.map(name => this[name]) : []];
+    const { sky, hills, land, bank, castle, eaves, front, river, ice, below, clouds, mountains, glass } = this;
+    return [sky, hills, land, bank, castle, eaves, front, river, ice, below, ...clouds.layers, mountains.still, ...glass ? CASTLE.map(name => this[name]) : []];
   }
 
   /** The picture has another size now. The old one stays in stock: a tablet is soon turned back, and then everything is there at once. */
@@ -209,6 +225,8 @@ export class Scene {
     for (let y = WATER; y < SIZE.height + this.sink; y++) {
       for (let x = -left; x < width - left; x++) this.river.dot(x, y, depths[Math.floor(clamp((y - WATER) / 18) * (WATER_BANDS - 0.01) + bayer(x, y))]);
     }
+    drawDepths(this);
+    yield;
     drawLight(this);
     yield;
     for (const name in LIGHT) {
@@ -339,6 +357,7 @@ export class Scene {
   paint() {
     if (!this.state || this.form !== this.size) return;
     this.clock = Date.now() / 1000;
+    this.words = [];
     this.blown += this.state.wind;
     this.heaven = this.look();
     const { turning } = this;
@@ -353,7 +372,7 @@ export class Scene {
     this.moments.move(this);
     const { view, width, height, left, top, windows, planes, planes: { far, middle, land, bank, towers, hall, corners, wall, fore } } = this, split = far !== view, { festive } = this.state;
     if (split) this.place();
-    for (const p of new Set(Object.values(planes))) p.reset(width, height);
+    for (const p of new Set(Object.values(planes))) p.reset(width, p === fore ? this.full : height);
     far.stamp(this.sky.shown);
     this.paintHeavens(far);
     this.mountains.cast(middle.stamp(this.hills.shown), this, 112, 0.13);
@@ -377,7 +396,7 @@ export class Scene {
     for (const [p, , names] of parts) {
       this.windows = windows.filter(({ id }) => names.includes(PLACES[id].plane));
       paintWindows(p, this, names.join());
-      if (names.includes('hall')) this.paintPanels(p), paintClock(p, this);
+      if (names.includes('hall')) this.paintPanels(p), paintClock(p, this), paintPumpkins(p, this), festive && paintTreeLights(p, this);
       paintRooms(p, this);
       if (festive) paintFacade(p, this, names);
       if (names.includes('towers')) paintLookout(p, this);
@@ -410,6 +429,7 @@ export class Scene {
     paintGateShow(wall.origin(left, top), this);
     this.watch.paintRiver(fore.origin(left, top), this);
     this.touch.paint(this, 'front');
+    paintDepths(fore, this, p => (this.moments.paint(p, this, 'depths'), this.touch.paint(this, 'depths')));
     fore.origin();
     this.paintFog(wall.origin());
     if (split) {
@@ -421,7 +441,9 @@ export class Scene {
     // Nobody can read them on a castle that jumps
     if (this.numbered) this.state.order.forEach((id, index) => PLACES[id] && planes[PLACES[id].plane].origin(left, top).faded(this.visitors.still(), p => this.paintBadge(p, id, index + 1)));
     paintCountdown(fore, this);
-    this.paintAir(fore.origin());
+    if (this.deep) fore.origin().within([[0, 0, width, top + SIZE.height]], () => this.paintAir(fore));
+    else this.paintAir(fore.origin());
+    speak(fore, this);
     this.tick++;
   }
 

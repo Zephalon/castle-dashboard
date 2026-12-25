@@ -61,7 +61,7 @@ export function paintWindows(p, scene, part) {
 /** Is the lamp number `i` on the wall of the terrace on? They go on one after the other. */
 const burns = (i, dusk) => dusk > 0.42 + chance(i, 74) * 0.2;
 
-/** Late at night the lamps on the wall burn low. Two torches light the gate, and the lower windows shine on the balustrade. */
+/** Late at night the lamps on the wall burn low. Two torches light the gate, and the lower windows shine on the terrace. */
 export function paintLamps(p, scene) {
   const { clock, state } = scene, dusk = shine(state), iron = scene.dim()([92, 84, 96]), weak = state.rooms.late ? 0.6 : 1;
   if (dusk > 0.3) p.within([[TERRACE.left, TERRACE.top - 4, TERRACE.right - TERRACE.left, 8]], () => shed(p, scene, 'terrace', lit(scene.windows).filter(({ y }) => y === GROUND), dusk, [[0, 2, 9, 0.3]]));

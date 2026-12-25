@@ -44,7 +44,8 @@ function paintCuckoo(p, scene, { time, calls, asleep, right, cheers }) {
   const rows = asleep && !cheers ? BIRD.dozes : says ? BIRD.calls : BIRD.sits, colours = tinted(tinted(COLOURS, dim), colour => mix(inside, colour, before ? 1 : out));
   const bird = () => facing(p, left - 1, top + height - rows.length + (before ? 1 : 0), rows[0].length, right).sprite(says ? 1 : 0, says && !asleep ? 1 : 0, rows, colours);
   before ? bird() : p.within([[left, top, width, height]], bird);
-  range(calls, i => call(p, scene, cheers ? 'PROSIT!' : asleep ? 'PSST!' : 'KUCKUCK!', MIDDLE + (i % 2 === (right ? 0 : 1) ? 1 : -1) * 30, top - 19 - i % 3 * 3, time - CALLS - i * SAYS, 1.15, { colour: YELLOW }));
+  // Only the first time, after that everybody knows
+  call(p, scene, cheers ? 'PROSIT!' : asleep ? 'PSST!' : 'KUCKUCK!', MIDDLE + (right ? 30 : -30), top - 19, time - CALLS, 1.4, { colour: YELLOW });
   if (says && !asleep) tune(p, scene, MIDDLE + (right ? 8 : -9), top - 1, right ? 2 : -2, 2);
 }
 

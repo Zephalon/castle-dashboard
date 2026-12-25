@@ -34,8 +34,9 @@ Fast alles im Bild antwortet auf Finger oder Maus, auf der Startseite und im Kin
 
 ![Neun Antworten auf Antippen: Fenster, Tor, Fluss, Drache, Sonne, Mond, Fenster um Mitternacht, Hügel bei Frost und Eis](antippen.png)
 
-- Schloss: Fenster schalten für zwei Minuten ihr Licht um, und jemand winkt. Aus Dächern und Mauern fliegen Tauben auf, das Tor ist kitzlig, der Wachmann ruft. Ein Tipp auf die Uhr holt den Kuckuck heraus.
+- Schloss: Fenster schalten für zwei Minuten ihr Licht um, und jemand winkt. Aus Dächern und Mauern fliegen Tauben auf, das Fallgitter am Tor rasselt, der Wachmann ruft. Ein Tipp auf die Uhr holt den Kuckuck heraus.
 - Fluss: Ringe und Spritzer, manchmal springt ein Goldfisch. Auf dem Eis knackt es.
+- Unter Wasser: Blasen steigen auf, und die Fische nehmen Reißaus.
 - Land: Die Kirche läutet, die Mühle dreht sich schneller, auf den Hügeln wachsen Blumen oder bei Frost ein Schneemann, der Drache niest, die Berge antworten.
 - Himmel: Luftballon oder Sternschnuppe, Sonne und Mond bekommen ein Gesicht.
 - Auf der Startseite haben die Links am Schloss Vorrang. Der Live-Hintergrund bekommt keine Berührungen, und wer weniger Bewegung eingestellt hat, sieht ein stehendes Bild ohne Antworten.

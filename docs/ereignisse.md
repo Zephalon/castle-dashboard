@@ -4,22 +4,32 @@ Wer wann im Bild erscheint und wovon das abhängt. [Zurück zur Übersicht](../R
 
 ## Wie oft kommt was?
 
-`public/events.js` ordnet jedes Ereignis einer von drei Stufen zu. Zum Umsortieren dort nur das Wort `often`, `regular` oder `seldom` tauschen. Das Wetter verschiebt die Chancen innerhalb der Stufe. Große Auftritte und kleine Szenen werden stattdessen ausgelost, siehe [Der gemeinsame Takt](#der-gemeinsame-takt).
+`public/events.js` ordnet jedes Ereignis einer von vier Stufen zu. Zahme Szenen dürfen sich oft wiederholen, die großen Spektakel bleiben etwas Besonderes. Zum Umsortieren dort nur das Wort `often`, `regular`, `seldom` oder `rare` tauschen. Das Wetter verschiebt die Chancen innerhalb der Stufe.
 
-| Stufe | Normal | Kindermodus | Ereignisse |
+| Stufe | An wie vielen Tagen? | Kindermodus | Und dann? |
 |---|---|---|---|
-| häufig (`often`) | alle paar Minuten | alle 1 bis 3 Minuten | Drache, Zug, Frachtschiff, Leute am Ufer, Tor, Schritte und Zauber hinter den Fenstern |
-| regelmäßig (`regular`) | mehrmals am Tag | alle paar Minuten bis mehrmals pro Stunde | Dieb, König, Ausguck, Ritterkampf, dazu als große Auftritte: Erfinder mit Flugmaschine, Luftballons, Papierflieger, Flaschenpost, Seiltänzer, Fallschirmspringer, Badeente **K**, Luftschiff, fliegender Teppich, Surfer, Dachbrand mit Löschboot, die [Spektakel](#spektakel) und die [Abenteuer](#abenteuer) |
-| alle paar Tage (`seldom`) | etwa an jedem dritten Tag | täglich | Heißluftballon, dazu als große Auftritte: U-Boot, Seeungeheuer, Hexe, Ufo, Wal, Piraten, Rakete, Krake **K**, Dinosaurier |
+| häufig (`often`) | jeden Tag | jeden Tag | immer wieder |
+| regelmäßig (`regular`) | jeden Tag | jeden Tag | mehrmals |
+| selten (`seldom`) | an jedem dritten | an zwei von drei | ein paar Mal |
+| sehr selten (`rare`) | an einem von sieben | an jedem dritten | nur wenige Male |
 
-**K** heißt: nur im Kindermodus (`CHILDREN` in `events.js`). Das gilt für reinen Klamauk und für alles, was Lärm macht oder das ganze Schloss auf den Kopf stellt. Vier davon dürfen an ihren Festtagen auf beide Seiten (`except`): das Lebkuchenschloss vom 1. Dezember bis 6. Januar, der Kanonensalut an Silvester und Neujahr, Riesengespenst und Schrumpfzauber an Halloween und in der Walpurgisnacht.
+Große Auftritte und kleine Szenen werden ausgelost, siehe [Der gemeinsame Takt](#der-gemeinsame-takt). `weight` in `TIERS` ist dabei ihr Gewicht.
 
+| | häufig (`often`) | regelmäßig (`regular`) | selten (`seldom`) | sehr selten (`rare`) |
+|---|---|---|---|---|
+| Eigener Rhythmus | Drache, Frachtschiff, Leute am Ufer, Schritte hinter den Fenstern, Zauber im Turm, Zug | Ausguck, Dieb, Heißluftballon, König, Ritterkampf | – | Tor mit Gesicht **N** |
+| Große Auftritte | Fallschirmspringer, Fliegender Teppich, Flugmaschine, Luftballons, Luftschiff, Papierflieger, Seiltänzer, Surfer | Badeente **K**, Drachenstaffel, Flaschenpost, U-Boot, Wal | Besenball, Dachbrand, Dinosaurier, Disco **K**, Fliegender Zug, Hauspokal **K**, Hexe, Krake **K**, Lebkuchenschloss **K**, Piraten, Rakete, Schutzzauber, Seeungeheuer, Ufo, Zeitreise | Asteroid, Belagerung **N**, Bohnenranke, Brücke mit Feuerdämon **N**, Flammendes Auge **N**, Große Flut, Kalte Gestalten **N**, Riese **K**, Riesenelefant **K**, Riesengespenst **K**, Riesenschlange **N**, Schloss aus Klötzen **K**, Schloss hebt ab **K**, Schloss niest **N**, Schrumpfzauber **K**, Vulkan, Zuckerriese **K** |
+| Kleine Szenen | Bootsfahrt, Bäcker, Don Quijote, Eule, Eulenpost, Fanfaren, Fledermäuse, Frau Holle, Froschkönig, Frühsport, Gestiefelter Kater, Glühwürmchen, Große Wäsche, Hahn, Hase und Igel, Himmelslaternen, Hofnarr, Karpfen, Milchfrau, Minnesänger, Mäuse-Regatta, Nachtwächter, Otter, Rapunzel, Regenschirmtanz, Robbe, Schmied, Schneckenrennen, Schneeballschlacht, Schornsteinfeger, Schwimmende Lichter, Schwäne, Schäfchen, Seifenblasen, Sieben Zwerge, Signalfeuer, Sternbild, Storch, Wettschießen, Wildhüter, Wolkenbilder, Zauberschach | Angebrannter Kuchen **K**, Angler mit Schatz **K**, Brief mit Gebrüll **K**, Dreiköpfiger Hund, Feuerspucker, Fliegendes Auto, Geburtstag mit Feuerdrache, Geisterwagen, Geschöpf aus dem Turm, Gitarre beim Ball, Kanonensalut **K**, Lauf durch den Pfeiler, Mädchen mit den Schwefelhölzern **N**, Neun Wanderer, Phönix, Rumpelstilzchen, Schlossgespenst, Schreiende Alraune **K**, Schwebebrett, Schwebende Feder **K**, Sprechender Hut, Stadtmusikanten, Tarnumhang, Tür mit Rätsel, Yeti, Zauberduell | Gespenst in der Falle **K**, Münchhausen, Schwarzer Reiter **N** | – |
+| Im tiefen Wasser und aus Klötzen | Gassi mit Schnecke, Haus aus Klötzen, Klarinette, Meerjungfrau, Quallenjagd, Schwarm gegen Hai, Seepferdchenrennen **K**, Taucher, Walgesang | Acht Arme, Fahrstunde **K**, Grüner Schleicher, Tauchkugel, Violettes Tor | Geisterschiff **N** | – |
+
+- **K** heißt: nur im Kindermodus (`CHILDREN` in `events.js`). Das gilt für reinen Klamauk und für vieles, was Lärm macht oder das ganze Schloss auf den Kopf stellt. Vier davon dürfen an ihren Festtagen auf beide Seiten (`except`): das Lebkuchenschloss vom 1. Dezember bis 6. Januar, der Kanonensalut an Silvester und Neujahr, Riesengespenst und Schrumpfzauber an Halloween und in der Walpurgisnacht.
+- **N** heißt: nur auf der normalen Seite (`GROWNUPS`). Das gilt für alles, was düster ist oder Zähne hat, auch für das lebendige Tor.
 - Nachts ist weniger los: Von 23 bis 5 Uhr bleibt etwa ein Fünftel der kleinen Szenen, Züge, Schiffe und Spaziergänger übrig, davor und danach geht es allmählich über (`REST` in `events.js`). An Halloween, in der Walpurgisnacht, zu Neujahr und beim Feuerwerk gilt das nicht.
 - Wetter: Der Erfinder startet nur bei Tag, trocken und unter 6 m/s Wind. Flaschenpost kommt öfter nach Regen und bei Wind, U-Boot bei Nebel und Regen, das Seeungeheuer bei Gewitter, Nebel und Dunkelheit, das Ufo bei klarem Sternenhimmel, die Hexe bei Wind, Gewitter und sicher an Halloween und in der Walpurgisnacht.
 - Surfer: nur im Sommer bei Tag, ohne Gewitter und Nebel. Ab 3,5 m/s Wind mit Segel, sonst auf der Welle des Frachtschiffs.
 - Ritter: kämpfen auf der Terrasse, bei Regen selten, bei Gewitter und solange ein Dieb unterwegs ist nie.
 - Dachbrand: Ein Funke aus dem Kamin steckt das Dach an, Diener schütten Eimer, das Löschboot löscht vom Fluss aus. Nur trocken, unter 9 m/s Wind und bei offenem Fluss, nicht zusammen mit König, Dieb oder Torspiel. Er ist nur Theater und kein Alarm: Ein ausgefallener Dienst zeigt sich weiter an dunklen Fenstern und roter Nummer.
-- Tor: Das Gesicht schaut jedem nach und schläft nachts. Alle zehn Minuten, im Kindermodus alle zwei, öffnet es sich und lässt etwas heraus. Je mehr Pi-hole blockt, desto tiefer hängen die Zähne.
+- Tor: Je mehr Pi-hole blockt, desto tiefer hängt das Fallgitter. Nur an etwa einem Tag der Woche bekommt das Tor für einen Moment Augen und Maul und lässt etwas heraus, im Kindermodus nie.
 - König: tritt bei Tageslicht aus einer Tür neben dem Tor und winkt, bei Regen selten und dann mit Schirm, nie bei Gewitter oder solange ein Dieb unterwegs ist. Der Wachmann nimmt vor ihm Haltung an.
 - Ausguck: ein Wachmann steigt auf den mittleren Turm und schaut mit dem Fernglas zu beiden Seiten, bei Nebel und Regen seltener, bei Gewitter nie.
 - Zirkus und Markt (`CYCLE` in `fair.js`): rechts am Ufer, alle 8 Tage zwei Tage Zirkus (März bis November) und dazwischen ein Markttag, im Kindermodus alle 4 Tage. Im Advent bis 23. Dezember Weihnachtsmarkt statt Zirkus. Bei Gewitter und ab 11 m/s Wind geschlossen. Auf schmalen Bildschirmen ist neben dem Schloss kein Platz dafür.
@@ -50,7 +60,7 @@ Große Auftritte, bei denen das Schloss selbst mitspielt. Das kleine Schlossgesp
 | Auftritt | Was passiert | Wann |
 |---|---|---|
 | Riesengespenst **K** | wächst hinter dem Schloss in die Höhe, erschreckt es so, dass die Dächer hüpfen, und winkt zum Abschied | nachts ohne Gewitter, sicher an Halloween und in der Walpurgisnacht |
-| Schloss niest **K** | das Gesicht über dem Tor kneift die Augen zu, dann fliegen alle Dächer hoch | 6 bis 23 Uhr, ohne Gewitter |
+| Schloss niest **N** | das Gesicht über dem Tor kneift die Augen zu, dann fliegen alle Dächer hoch | 6 bis 23 Uhr, ohne Gewitter |
 | Disco **K** | Spiegelkugel, bunte Fenster, das Schloss tanzt im Takt | abends im Dunkeln bis 23 Uhr, trocken |
 | Lebkuchenschloss **K** | wird mit Zuckerguss überzogen und angeknabbert | 6 bis 23 Uhr, in der Weihnachtszeit öfter |
 | Schloss hebt ab **K** | Countdown, Flammen, eine Drehung in der Luft und sanfte Landung | 6 bis 23 Uhr, ohne Gewitter und Nebel |
@@ -69,7 +79,7 @@ Solange das Schloss verzaubert ist, blenden sich die Nummern der Dienste aus.
 
 ## Kleine Szenen
 
-An fünf Orten passiert etwas Kleines: Türme, Terrasse, Fluss, Ufer und Himmel. An jedem Ort läuft höchstens eine Szene. Chancen und Wetter stehen am Ende der Tabelle in `events.js`, die Szenen in `moments.js` und `tales.js`, die mit Feuer in `flames.js`, einige weitere in `fables.js` und `capers.js`.
+An sechs Orten passiert etwas Kleines: Türme, Terrasse, Fluss, Ufer, Himmel und unter Wasser. An jedem Ort läuft höchstens eine Szene. Chancen und Wetter stehen am Ende der Tabelle in `events.js`, die Szenen in `moments.js` und `tales.js`, die mit Feuer in `flames.js`, einige weitere in `fables.js` und `capers.js`.
 
 ![Zwanzig kleine Szenen](szenen.png)
 
@@ -98,7 +108,7 @@ An fünf Orten passiert etwas Kleines: Türme, Terrasse, Fluss, Ufer und Himmel.
 | Terrasse | Hofnarr jongliert mit fünf Bällen | bei Tageslicht und trocken |
 | | Minnesänger, bekommt eine Rose oder einen Eimer Wasser | ab dem späten Nachmittag bis 23 Uhr, trocken |
 | | Sieben Zwerge, im Dunkeln mit Laternen | 6 bis 23 Uhr, eher morgens und abends |
-| | Bremer Stadtmusikanten | alle paar Tage |
+| | Bremer Stadtmusikanten | 6 bis 23 Uhr |
 | | Schneeballschlacht | Dezember bis Februar und bei Frost |
 | | Kanonensalut, der letzte Schuss mit Blumen **K** | bei Tageslicht und trocken, an Silvester und Neujahr deutlich öfter |
 | | Feuerspucker mit Fackeln | ab der Dämmerung bis 23 Uhr, trocken |
@@ -108,7 +118,7 @@ An fünf Orten passiert etwas Kleines: Türme, Terrasse, Fluss, Ufer und Himmel.
 | | Bäcker bringt frische Brötchen, die Vögel zahlen ihren Anteil | 6 bis 10 Uhr, trocken |
 | | Frühsport der Wachen, einer schläft dabei ein | 6 bis 10 Uhr, bei Tageslicht und trocken |
 | | Kinder tanzen mit Schirmen in den Pfützen, eins hebt ab | bei Tageslicht und Regen |
-| | Schneckenrennen auf der Balustrade | bei Regen und Nebel, sonst selten |
+| | Schneckenrennen auf der Terrasse | bei Regen und Nebel, sonst selten |
 | Fluss | Froschkönig fängt eine Fliege | ab 6 °C, bei Regen öfter |
 | | Zwei Schwäne, deren Hälse ein Herz bilden | bei Tageslicht und trocken, nicht auf Eis |
 | | Mäuse-Regatta in Nussschalen | 6 bis 23 Uhr, im Dunkeln mit Laternen |
@@ -120,12 +130,12 @@ An fünf Orten passiert etwas Kleines: Türme, Terrasse, Fluss, Ufer und Himmel.
 | | Schäfchen zählen am Hügel | nachts, trocken |
 | | Schmied im Gewölbe unter der Terrasse | 6 bis 23 Uhr, bei Regen öfter |
 | | Rumpelstilzchen tanzt ums Feuer | nachts, trocken |
-| | Mädchen mit den Schwefelhölzern, hier mit gutem Ende | an Winterabenden bis 23 Uhr, zu Weihnachten öfter |
+| | Mädchen mit den Schwefelhölzern, hier mit gutem Ende **N** | an Winterabenden bis 23 Uhr, zu Weihnachten öfter |
 | | Don Quijote gegen die Windmühle | bei Tageslicht und trocken |
 | | Glühwürmchen bilden ein Herz | Juni und Juli, nachts, trocken, unter 5 m/s Wind |
 | | Yeti auf Skiern springt über die Windmühle | bei Schnee und strengem Frost, bei Tageslicht |
 | | Milchfrau mit tropfendem Wagen und einem Zug Katzen | 6 bis 10 Uhr, ohne Gewitter |
-| Himmel | Baron Münchhausen auf der Kanonenkugel | alle paar Tage, trocken |
+| Himmel | Baron Münchhausen auf der Kanonenkugel | an jedem dritten Tag, trocken |
 | | Wolke als Schaf, Herz, Wal, Krone oder Drache | bei Tag und nicht zu trübem Himmel |
 | | Himmelslaternen steigen auf | nachts bis 23 Uhr, trocken, unter 4 m/s Wind, an Silvester deutlich öfter |
 | | Signalfeuer von Gipfel zu Gipfel, das Schloss antwortet | nachts, trocken und nicht zu trüb |
@@ -136,7 +146,7 @@ Bei Gewitter sind von diesen nur der Schmied und das Geschöpf aus dem Turm unte
 
 ## Abenteuer
 
-Drei Pakete, die sich vor großen Geschichten verbeugen: eine Schule für Zauberei, ein Kinoabend und ein Ring. Alles ist selbst gezeichnet, Namen und Originalbilder kommen nicht vor. Gesprochen wird kaum, höchstens ein, zwei Ausrufe pro Szene. Ausgelost werden sie zusammen mit allen anderen.
+Vier Pakete, die sich vor großen Geschichten verbeugen: eine Schule für Zauberei, ein Kinoabend, ein Ring und eine Welt aus Klötzen. Eine fünfte Verbeugung schwimmt [unter Wasser](#unter-wasser). Alles ist selbst gezeichnet, Namen und Originalbilder kommen nicht vor. Gesprochen wird fast nie, höchstens ein Ausruf pro Szene. Ausgelost werden sie zusammen mit allen anderen.
 
 ![Sechzehn Abenteuer: Besenball, Zug, Schlange, kalte Gestalten, Schutzzauber, Hauspokal, Zeitreise, Zuckerriese, Auge, Brücke, Bäume, Elefant, Frühstück, Rätseltür, Wettschießen und Geburtstag](abenteuer.png)
 
@@ -148,8 +158,8 @@ Drei Pakete, die sich vor großen Geschichten verbeugen: eine Schule für Zauber
 |---|---|---|---|
 | groß | Besenball, Rot gegen Grün, bis jemand die goldene Kugel fängt | 6 bis 23 Uhr, auch bei Regen, unter 9 m/s Wind | |
 | | Eine Dampflok fliegt ums Schloss, ein blaues Auto hinterher | 6 bis 23 Uhr, ohne Gewitter und Nebel | |
-| | Eine Riesenschlange windet sich aus dem Keller um die Türme | 6 bis 23 Uhr, ohne Gewitter | |
-| | Kalte Gestalten löschen jedes Licht, ein Hirsch bringt es zurück | abends im Dunkeln, sicher an Halloween | |
+| | Eine Riesenschlange windet sich aus dem Keller um die Türme | 6 bis 23 Uhr, ohne Gewitter | **N** |
+| | Kalte Gestalten löschen jedes Licht, ein Hirsch bringt es zurück | abends im Dunkeln, sicher an Halloween | **N** |
 | | Die ganze Schule hält eine Kuppel über dem Schloss | 6 bis 23 Uhr, in der Dämmerung öfter | |
 | | Hauspokal mit Bannern, Kerzen und Konfetti | 6 bis 23 Uhr, abends öfter | **K** |
 | klein | Eulenpost, Zauberduell, sprechender Hut (im September öfter), Tarnumhang, Lauf durch den Pfeiler, dreiköpfiger Hund, Zauberschach, Bootsfahrt der Jüngsten, Wildhüter mit Drachenbaby, fliegendes Auto | je nach Szene, meist trocken und 6 bis 23 Uhr | |
@@ -172,11 +182,11 @@ Drei Pakete, die sich vor großen Geschichten verbeugen: eine Schule für Zauber
 
 | Größe | Was passiert | Wann | |
 |---|---|---|---|
-| groß | Ein flammendes Auge sucht die Terrasse ab, zwei Kleine schleichen zum Schornstein | nachts, ohne Gewitter und Nebel | |
-| | Ein Zauberer lässt den Feuerdämon nicht über die Brücke | 6 bis 23 Uhr, abends öfter | |
-| | Belagerung mit Leitern und Rammbock, bis der weiße Reiter und die Bäume kommen | 6 bis 23 Uhr, ohne Gewitter und Nebel | |
+| groß | Ein flammendes Auge sucht die Terrasse ab, zwei Kleine schleichen zum Schornstein | nachts, ohne Gewitter und Nebel | **N** |
+| | Ein Zauberer lässt den Feuerdämon nicht über die Brücke | 6 bis 23 Uhr, abends öfter | **N** |
+| | Belagerung mit Leitern und Rammbock, bis der weiße Reiter und die Bäume kommen | 6 bis 23 Uhr, ohne Gewitter und Nebel | **N** |
 | | Ein Elefant, so hoch wie die Türme, eine Elfe und ein Zwerg, der genau zählt | 6 bis 23 Uhr, ohne Gewitter und Nebel | **K** |
-| klein | Schwarzer Reiter, der gern Möhren hätte | in der Dämmerung, nachts bis 23 Uhr und bei Nebel | |
+| klein | Schwarzer Reiter, der gern Möhren hätte | in der Dämmerung, nachts bis 23 Uhr und bei Nebel | **N** |
 | | Geburtstag mit Feuerdrache und verschwundenem Gastgeber | abends, trocken, im September öfter | |
 | | Tür mit Rätsel | im Dunkeln, trocken | |
 | | Wettschießen, 42 zu 43 | bei Tageslicht, trocken | |
@@ -185,13 +195,51 @@ Drei Pakete, die sich vor großen Geschichten verbeugen: eine Schule für Zauber
 
 Auf schmalen Bildschirmen fehlen außerdem der Wildhüter und der Geisterwagen.
 
+### Welt aus Klötzen
+
+`cubes.js` (groß) und `blocks.js` (klein)
+
+![Große Flut, das Schloss aus Klötzen, der grüne Schleicher, das Haus und das violette Tor](kloetze.png)
+
+| Größe | Was passiert | Wann | |
+|---|---|---|---|
+| groß | Schloss, Sonne und Wolken werden eckig. Drei grüne Schleicher kommen zu nah, ein Baumeister flickt das Loch | 6 bis 23 Uhr, ohne Gewitter und Nebel | **K** |
+| klein | Ein grüner Schleicher pirscht sich an, bis die Katze kommt | 6 bis 23 Uhr, trocken | |
+| | Ein Haus in einer halben Minute, danach ist es wieder weg | 6 bis 23 Uhr, trocken | |
+| | Aus einem violetten Tor spazieren eckige Tiere | 6 bis 23 Uhr, ohne Gewitter | |
+
+## Unter Wasser
+
+Ganz vorn schneidet das Bild den Fluss auf wie ein Aquarium (`depths.js`). Unten ist es so tief, dass kein Boden zu sehen ist: Das Licht verliert sich, nachts leuchten die Quallen. Auf der normalen Seite reicht das Wasser hinter Menü und Fußzeile bis zum Seitenende. Wie viel davon über dem Menü frei bleibt, hängt vom Platz ab (`DEPTH`), auf dem Handy ist es ein schmaler Streifen. Bis zu einem Fünftel darf das Schloss dafür kleiner werden (`CLOSE` in `scene.js`). Bei strengem Frost schwimmt eine Eisdecke obenauf.
+
+![Zwölf Szenen unter Wasser: Quallenjagd, Gassi mit Schnecke, Klarinette, Fahrstunde, Taucher, Tauchkugel, Meerjungfrau, Schwarm, Seepferdchen, acht Arme, Walgesang und Geisterschiff](unterwasser.png)
+
+Immer da sind Schwärme, einzelne Fische, Quallen und alle knapp zwei Minuten etwas Großes: Schildkröte, Rochen oder der Schatten eines Wals. Dazu kommen Szenen aus `seabed.js` und `deepsea.js`. Dem Wetter sind sie egal, sie brauchen nur genug Platz über dem Menü:
+
+| Was passiert | Wann | |
+|---|---|---|
+| Ein gelber Schwamm jagt Quallen, bis sie ihn jagen | 6 bis 23 Uhr | |
+| Eine Schnecke geht in einer Seifenblase Gassi | 6 bis 23 Uhr, abends öfter | |
+| Klarinettenkonzert auf einer Schildkröte, die Nachbarn tanzen | 6 bis 23 Uhr, abends öfter | |
+| Eine Fahrstunde, die der Lehrer nicht vergisst | 6 bis 23 Uhr | **K** |
+| Ein Taucher findet mit seiner Lampe eine sinkende Flaschenpost | 6 bis 23 Uhr | |
+| Eine Tauchkugel an der Kette, und die Goldfische schauen hinein | 6 bis 23 Uhr | |
+| Eine Meerjungfrau spielt Harfe, alle Fische schwimmen im Kreis | abends öfter | |
+| Ein Schwarm bildet einen Riesenfisch und schlägt den Hai in die Flucht | immer | |
+| Seepferdchenrennen mit Fröschen im Sattel, einer sitzt verkehrt herum | 6 bis 23 Uhr | **K** |
+| Acht Arme jonglieren mit leuchtenden Perlen | nachts öfter | |
+| Eine Walkuh singt, ihr Kalb übt Purzelbäume | nachts öfter | |
+| Ein Geisterschiff mit brennenden Laternen, über dem Menü ziehen nur Masten und Segel vorbei | nachts und bei Nebel, an Halloween öfter | **N** |
+
+Einmal kommt das Wasser auch nach oben: Bei der großen Flut (`flood.js`) steigt der Fluss bis über die Türme, Wal und Fische schwimmen um das Schloss, und der Wachmann hat an alles gedacht. Nur 6 bis 23 Uhr, ohne Gewitter und Frost.
+
 ## Gäste
 
 Alles hängt nur an Datum, Uhrzeit und Wetter. Deshalb zeigen alle Geräte dasselbe, und Neuladen ändert nichts.
 
 - Fischerboot: angelt von 5 bis 23 Uhr, etwa alle 45 Sekunden beißt etwas, im Kindermodus alle 20. Meist ist es ein Fisch, bei 15 % ein alter Schuh, den der Angler zurückwirft, bei 7 % ein Hai, der das Boot mitzieht, bis die Schnur reißt. Nachts, bei Gewitter und ab 9 m/s Wind liegt es leer am Ufer.
 - Frachtschiff: alle 8 Minuten. Es trägt einen Container pro laufendem Dienst, eine Lücke heißt also: Dienst nicht erreichbar.
-- Heißluftballon: alle paar Tage, nur bei Tageslicht, ohne Regen und Nebel und unter 5,5 m/s Wind.
+- Heißluftballon: mehrmals am Tag, nur bei Tageslicht, ohne Regen und Nebel und unter 5,5 m/s Wind.
 - Enten: tagsüber, von April bis Juli mit Küken.
 - Weihnachtsschlitten: am 24. Dezember nach Einbruch der Dunkelheit, alle 75 Sekunden.
 - Feuerwerk: am 31. Dezember ab 18 Uhr vereinzelt, von 0:00 bis 0:45 Uhr richtig. Die letzten zehn Sekunden des Jahres zählt das Bild groß herunter, danach regnet es Konfetti. Zum Ausprobieren unter „Bild einstellen“ „Silvester“ wählen.
@@ -209,7 +257,7 @@ Auch das hängt nur an Datum, Uhrzeit und Wetter. Termine und Häufigkeiten sind
 - Kuckucksuhr im Giebel: Die Zeiger zeigen die Uhrzeit des Bildes, ab der Dämmerung leuchtet das Zifferblatt. Zur vollen Stunde öffnet sich das Türchen, und der Kuckuck ruft so oft, wie es schlägt, zur halben einmal, im Kindermodus zu jeder Viertelstunde. Von 22 bis 6 Uhr ist er müde und sagt nur „PSST!“.
 - Kirche: schlägt von 7 bis 22 Uhr die volle Stunde, tagsüber fliegen dabei die Tauben auf.
 - Dorffenster: gehen zwischen 21:30 und 1 Uhr nach und nach aus. Unter 6 °C rauchen die Kamine.
-- Jahreslauf: Störche (21. März bis 19. August), Maibaum (Mai), Riesenrad (11. bis 21. Juni), Drachensteigen (15. September bis 14. November bei Wind), Laternenumzug (11. November, 17 bis 20 Uhr), Weihnachtsbeleuchtung (Dezember bis 6. Januar): Lichterketten an Dächern, Türmen, Balustrade, Tor, Büschen, Dorf und Boot, Papiersterne in einigen Fenstern, Stern auf der Kirche und zwei Rehe aus Licht am linken Ufer. Ab der Dämmerung leuchtet alles kräftig.
+- Jahreslauf: Störche (21. März bis 19. August), Maibaum (Mai), Riesenrad (11. bis 21. Juni), Drachensteigen (15. September bis 14. November bei Wind), Laternenumzug (11. November, 17 bis 20 Uhr), Weihnachtsbeleuchtung (Dezember bis 6. Januar): Lichterketten an Dächern, Türmen, Terrasse, Tor, Büschen, Dorf und Boot, Papiersterne in einigen Fenstern, Stern auf der Kirche und zwei Rehe aus Licht am linken Ufer. Ab der Dämmerung leuchtet alles kräftig.
 - Schlossfenster: Alle zweieinhalb Minuten geht jemand durch ein Stockwerk, nachts mit Kerze. Der Magier im Node-RED-Turm zaubert alle fünfeinhalb Minuten. Samstags von 20 bis 23 Uhr ist Ball, ab Mitternacht spukt es eine Viertelstunde, an manchen Tagen sitzt eine Katze in der Gaube. Welche Fenster leuchten, wechselt alle 15 bis 45 Minuten: tagsüber kaum eins, bei trübem Wetter mehr, abends gut die Hälfte, nachts wenige.
-- Ausfall: Die Laterne an der Spitze jedes Gebäudeteils brennt, solange sein Dienst läuft. Fällt er aus, bleibt der Teil dunkel und seine Nummer wird rot. Ohne Pi-hole schließt das Tor die Augen.
+- Ausfall: Die Laterne an der Spitze jedes Gebäudeteils brennt, solange sein Dienst läuft. Fällt er aus, bleibt der Teil dunkel und seine Nummer wird rot. Ohne Pi-hole ist es hinter dem Tor dunkel.
 - Dieb: bei Dunkelheit höchstens alle 45 Minuten, bei Nebel am ehesten, bei Regen seltener, bei Gewitter nie. Der Wachmann vertreibt ihn.

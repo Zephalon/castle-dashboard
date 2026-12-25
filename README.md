@@ -1,16 +1,28 @@
 # castle-dashboard
 
-Startseite für einen Raspberry Pi als lebendiges Pixelbild. Jeder Gebäudeteil des Schlosses steht für einen Dienst im Haus, Himmel, Wetter und Jahreszeit folgen echten Messwerten. Fällt ein Dienst aus, geht in seinem Turm das Licht aus. Jede Minute passiert etwas, und ab und zu etwas Großes.
+Startseite für einen Raspberry Pi als lebendiges Pixelbild. Jeder Gebäudeteil des Schlosses steht für einen Dienst im Haus, Himmel, Wetter und Jahreszeit folgen echten Messwerten. Fällt ein Dienst aus, geht in seinem Turm das Licht aus. Vorn schneidet das Bild den Fluss auf wie ein Aquarium, und das Wasser reicht hinter dem Menü bis zum Seitenende.
 
-![Startseite an einem Sommernachmittag](docs/sommer.png)
+Langweilig wird es nicht: 143 Ereignisse wechseln sich ab, über und unter Wasser. Zahme kommen oft, die großen Spektakel nur an wenigen Tagen.
+
+![Startseite an einem Sommernachmittag, unter Wasser sucht ein Taucher mit seiner Lampe](docs/sommer.png)
 
 | Heiligabend | Gewitter, die Haus-Batterie ist nicht erreichbar |
 |---|---|
 | ![Verschneites Schloss mit Lichterketten](docs/weihnachten.png) | ![Schloss im Gewitter](docs/gewitter.png) |
 
-<img src="docs/kindermodus.png" alt="Kindermodus auf dem Handy" width="260">
+Der Kindermodus kommt ohne Menü aus und hat mehr Platz für die Tiefe. Dort passiert mehr, manches Alberne nur dort und nichts Düsteres.
 
-Der Kindermodus auf dem Handy. Alle Bilder zeigen Beispieldaten.
+![Kindermodus auf dem Tablet am Sommerabend, eine Meerjungfrau spielt Harfe](docs/aquarium.png)
+
+| Startseite auf dem Handy | Kindermodus auf dem Handy |
+|---|---|
+| <img src="docs/handy.png" alt="Startseite auf dem Handy, ein Schwarm schlägt einen Hai in die Flucht" width="260"> | <img src="docs/kindermodus.png" alt="Kindermodus auf dem Handy mit zwei Walen" width="260"> |
+
+Alle Bilder zeigen Beispieldaten.
+
+![Zwölf Szenen unter Wasser, vom Taucher bis zum Geisterschiff](docs/unterwasser.png)
+
+![Große Flut, das Schloss aus Klötzen, grüner Schleicher, Haus und violettes Tor](docs/kloetze.png)
 
 ![Neun Auftritte: Gespenster, Disco, fliegendes und niesendes Schloss, Lebkuchen, Riese, Bohnenranke und Drachenstaffel](docs/spektakel.png)
 
@@ -20,7 +32,7 @@ Der Kindermodus auf dem Handy. Alle Bilder zeigen Beispieldaten.
 
 | Thema | Inhalt |
 |---|---|
-| [Ereignisse](docs/ereignisse.md) | der gemeinsame Takt, Spektakel, Gäste, kleine Szenen, Drache, Dorf und Schloss, mit Häufigkeit und Wetter |
+| [Ereignisse](docs/ereignisse.md) | alle Ereignisse nach Häufigkeit, was nur im Kindermodus oder nur auf der normalen Seite kommt, der gemeinsame Takt, Unterwasserwelt, Wetter |
 | [Wetter, Jahreszeit und Berge](docs/landschaft.md) | was die Messwerte und das Datum im Bild bewirken |
 | [Bedienung](docs/bedienung.md) | was die Farben der Nummern bedeuten, Antippen, Tiefe, Menü „Bild einstellen“, Kindermodus, Installation als App mit HTTPS |
 | [Aufbau](docs/aufbau.md) | welche Datei wofür zuständig ist, Leistung |

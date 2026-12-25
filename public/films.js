@@ -147,5 +147,4 @@ function paintWagon(p, scene, { time, takes }) {
       range(3, i => { const lift = Math.floor(clock * 6 + i) % 2; chap(p, scene, { x: x + 34 + i * 9, right: false, walks: true }, { ...CREW[i % 2], pack: true, cheers: i === 0, lift: FLOOR - PATH + lift }); });
     }
   }));
-  if (x > 4 - left && x < WALL - 20) call(p, scene, 'TATÜ TATA!', x + 13, PATH - 24, time - 4, 3, { colour: [150, 196, 255] });
 }

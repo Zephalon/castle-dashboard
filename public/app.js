@@ -81,17 +81,22 @@ function tablet() {
 /** Fits the pixel grid into the available area and keeps the links on top of the buildings. */
 function fit() {
   const view = $('#view').getBoundingClientRect(), wallpaper = $('.wallpaper');
-  const texts = [$('header'), $('#house')].filter(Boolean).map(node => node.getBoundingClientRect()).filter(box => box.top < view.bottom && box.height);
-  scene.resize(view.width, view.height);
-  // Keep the castle below the texts if they would cover it otherwise
-  const edge = SIZE.castle / 2 * scene.scale, middle = view.left + view.width / 2, covered = wallpaper || texts.some(box => box.right > middle - edge && box.left < middle + edge);
+  // The water goes on behind the menu down to the end of the page
+  const below = menu ? view.bottom - $('nav').getBoundingClientRect().top : 0;
+  const texts = [$('header'), $('#house')].filter(Boolean).map(node => node.getBoundingClientRect()).filter(box => box.top < view.bottom - below && box.height);
+  // Without any room for the river first: would the texts cover the castle at its full size? Then it has to stay below them
+  scene.resize(view.width, view.height, { below, texts: Infinity });
+  const middle = view.left + view.width / 2, beside = () => texts.every(box => Math.max(middle - box.right, box.left - middle) >= SIZE.castle / 2 * scene.scale);
   // The texts of the wallpaper are invisible, but keep the castle as large as in the app. What it leaves free at the bottom for icons counts as well
-  const dock = wallpaper ? root.clientHeight - view.height : 0, headroom = covered ? Math.max(0, ...texts.map(box => box.bottom - view.top - dock)) : 0;
-  scene.resize(view.width, view.height, headroom, tablet() ? 1 : 0);
+  const dock = wallpaper ? root.clientHeight - view.height : 0, headroom = wallpaper || !beside() ? Math.max(0, ...texts.map(box => box.bottom - view.top - dock)) : 0;
+  const size = { headroom, back: tablet() ? 1 : 0, below };
+  scene.resize(view.width, view.height, size);
+  // Now it may be small enough to stand beside them, then there is more room for the river
+  if (headroom && beside()) scene.resize(view.width, view.height, { ...size, texts: 0 });
   const { margin, sink, scale } = scene;
   scene.quiet = wallpaper ? [] : texts.map(box => ({ left: box.left / scale + margin - 2, right: box.right / scale + margin + 2, bottom: (box.bottom - view.top) / scale + sink + 2 }));
   const { style } = $('#stage');
-  for (const name of ['scale', 'margin', 'sink', 'width', 'height', 'left', 'top']) style.setProperty(`--${name}`, scene[name]);
+  for (const name of ['scale', 'margin', 'sink', 'width', 'full', 'left', 'top']) style.setProperty(`--${name}`, scene[name]);
   // How much of the footer and the legend is in view while the page is not scrolled, the menu keeps to it
   for (const [name, node] of [['foot', $('footer')], ['legend', $('nav')]]) {
     const { top = 0, height = 0 } = node?.getBoundingClientRect() ?? {};
@@ -109,7 +114,7 @@ function build() {
   if (!calm.matches && (TILTS || parallax && matchMedia('(hover: hover) and (pointer: fine)').matches)) arrange = deepen(scene, $('#scene'), $('#places'));
   fit();
   const watcher = new ResizeObserver(fit);
-  each('#view, header, #house, footer', part => watcher.observe(part));
+  each('#view, header, #house, nav, footer', part => watcher.observe(part));
   // Where the page can be scrolled only a real click counts, small hands on the picture alone get their answer at once
   if (!calm.matches) addEventListener(document.querySelector('.picture') ? 'pointerdown' : 'click', ({ target, button, clientX, clientY }) => !button && target.closest?.('#view') && !target.closest('a') && scene.touch.tap(scene, clientX, clientY));
   scene.paint();
@@ -162,7 +167,8 @@ function updateScene() {
   const wet = clamp(falling * 6.7), snow = falling > 0 && flakes > 0.5, frost = rain > 0 && snowy || temperature <= 0 ? 2 : month === 11 || month < 2 ? 1 : 0;
   const night = clamp((-altitude - 5) / 8), low = clamp((13 - altitude) / 6) * clamp((altitude + 2) / 3), dry = !falling && mist < 0.3;
   const colours = palette(step(altitude, 0.5), step(cover, 0.05), step((1 - flakes) * wet * (0.35 + falling * 0.65), 0.05));
-  for (const [name, colour] of Object.entries({ sky0: colours.sky0, water1: colours.water1, shade: mix(colours.sky0, INK, 0.5) })) root.style.setProperty(`--${name}`, css(colour));
+  // The page goes on with the colour the picture ends with
+  for (const [name, colour] of Object.entries({ sky0: colours.sky0, water1: scene.deep && scene.water ? scene.water[2] : colours.water1, shade: mix(colours.sky0, INK, 0.5) })) root.style.setProperty(`--${name}`, css(colour));
   $('meta[name=theme-color]')?.setAttribute('content', css(colours.sky0));     // the bar of the browser or of the phone continues the sky
 
   const hours = (hour + now.getMinutes() / 60 + 8) % 24;   // 16:00 -> 0, 8:00 -> 16

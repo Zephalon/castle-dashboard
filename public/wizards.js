@@ -2,7 +2,7 @@
 import { GOLD, HAIR, HOUSES, PALE, RED, ROBE, STEEL, WOOD, burst, dizzy, guard, motorcar, pupil, ray } from './cast.js';
 import { CHIMNEY, WATER } from './castle.js';
 import { flame } from './fire.js';
-import { shout, write } from './letters.js';
+import { write } from './letters.js';
 import { INK, WHITE, chance, clamp, facing, lamp, mix, puff, ramp, range, tinted } from './pixels.js';
 import { DEN, call, calm, free, guest, love, onstage, river, shown, sky, stairs, tune, whole } from './stages.js';
 import { SKIN } from './village.js';
@@ -68,7 +68,6 @@ function paintFeathers(p, scene, { time, takes }) {
   });
   burst(p, 150, FLOOR - 4, time - bang, [[255, 190, 90], [255, 120, 70], WHITE], 26, 18);
   call(p, scene, 'LEVIOSA!', 130, FLOOR - 32, time - 9, 2.6, { colour: [214, 180, 255] });
-  call(p, scene, 'BUMM!', 152, FLOOR - 26, time - bang, 1.8, { size: 2, colour: GOLD });
 }
 
 /** Two wands, one bridge of light between them, and a loser who gets his wand back. */
@@ -154,7 +153,7 @@ function paintCloak(p, scene, { time, takes }) {
     }
     if (helmet) p.sprite(Math.round(cap[0] + 1), Math.round(cap[1] + (time > shows + 0.5 ? 5 : 0)), ['.h.', 'hhh'], { h: dim(UNIFORM.h) });
   });
-  [14, 17.6, 24.8].forEach((at, i) => call(p, scene, i === 2 ? '!' : '?', guardX + 2, FLOOR - 19, time - at, 2, { size: 2, colour: [196, 220, 255] }));
+  call(p, scene, '!', guardX + 2, FLOOR - 19, time - 24.8, 2, { size: 2, colour: [196, 220, 255] });
 }
 
 const TROLLEY = ['..oo....', '.oeeo...', '.owwo...', 'bbbbbbb.', 'cccccccs', 'cccccccs', '.k....k.'], PILLAR = { x: 171, wide: 13, tall: 27 }, RUNS = [3.6, 8, 12.4], DASH = 24;
@@ -186,7 +185,6 @@ function paintPillar(p, scene, { time, takes }) {
   });
   RUNS.forEach(from => burst(p, x, FLOOR - 6, time - from - (x - DEN - 9) / DASH, [GOLD, WHITE, [190, 214, 255]], 22, 14));
   burst(p, x, FLOOR - 7, time - bonk, [[176, 92, 70], STEEL], 14, 10);
-  call(p, scene, 'DONG!', x - 6, FLOOR - 40, time - bonk, 2, { size: 3, colour: GOLD });
 }
 
 /* ---------- The hound ---------- */
@@ -229,7 +227,6 @@ function paintHound(p, scene, { time, takes }) {
     }
   });
   if (plays) tune(p, scene, 128 + sneaks, FLOOR - 9, 3, 4);
-  call(p, scene, 'WUFF!', 146, FLOOR - 32, time - 10.4, 2, { size: 2, colour: [255, 214, 170] });
   range(3, i => love(p, 140 + i * 7, FLOOR - 18 - i * 3, time - 33 - i * 0.6));
 }
 
@@ -273,7 +270,7 @@ function paintChess(p, scene, { time, takes }) {
     if (time > 15.6 && time < 18.2 || time > 22.6 && time < 28) { const x = men[1][2] + 7, cuts = time > hits[1] - 0.3 && time < hits[1] + 0.6; p.line(x, FLOOR - 7, x + (cuts ? 6 : 2), FLOOR - (cuts ? 8 : 14), WHITE); }
   });
   hits.forEach(at => burst(p, 150, FLOOR - 7, time - at, [WHITE, STEEL, GOLD], 30, 22));
-  call(p, scene, 'MATT!', 158, FLOOR - 34, time - mate, 2.6, { size: 3, colour: GOLD });
+  call(p, scene, 'MATT!', 158, FLOOR - 34, time - mate, 2.6, { size: 2, colour: GOLD });
 }
 
 /* ---------- Herbs and post ---------- */
@@ -302,7 +299,7 @@ function paintMandrakes(p, scene, { time, takes }) {
     if (cries) range(4, i => { const age = (clock * 1.4 + i / 4) % 1, x = [135, 153, 169][CRIES.indexOf(cries)]; p.faded((1 - age) * 0.8, () => range(26, n => p.dot(x + Math.cos(n * 0.2417) * (4 + age * 28), FLOOR - 9 + Math.sin(n * 0.2417) * (3 + age * 20), [255, 236, 190]))); });
   });
   if (time > SINGS[0] && time < SINGS[1]) tune(p, scene, 169, FLOOR - 13, 2, 4);
-  [CRIES[0], CRIES[2]].forEach(([from, to], i) => call(p, scene, 'WÄÄÄH!', i ? 164 : 136, FLOOR - 34, time - from - 0.3, to - from - 0.4, { size: 2 + i, colour: [255, 214, 130] }));
+  call(p, scene, 'WÄÄÄH!', 136, FLOOR - 34, time - CRIES[0][0] - 0.3, CRIES[0][1] - CRIES[0][0] - 0.4, { size: 2, colour: [255, 214, 130] });
 }
 
 const OWL = [['w.....w', 'ww.b.ww', '.wbbbw.', '..bob..'], ['...b...', '..bbb..', 'wwbbbww', 'w..o..w']], LETTER = ['ppp', 'prp'], PLUMAGE = [[236, 230, 220], [160, 120, 84], [122, 100, 88], [206, 170, 120]];
@@ -334,7 +331,6 @@ function paintOwlpost(p, scene, { time }) {
     const falls = Math.max(0, age - peak), x = cx + 2 + spread * Math.min(age, 6) + Math.sin(age * 2.6 + i) * 3 * clamp(falls), y = cy - up * Math.sin(Math.min(1, age / peak) * Math.PI / 2) + falls * 13;
     if (y < 136 && room(x, y)) p.faded(clamp((136 - y) / 8) * clamp((37.6 - time)), () => p.sprite(Math.round(x), Math.round(y), Math.floor(age * 4 + i) % 3 ? LETTER : ['pp', 'pp', 'pp'], { p: dim([250, 242, 222]), r: dim(RED) }));
   });
-  call(p, scene, 'RUMMS!', cx + 6, cy - 32, time - RUMBLES, 1.8, { size: 3, colour: GOLD });
 }
 
 const SEALED = ['rrrrrrrrr', 'rdrrrrrdr', 'rrdrgrdrr', 'rrrdgdrrr', 'rrrrrrrrr', 'rrrrrrrrr'], ROARS = [['r.......r', 'rrrrrrrrr', 'rkrrrrrkr', 'wkwkwkwkw', 'kkkmmmkkk', 'kmmmmmmmk', 'wkwkwkwkw', 'rrrrrrrrr'], ['r.......r', 'rrrrrrrrr', 'rkrrrrrkr', 'wwwwwwwww', 'kmmmmmmmk', 'wwwwwwwww', 'rrrrrrrrr']], SCOLDS = [12.4, 25];
@@ -357,8 +353,7 @@ function paintHowler(p, scene, { time, takes }) {
   });
   if (flight > 0 && leaves < 1) owl(p, scene, leaves ? x + 4 + leaves ** 1.4 * 130 : DEN - 60 + flight * (x + 4 - DEN + 60), leaves ? y - 5 - leaves * 60 : 60 + ramp(flight, 0, 1) * (y - 65), 1, !leaves, [222, 48, 44]);
   burst(p, x + 4, y + 3, time - to, [RED, GOLD, WHITE], 20, 14);
-  call(p, scene, 'WO WARST DU?!', 156, y - 17, time - from, 2.8, { size: 2, colour: [255, 150, 120] });
-  call(p, scene, 'KUSS, MAMA!', 158, y - 12, time - 21.8, 2.8, { colour: [255, 196, 206] });
+  call(p, scene, 'WO WARST DU?!', 156, y - 17, time - from, 2.8, { colour: [255, 150, 120] });
   range(2, i => love(p, x + 2 + i * 4, y - 4, time - 22.2 - i));
 }
 
@@ -389,7 +384,6 @@ function paintFerries(p, scene, { turn, x: start, time, takes }) {
     if (brings || flies < 1) p.sprite(Math.round(x), Math.round(y), ['.k.', 'kkk'], { k: dim(ROBE) });
   }
   splash(p, scene, foot + 1, base + 1, time - 23.4), splash(p, scene, foot + 1, base + 1, time - 38.6);
-  shout(p, scene, 'OOOH!', at(1.5) + 6, base - 24, time - 7, 2.4);
 }
 
 /* ---------- Village ---------- */
@@ -439,5 +433,4 @@ function paintCar(p, scene, { turn, time, takes }) {
     p.line(hx, y + 5, hx + swing, y + 9, dim(SKIN)).sprite(Math.round(hx + swing) - 2, Math.round(y + 9), ['.hhh.', '.fff.', 'rsssr', '.rrr.', '.rrr.', Math.floor(clock * 6) % 2 ? 'p...p' : '.p.p.'], tinted({ h: HAIR[0], f: SKIN, s: HOUSES[0].colour, r: ROBE, p: INK }, dim)).rect(hx - 1, y + 3, 3, 4, dim([84, 150, 190]));
   }
   if (coughs > 1) range(5, i => p.faded(0.7, () => puff(p, x + (right ? -12 - i * 3 : 12 + i * 3), y - 2 - i * 2, 2 + i % 3, dim([86, 80, 92]))));
-  shout(p, scene, 'TUT TUT!', x, y + 13, time - takes * 0.12, 1.8, { colour: GOLD });
 }

@@ -7,12 +7,15 @@ import { paintGhost } from './haunted.js';
 import { GLOW, INK, WHITE, chance, clamp, facing, lamp, mix, puff, ramp, range, tinted } from './pixels.js';
 import { COATS, SKIN, WALKING } from './village.js';
 import { FLOOR } from './watch.js';
+import { BLOCKS } from './blocks.js';
 import { CAPERS } from './capers.js';
 import { DAWN } from './dawn.js';
+import { DEEPSEA } from './deepsea.js';
 import { FABLES } from './fables.js';
 import { FELLOWS } from './fellows.js';
 import { FILMS } from './films.js';
 import { FLAMES } from './flames.js';
+import { SEABED } from './seabed.js';
 import { ROSE, both, calm, free, love, onstage, shown, sky, stairs, stroll, tune, whole } from './stages.js';
 import { TALES } from './tales.js';
 import { WIZARDS } from './wizards.js';
@@ -45,8 +48,9 @@ const STAGES = {
     },
   },
   ...TALES,
+  depths: { cast: {} },
 };
-for (const [stage, cast] of [FLAMES, FABLES, CAPERS, DAWN, WIZARDS, FILMS, FELLOWS].flatMap(Object.entries)) Object.assign(STAGES[stage].cast, cast);
+for (const [stage, cast] of [FLAMES, FABLES, CAPERS, DAWN, WIZARDS, FILMS, FELLOWS, SEABED, DEEPSEA, BLOCKS].flatMap(Object.entries)) Object.assign(STAGES[stage].cast, cast);
 
 const STAGE = Object.fromEntries(Object.entries(STAGES).flatMap(([stage, { cast }]) => Object.keys(cast).map(name => [name, stage]))), LONGEST = Math.max(...Object.values(STAGES).flatMap(({ cast }) => Object.values(cast).map(({ takes }) => takes)));
 
@@ -173,7 +177,7 @@ function paintRapunzel(p, scene, { time, takes }) {
   const climbs = ramp(time, 9, 18) - ramp(time, 25, 30), comes = clamp((time - 4) / 5) - clamp((time - 30) / 5), beat = Math.floor(clock * 4) % 2;
   if (time < 4 || time > 35) return;
   const colours = tinted({ g: RED, h: [120, 84, 48], f: SKIN, b: [66, 104, 176], k: [62, 52, 74] }, dim);
-  p.within([[108, 60, TERRACE.right - 109, 80]], () => {
+  p.within([[108, 60, TERRACE.right - 109, FLOOR - 60]], () => {
     if (climbs > 0) p.sprite(x - 1, Math.round(floor - 6 - climbs * (floor - y - 11)), PRINCE.climb[climbs < 1 ? beat : 0], colours);
     else facing(p, Math.round(x + 1 + (1 - comes) * 26), floor - 7, 4, time > 20).sprite(0, 0, PRINCE.walk[beat], colours);
   });
@@ -258,20 +262,20 @@ function paintBard(p, scene, { time, takes, turn }) {
   else if (soaked) p.faded(clamp(rest + 4), () => p.rect(x - 2, FLOOR - 1, 9, 1, dim([130, 180, 226])));
 }
 
-/** They are so small that only their caps show above the balustrade. The last one is always late. */
+/** Off to work, one behind the other. The last one is always late. */
 function paintDwarfs(p, scene, { time, takes, turn }) {
   const { clock, state } = scene, dim = scene.dim(0, 0.25), right = turn % 2 === 0, { left, right: end } = TERRACE, pace = (end - left + 76) / takes, dark = state.night > 0.2;
   onstage(p, () => range(7, i => {
     const last = i === 6, behind = i * 8 + (last ? 18 * (1 - ramp(time, takes * 0.45, takes * 0.75)) : 0), way = time * pace - behind, x = Math.round(right ? left + way : end - 4 - way);
     if (way < 0 || way > end - left - 4) return;
-    const hop = Math.floor(clock * (last && time < takes * 0.75 ? 6 : 3) + i) % 2, down = stairs(x - 2, 8), y = 133 - hop + down, { sprite, rect } = facing(p, x, y, 4, right);
+    const hop = Math.floor(clock * (last && time < takes * 0.75 ? 6 : 3) + i) % 2, down = stairs(x - 2, 8), y = FLOOR - 6 - hop + down, { sprite, rect } = facing(p, x, y, 4, right);
     sprite(0, 0, ['c...', 'cc..', '.ccc', '.fff', '.www', '.www'], tinted({ c: [...COATS, RED, [232, 226, 214]][i], f: SKIN, w: [238, 234, 228] }, dim));
     // Pickaxes, and lanterns for the way home
     if (i % 2) rect(-1, 1, 1, 6, dim([150, 100, 62])), rect(-2, 0, 3, 1, dim(STONE));
     else if (dark && down < 6) lamp(p, right ? x + 5 : x - 2, y + 2);
   }));
   const lead = right ? left + time * pace - 4 : end - time * pace;
-  if (lead > left + 10 && lead < end - 10) tune(p, scene, lead, 128, right ? -1.5 : 1.5, 2);
+  if (lead > left + 10 && lead < end - 10) tune(p, scene, lead, FLOOR - 10, right ? -1.5 : 1.5, 2);
 }
 
 const DONKEY = [['.....g.g.', '.....g.g.', '.....ggg.', '.....gkgw', '.ggggggww', 'gggggg...', 'g.gggg...', '..g..g...', '..g..g...'], ['.....g.g.', '.....g.g.', '.....ggg.', '.....gkgw', '.ggggggww', 'gggggg...', 'g.gggg...', '..g.g....', '...gg....']];
@@ -300,7 +304,7 @@ function paintMusicians(p, scene, { time, takes }) {
   });
 }
 
-/** Two children behind the balustrade, not every ball hits. */
+/** Two children, not every ball hits. */
 function paintSnowballs(p, scene, { time, takes }) {
   const { clock, colours } = scene, dim = scene.dim(0, 0.15), throws = 2.1, begin = 6.5, number = Math.floor((time - begin) / throws), share = clamp((time - begin) / throws % 1), playing = time > begin && time < takes - 8;
   const kids = [stroll(time, takes, 118), stroll(time, takes, 154, 9)], thrower = number % 2 ? 1 : 0, hits = chance(number, 39) < 0.6, high = 8 + chance(number, 40) * 7;

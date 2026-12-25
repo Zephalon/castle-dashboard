@@ -81,7 +81,7 @@ function paintRider(p, scene, { x, y, right, near }, i, cheers) {
 
 /** Red against green. Two goals are nice, but whoever catches the little golden ball wins. */
 export function paintBroomball(p, scene, visit, layer) {
-  const { time, takes } = visit, { left, top, clock } = scene, dim = scene.distant(0.3, 0.15, 0.3), done = time > CATCH, at = Math.min(time, CATCH), there = shown(time, takes, 2.5), cheers = [...GOALS.map(([begins]) => begins), CATCH].some(begins => time > begins && time < begins + 3.4);
+  const { time, takes } = visit, { top, clock } = scene, dim = scene.distant(0.3, 0.15, 0.3), done = time > CATCH, at = Math.min(time, CATCH), there = shown(time, takes, 2.5), cheers = [...GOALS.map(([begins]) => begins), CATCH].some(begins => time > begins && time < begins + 3.4);
   if (layer === 'sky') p.faded(there, () => ['west', 'east'].forEach(side => {
     const { x, y } = goal(scene, side), [scored] = GOALS.find(([, where]) => where === side), lit = time > scored && time < scored + 1.4;
     [[-9, 6], [0, 0], [9, 6]].forEach(([dx, dy]) => {
@@ -111,13 +111,11 @@ export function paintBroomball(p, scene, visit, layer) {
     if (!who.walks) pen.rect(who.x + 5, FLOOR - 12 - hop, 1, 9, scene.dim(0, 0.5)(WOOD)).rect(who.x + 6, FLOOR - 12 - hop + wave, 4, 3, scene.dim(0, 0.6)(TEAMS[team])).dot(who.x + 7, FLOOR - 11 - hop + wave, GOLD);
   });
   GOALS.forEach(([begins, side], i) => {
-    const { x, y } = goal(scene, side), colour = mix(TEAMS[i], WHITE, 0.4);
+    const { x, y } = goal(scene, side);
     burst(p, x, y, time - begins, [TEAMS[i], GOLD, WHITE], 40, 26, 1.8);
-    shout(p, scene, 'TOR!', x, y + 14, time - begins, 2.4, { size: 3, colour });
   });
   const end = chase(scene, CATCH);
   range(3, i => burst(p, end.x + (i - 1) * 34, end.y - (i % 2 ? 0 : 8), time - CATCH - i * 0.5, [GOLD, WHITE, TEAMS[0]], 50, 40, 2.4));
-  shout(p, scene, 'GEFANGEN!', left + MIDDLE, top + 84, time - CATCH, 3.4, { size: 3, colour: [255, 226, 110] });
 }
 
 /* ---------- The flying train ---------- */
@@ -191,7 +189,6 @@ export function paintExpress(p, scene, visit, layer) {
   });
   paintRide(p, scene, CLOSE, time);
   const { row, column } = track(scene, CLOSE, time);
-  shout(p, scene, 'TUUUUT!', clamp(column(140), 40, width - 40), row(200) - 24, time - 24, 2.6, { size: 3, colour: GOLD });
 }
 
 /* ---------- The snake ---------- */
@@ -203,7 +200,6 @@ const climbed = time => ramp(time, ...CLIMBS) - ramp(time, ...FLEES);
 /** How tight it holds the castle. */
 const grip = time => ramp(time, SQUEEZES[0], SQUEEZES[0] + 2) * (1 - ramp(time, SQUEEZES[1], SQUEEZES[1] + 0.8)) * (0.75 + Math.sin(time * 2.4) * 0.25);
 export const squeeze = (p, stage, scene, { time }) => bend(p, stage, scene, { wide: 1 - grip(time) * 0.075, tall: 1 + grip(time) * 0.05, lean: h => Math.sin(time * 2.4) * grip(time) * 2 * h });
-export const gasp = time => time > SQUEEZES[0] && time < SQUEEZES[1] ? 'wide' : null;
 
 /** A piece of its body, drawn once for every size and light. */
 function scale(radius, dark, tones) {
@@ -237,7 +233,6 @@ export function paintSerpent(p, scene, visit, layer) {
   const at = body(head), risen = ramp(head, 0.9, 1), x = Math.round(at.x + Math.sin(clock * 1.1) * 5 * risen), y = Math.round(at.y - risen * 6 + Math.sin(clock * 1.7) * 1.5);
   if (head > 0.05 && at.front) paintFace(p, scene, x, y, time, tones, 7 + Math.round(risen * 4));
   paintCock(p, scene, time);
-  shout(p, scene, 'ZISSSCH!', x, y + 22, time - 13.4, 2.4, { size: 2, colour: [190, 250, 140] });
 }
 
 function paintFace(p, scene, x, y, time, tones, size) {
@@ -265,7 +260,7 @@ function paintCock(p, scene, time) {
   const far = home[0] + 20, x = Math.round(home[0] - (1 - comes + goes) * far), y = Math.round(home[1] - Math.sin((goes || comes) * Math.PI) * 12 - goes * 20), flies = comes < 1 || goes > 0;
   facing(p, x, y, 8, !goes).sprite(0, crows ? Math.floor(clock * 8) % 2 : 0, flies ? Math.floor(clock * 8) % 2 ? FLYING : COCK : crows ? CROWING : COCK, tinted(PLUMES, scene.dim(0, 0.45)));
   if (crows) range(5, i => { const age = (clock * 1.8 + i / 5) % 1; p.faded(1 - age, () => p.rect(x + 9 + age * 22, y + 2 + (i - 2) * (2 + age * 5), 3, 1, GOLD)); });
-  shout(p, scene, 'KIKERIKIII!', x + 26, y - 18, time - CROWS[1], 2.4, { size: 3, colour: GOLD });
+  shout(p, scene, 'KIKERIKIII!', x + 26, y - 18, time - CROWS[1], 2.4, { size: 2, colour: GOLD });
 }
 
 /* ---------- The cold guests ---------- */
@@ -350,7 +345,6 @@ function paintStag(p, scene, { x, y, right }, rows, size) {
 
 const STRIKES = range(15, i => ({ at: 11 + i * 1.55, side: i % 2, angle: 0.3 + chance(i, 651) * 0.95, colour: [[120, 255, 140], [255, 86, 92], [196, 116, 255]][i % 3] })), WAVE = 37, BLUE = [120, 186, 255];
 const rises = time => ramp(time, 4.6, 8.6) * (1 - ramp(time, WAVE, WAVE + 0.6));
-export const flinch = time => STRIKES.some(({ at }) => time > at - 0.2 && time < at + 0.7) || time > 33.6 && time < WAVE ? 'wide' : null;
 
 /** The dome over the castle, `angle` 0 is its left foot. */
 const dome = ({ left, top, width }, angle) => [left + MIDDLE - Math.cos(angle) * Math.min(118, width / 2 - 4), top + BASE - Math.sin(angle) * 126];
@@ -396,7 +390,6 @@ export function paintShield(p, scene, visit, layer) {
   }
   range(9, i => { const x = left + MIDDLE + (i % 2 ? 1 : -1) * (14 + chance(i, 655) * 80), y = Math.max(top + 26 + chance(i, 656) * 34, scene.clearance(x, 20) + 18), age = time - 40.4 - i * 0.62; burst(p, x, y, age, [SPARKS[i % 5], WHITE, GOLD], 46, 30, 2); if (age > 0 && age < 1) p.glow(Math.round(x), Math.round(y), 30, (1 - age) * 0.6, SPARKS[i % 5]); });
   hats(p, scene, time - 40.6);
-  shout(p, scene, 'JETZT!', left + MIDDLE, top + 80, time - WAVE, 1.8, { size: 4, colour: [255, 236, 150] });
 }
 
 /* ---------- The cup of the year ---------- */
@@ -465,5 +458,4 @@ export function paintHousecup(p, scene, visit) {
   assembly(p, scene, visit, (pen, who, i) => pupil(pen, scene, who, { hair: HAIR[i % 4], scarf: wins ? shade : HOUSES[i % 4].colour, hat: [CROWN + 0.6, CROWN + 6].some(at => tossed(time - at)) ? undefined : ROBE, lift: wins && !who.walks ? Math.abs(Math.sin(clock * 7 + i)) * 4 : 0 }));
   hats(p, scene, time - CROWN - 0.6), hats(p, scene, time - CROWN - 6);
   range(4, i => burst(p, cx + (i - 1.5) * 44, Math.max(top + 40 + i % 2 * 16, scene.clearance(cx + (i - 1.5) * 44, 20) + 16), time - CROWN - 0.3 - i * 0.5, [shade, bright, GOLD], 46, 30, 2.2));
-  shout(p, scene, 'HURRA!', cx, top + 82, time - CROWN, 3, { size: 3, colour: bright });
 }

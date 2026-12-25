@@ -88,8 +88,6 @@ function eagles(p, scene, time, far) {
 /* ---------- The bridge ---------- */
 
 const BRIDGE = 82, ENDS = [147, 253], CRACK = 208, SPEAKS = 19, BLOW = 23, SLAMS = 25.6, FALLS = 26.8, HANGS = [29, 32], RETURNS = [36, 41], MENDS = [41.4, 43.4], STAND = 186;
-const alarmed = time => time > 11 && time < HANGS[1];
-export const holdsBreath = time => alarmed(time) ? 'wide' : null;
 export const rumble = (p, stage, scene, { time }) => bend(p, stage, scene, { lean: h => (scene.tick % 2 ? 1 : -1) * h * (time > 11 && time < 18 ? Math.max(0, 1 - time % 1.4 / 0.4) : Math.max(0, 1 - Math.abs(time - FALLS - 1.6)) * 2) });
 
 /** Somebody very large with fire in it, (x, y) is where it stands. */
@@ -162,7 +160,6 @@ export function paintBridge(p, scene, visit, layer) {
 
 const LADDERS = [[134, 6, 100], [160, -5, 113], [240, 5, 113], [266, -6, 100]], RAMS = [12, 14, 16, 18], TILTS = 19.6, CHARGE = 22.4, TREES = 26, HOST = [116, 122, 128, 141, 148, 154, 224, 231, 246, 252, 259, 273, 280];
 export const batter = (p, stage, scene, { time }) => bend(p, stage, scene, { lean: h => (scene.tick % 2 ? 1 : -1) * h * (Math.max(0, ...RAMS.map(at => time > at ? 1 - (time - at) / 0.6 : 0)) * 1.6 + (time > TREES && time < 45 ? Math.max(0, 1 - time % 1.8 / 0.35) * 0.8 : 0)) });
-export const besieged = time => RAMS.some(at => time > at - 0.1 && time < at + 0.7) ? 'shut' : time > 6 && time < 40 ? 'wide' : null;
 
 /** A shepherd of trees, `reach` from 0 to 1 is how far he bends to one side. */
 function paintTree(p, scene, x, base, size, { side, step, walks, sweeps = 0, gift }) {
@@ -224,7 +221,6 @@ export function paintSiege(p, scene, visit, layer) {
   if (time > TREES) paintTree(p, scene, tx, top + 141, 1, { side: -1, step, walks, sweeps: come < 1 || go ? Math.max(0, Math.sin(step * Math.PI / 2)) * (go ? 0.2 : 1) : ramp(time, 40, 41) * 0.5, gift: time > 40 && time < 42.2 });
   const west = -38, second = clamp((time - TREES - 2) / 8), home = clamp((time - 42.4) / 6.4);
   if (time > TREES + 2) paintTree(p, scene, west + (left + 134 - west) * (second - home), top + 141, 0.72, { side: 1, step: step + 0.5, walks: second < 1 || home > 0, sweeps: second < 1 ? Math.max(0, Math.sin(step * Math.PI / 2 + 1)) : 0 });
-  shout(p, scene, 'RUMMS!', left + MIDDLE, top + 92, time - RAMS[3], 1.4, { size: 3, colour: GOLD });
 }
 
 /* ---------- The largest animal of all ---------- */
@@ -275,7 +271,6 @@ export function paintElephant(p, scene, visit, layer) {
   p.origin();
   // He has made a friend, whether he wants to or not
   if (time > LIFTED[0]) { const hops = ramp(time, LIFTED[1], LIFTED[1] + 0.6), [nx, ny] = nose.at(-1), dx = nx - 3 + (hx - nx) * hops, dy = Math.min(top + FLOOR, ny + 8 + (hy - 18 - ny - 8) * hops - Math.sin(hops * Math.PI) * 14); if (dy > scene.clearance(dx, 5)) chap(p.origin(left, top), scene, { x: Math.round(dx) - left, right: false }, { ...DWARF, lift: FLOOR - (dy - top), cheers: Math.floor(clock * 5) % 2 > 0 }), p.origin(); }
-  shout(p, scene, 'TRÖÖÖT!', hx, y - 44, time - 9, 2.4, { size: 2, colour: [226, 214, 220] });
   shout(p, scene, 'ZÄHLT NUR ALS EINER!', left + 184, top + FLOOR - 32, time - POSES - 1.4, 3, { colour: GOLD });
 }
 

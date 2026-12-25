@@ -22,7 +22,7 @@ const FALLEN = [[214, 120, 48], [186, 74, 44], [226, 170, 66], [140, 84, 48]], P
 const BUTTERFLIES = [[250, 214, 98], [255, 250, 240], [240, 140, 70], [130, 176, 240]];
 const PENNANTS = [[226, 74, 62], [250, 214, 98], [70, 140, 200], [110, 176, 104]];
 const BOXES = [134, 158, 242, 266], LANTERNS = [116, 128, 152, 176, 224, 248, 272, 284];       // columns of the flower boxes and of the pumpkins
-const PARASOL = { x: 228, floor: 142 };
+const PARASOL = 228, GROUND = 142;       // its column, and the row of the terrace
 const AURORA = [[96, 236, 160], [80, 214, 190], [140, 130, 236]];
 const FLOCK = { every: [420, 150], takes: 46 };
 
@@ -87,9 +87,9 @@ export function paintVine(p, c, roots, panes = []) {
   });
 }
 
-/** Flower boxes and pumpkins on the balustrade, parasol and pennants in summer. */
-export function paintTerrace(p, c, { top, dim }) {
-  const { boxes, flowers, pumpkins, summer } = c.season;
+/** Flower boxes on the wall of the terrace. */
+export function paintBoxes(p, c, top, dim) {
+  const { boxes, flowers } = c.season;
   if (boxes && flowers > 0.1) for (const x of BOXES) {
     p.rect(x - 5, top + 3, 11, 2, dim([132, 86, 56])).rect(x - 5, top + 3, 11, 1, dim([168, 116, 74]));
     range(11, i => {
@@ -99,12 +99,17 @@ export function paintTerrace(p, c, { top, dim }) {
       if (chance(i, x + 2) < flowers * 0.4) p.dot(x - 5 + i, top + 5, c.tones[2][1]);
     });
   }
-  if (pumpkins) for (const x of LANTERNS) p.sprite(x - 2, top - 8, ['..g..', '.odo.', 'odood', '.odo.'], tinted(PUMPKIN, dim));
+}
+
+/** Pumpkins on the terrace, in summer a parasol. */
+export function paintTerrace(p, c, dim) {
+  const { pumpkins, summer } = c.season;
+  if (pumpkins) for (const x of LANTERNS) p.sprite(x - 2, GROUND - 4, ['..g..', '.odo.', 'odood', '.odo.'], tinted(PUMPKIN, dim));
   if (summer) {
-    const { x, floor } = PARASOL;
-    p.rect(x, floor - 14, 1, 11, dim([222, 200, 160]));
-    range(4, row => range(3 + row * 4, i => p.dot(x - 1 - row * 2 + i, floor - 17 + row, dim((i + row * 2 + 1 >> 2) % 2 ? WHITE : [214, 72, 62]))));
-    p.rect(x - 5, floor - 8, 4, 1, dim(WHITE)).rect(x - 3, floor - 7, 1, 3, dim([150, 100, 62])).dot(x - 4, floor - 9, dim([240, 170, 60]));
+    const x = PARASOL, floor = GROUND;
+    p.rect(x, floor - 10, 1, 10, dim([222, 200, 160]));
+    range(4, row => range(3 + row * 4, i => p.dot(x - 1 - row * 2 + i, floor - 13 + row, dim((i + row * 2 + 1 >> 2) % 2 ? WHITE : [214, 72, 62]))));
+    p.rect(x - 5, floor - 4, 4, 1, dim(WHITE)).rect(x - 3, floor - 3, 1, 3, dim([150, 100, 62])).dot(x - 4, floor - 5, dim([240, 170, 60]));
   }
 }
 
@@ -115,13 +120,17 @@ export function paintPennants(p, chains, dim) {
 
 /* ---------- Alive ---------- */
 
-/** Faces of the pumpkins shine at night, insects around the flowers. */
-export function paintGarden(p, scene) {
-  const { clock, state } = scene, { season: { pumpkins, fireflies, flowers, boxes }, altitude, rain, wind, night } = state, top = 142;
+/** Faces of the pumpkins shine at night. */
+export function paintPumpkins(p, { clock, state: { season: { pumpkins }, altitude } }) {
   if (pumpkins && altitude < 2) LANTERNS.forEach((x, i) => {
     const flame = 0.7 + chance(Math.floor(clock * 7), i) * 0.3;
-    p.glow(x, top - 6, 8, 0.4 * flame).faded(flame, () => p.dot(x - 1, top - 7, GLOW).dot(x + 1, top - 7, GLOW).rect(x - 1, top - 5, 3, 1, GLOW));
+    p.glow(x, GROUND - 2, 8, 0.4 * flame).faded(flame, () => p.dot(x - 1, GROUND - 3, GLOW).dot(x + 1, GROUND - 3, GLOW).rect(x - 1, GROUND - 1, 3, 1, GLOW));
   });
+}
+
+/** Insects around the flowers. */
+export function paintGarden(p, scene) {
+  const { clock, state } = scene, { season: { fireflies, flowers, boxes }, altitude, rain, wind, night } = state;
   if (fireflies && night > 0.4 && !rain && wind < 6) range(16, i => {
     const home = i % 2 ? 292 + chance(i, 61) * 34 : 76 + chance(i, 61) * 34, light = clamp(Math.sin(clock * (0.7 + chance(i, 62) * 0.5) + i * 2) * 1.6);
     const x = home + Math.sin(clock * 0.31 + i) * 7, y = 146 + Math.sin(clock * 0.43 + i * 1.7) * 7 - chance(i, 63) * 8;

@@ -2,20 +2,23 @@
 import { WATER, crest, near } from './castle.js';
 import { ROUND } from './dragon.js';
 import { duel } from './knights.js';
-import { gapes, glaze, paintMarshmallow, paintTimecar, wobble } from './cinema.js';
+import { glaze, paintMarshmallow, paintTimecar, wobble } from './cinema.js';
 import { paintBlaze } from './blaze.js';
-import { BURSTS, HITS, STEPS, blast, crash, paintAsteroid, paintShrink, paintVolcano, redden, scorch, shrinks, stare, summit, tremble } from './calamities.js';
+import { blast, crash, paintAsteroid, paintShrink, paintVolcano, redden, scorch, shrinks, summit, tremble } from './calamities.js';
 import { audience } from './court.js';
-import { bake, crew, dance, face, flash, launch, nibble, paintDisco, paintGingerbread, paintLiftoff, paintSneeze, sneeze } from './enchanted.js';
+import { EDGE } from './depths.js';
+import { blocky, paintBlocks } from './cubes.js';
+import { bake, dance, face, flash, launch, nibble, paintDisco, paintGingerbread, paintLiftoff, paintSneeze, sneeze } from './enchanted.js';
 import { Programme, during, loose, on } from './events.js';
+import { paintFlood, sways, tide } from './flood.js';
 import { gateShow } from './gate.js';
 import { hall, paintBeanstalk, paintGiant, paintSquadron, quake } from './legends.js';
 import { haunt, paintPhantom, scare } from './haunted.js';
 import { BREEZE, SPARKS, balloonAt, swimmers } from './guests.js';
 import { bend } from './magic.js';
 import { GLOW, WHITE, chance, clamp, facing, mirrored, mix, puff, ramp, range, tinted } from './pixels.js';
-import { chill, colour, drape, flinch, gasp, paintBroomball, paintExpress, paintHousecup, paintSerpent, paintShield, paintWraiths, plain, shiver, squeeze } from './school.js';
-import { batter, besieged, holdsBreath, paintBridge, paintEye, paintElephant, paintSiege, rumble, stomps } from './quest.js';
+import { chill, colour, drape, paintBroomball, paintExpress, paintHousecup, paintSerpent, paintShield, paintWraiths, plain, shiver, squeeze } from './school.js';
+import { batter, paintBridge, paintEye, paintElephant, paintSiege, rumble, stomps } from './quest.js';
 import { shown } from './stages.js';
 import { BANK, splash, surface } from './water.js';
 import { raid } from './watch.js';
@@ -113,29 +116,31 @@ const VISITORS = {
   kraken: { ...river(44, 52), paint: paintKraken },
   // The roof burns and the fireboat comes, so both need room. Neither king nor thief gets in the way
   blaze: { layer: 'castle', also: 'river', crowds: true, takes: 50, paint: paintBlaze, place: undisturbed() },
-  // Spells on the castle: `enchant` puts its canvas into the picture, before that `dress` paints on the dark castle, `lights` on the lit one (see scene.js), `face` is for the one above the gate
+  // Spells on the castle: `enchant` puts its canvas into the picture, before that `dress` paints on the dark castle, `lights` on the lit one (see scene.js), `face` wakes the one above the gate
   phantom: { layer: 'castle', also: 'sky', crowds: true, takes: 50, paint: paintPhantom, lights: haunt, enchant: scare, place: undisturbed() },
   sneeze: { layer: 'castle', also: 'river', takes: 31, paint: paintSneeze, enchant: sneeze, face, place: undisturbed(duel) },
   disco: { layer: 'castle', also: 'sky', crowds: true, takes: 50, paint: paintDisco, lights: flash, enchant: dance, place: undisturbed(duel) },
   gingerbread: { layer: 'castle', crowds: true, takes: 50, paint: paintGingerbread, dress: bake, lights: nibble, enchant: bend, place: undisturbed(duel) },
-  liftoff: { layer: 'castle', also: 'river', takes: 46, paint: paintLiftoff, enchant: launch, face: crew, place: undisturbed(duel) },
+  liftoff: { layer: 'castle', also: 'river', takes: 46, paint: paintLiftoff, enchant: launch, place: undisturbed(duel) },
   giant: { layer: 'castle', also: 'sky', crowds: true, takes: 50, paint: paintGiant, enchant: quake, place: (scene, ...when) => hall(scene) === null ? null : undisturbed()(scene, ...when) },
   beanstalk: { layer: 'castle', also: 'sky', takes: 50, paint: paintBeanstalk, place: undisturbed(duel) },
-  volcano: { layer: 'clouds', also: 'castle', keeps: 'sky', crowds: true, takes: 50, paint: paintVolcano, lights: redden, enchant: tremble, face: stare(BURSTS), place: within(summit) },
-  asteroid: { layer: 'space', also: ['castle', 'river'], keeps: 'sky', crowds: true, takes: 48, paint: paintAsteroid, lights: scorch, enchant: blast, face: stare(HITS), place: within(crash) },
-  shrink: { layer: 'castle', keeps: 'sky', crowds: true, takes: 46, paint: paintShrink, enchant: shrinks, face: stare(STEPS[0]), place: undisturbed(duel) },
+  volcano: { layer: 'clouds', also: 'castle', keeps: 'sky', crowds: true, takes: 50, paint: paintVolcano, lights: redden, enchant: tremble, place: within(summit) },
+  asteroid: { layer: 'space', also: ['castle', 'river'], keeps: 'sky', crowds: true, takes: 48, paint: paintAsteroid, lights: scorch, enchant: blast, place: within(crash) },
+  shrink: { layer: 'castle', keeps: 'sky', crowds: true, takes: 46, paint: paintShrink, enchant: shrinks, place: undisturbed(duel) },
   broomball: { layer: 'sky', also: 'castle', crowds: 240, takes: 50, paint: paintBroomball, place: undisturbed(duel) },
   express: { layer: 'sky', also: 'castle', crowds: 240, takes: 46, paint: paintExpress, place: undisturbed(duel) },
-  serpent: { layer: 'castle', also: 'sky', crowds: 240, takes: 50, paint: paintSerpent, enchant: squeeze, face: gasp, place: undisturbed(duel) },
+  serpent: { layer: 'castle', also: 'sky', crowds: 240, takes: 50, paint: paintSerpent, enchant: squeeze, place: undisturbed(duel) },
   wraiths: { layer: 'castle', also: 'sky', crowds: true, takes: 50, paint: paintWraiths, lights: chill, enchant: shiver, place: undisturbed() },
-  shield: { layer: 'castle', also: 'sky', crowds: 240, takes: 50, paint: paintShield, face: flinch, place: undisturbed(duel) },
+  shield: { layer: 'castle', also: 'sky', crowds: 240, takes: 50, paint: paintShield, place: undisturbed(duel) },
   housecup: { layer: 'castle', keeps: 'sky', crowds: 240, takes: 50, paint: paintHousecup, dress: drape, lights: colour, enchant: plain, place: undisturbed(duel) },
   timecar: { layer: 'castle', also: 'sky', crowds: 240, takes: 49, paint: paintTimecar, place: undisturbed(duel) },
-  marshmallow: { layer: 'castle', also: 'sky', crowds: 240, takes: 50, paint: paintMarshmallow, dress: glaze, enchant: wobble, face: gapes, place: undisturbed(duel) },
+  marshmallow: { layer: 'castle', also: 'sky', crowds: 240, takes: 50, paint: paintMarshmallow, dress: glaze, enchant: wobble, place: undisturbed(duel) },
   eye: { layer: 'castle', also: 'sky', crowds: 214, takes: 50, paint: paintEye, place: undisturbed(duel) },
-  bridge: { layer: 'castle', also: 'sky', takes: 50, paint: paintBridge, enchant: rumble, face: holdsBreath, place: undisturbed(duel) },
-  siege: { layer: 'castle', also: 'sky', crowds: 240, takes: 50, paint: paintSiege, enchant: batter, face: besieged, place: undisturbed(duel) },
+  bridge: { layer: 'castle', also: 'sky', takes: 50, paint: paintBridge, enchant: rumble, place: undisturbed(duel) },
+  siege: { layer: 'castle', also: 'sky', crowds: 240, takes: 50, paint: paintSiege, enchant: batter, place: undisturbed(duel) },
   elephant: { layer: 'castle', also: 'sky', crowds: 214, takes: 50, paint: paintElephant, enchant: stomps, place: undisturbed(duel) },
+  flood: { layer: 'river', also: 'castle', keeps: 'sky', takes: 50, paint: (p, scene, visit, layer) => layer === 'river' && paintFlood(p, scene, visit), enchant: sways, tide, place: undisturbed(duel) },
+  blocks: { layer: 'castle', also: ['sky', 'river'], crowds: 276, takes: 50, paint: paintBlocks, enchant: blocky, place: undisturbed(duel) },
   squadron: { layer: 'sky', takes: 43, paint: paintSquadron, place: () => 0 },
   pirates: { layer: 'river', takes: 50, paint: paintPirates, place: scene => scene.gate ? null : 0 },
   surfer: { layer: 'river', takes: 36, paint: paintWindsurfer, place: scene => scene.gate || scene.state.wind < BREEZE ? null : 0 },   // without wind he follows the cargo ship
@@ -187,7 +192,12 @@ export class Visitors {
     return this.visit && on(this.visit, 'castle') ? loose(this.visit) : 1;
   }
 
-  /** What the face above the gate makes of it: 'wide' eyes, 'shut' ones, or nothing special. */
+  /** Row of the water line at the front, it only moves in the great flood. */
+  tide() {
+    return this.here()?.tide?.(this.visit.time) ?? EDGE;
+  }
+
+  /** Does it wake the face above the gate? With 'wide' eyes or with 'shut' ones. */
   mood() {
     return this.here()?.face?.(this.visit.time);
   }
@@ -314,7 +324,7 @@ function paintMonster(p, scene, { turn, x: start, time }) {
   });
 }
 
-/** Somebody throws a message over the balustrade, in the end a fish swallows it. */
+/** Somebody throws a message into the river, in the end a fish swallows it. */
 function paintBottle(p, scene, { turn, x: start, time }) {
   const { top, clock, colours } = scene, right = turn % 2 === 0, line = top + WATER + BANK + 1, dim = scene.dim(0.5), { fall, gulp } = { fall: 1.4, gulp: 44 };
   const at = seconds => right ? start + 6 + seconds * 0.6 : start + 34 - seconds * 0.6, x = Math.round(at(time)), glass = tinted({ g: [92, 176, 132], p: PAPER, c: CORK }, dim), flies = time < fall, thrown = time / fall;

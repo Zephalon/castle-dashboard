@@ -1,10 +1,10 @@
 // The guard on the terrace, and now and then a thief who wants to climb in and is chased away.
-import { WATER } from './castle.js';
+import { TERRACE, WATER } from './castle.js';
 import { ARENA } from './knights.js';
 import { GLOW, chance, clamp, facing, mirrored, range, tinted } from './pixels.js';
 
 const PROWL = { every: [675, 120], takes: 70, path: 10, climb: 15 };          // seconds, `every` is [usually, on the children's page]
-export const FLOOR = 138;
+export const FLOOR = TERRACE.top;                                               // everybody on the terrace stands right on its edge, so it is a stage
 const BEAT = [112, 284], ROPE = 113, LOOT = 140;                  // columns, for the thief as seen from the left bank
 const SEEN = 64;                                                               // steps until he is out of sight
 const STAGE = 168;                                                             // up to this column the terrace belongs to the artists, see moments.js
@@ -125,7 +125,7 @@ export class Watch {
     facing(p, Math.round(this.place(x)) - 3, Math.round(base) - rows.length, 6, left === inwards).sprite(0, 0, rows, this.tones(scene));
   }
 
-  /** Behind the balustrade. Is painted before `front`, so the gate, the tree and the snowman hide both. */
+  /** On the terrace. Is painted before `front`, so the gate hides both. */
   paintTerrace(p, scene) {
     const { thief } = this, { tick } = scene;
     if (thief?.haul) p.sprite(Math.round(this.place(thief.haul)) - 2, FLOOR - 3, HAUL, this.tones(scene));

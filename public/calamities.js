@@ -54,7 +54,7 @@ const sideOf = (x, { width }) => x > width / 2 ? 1 : -1;
 
 /* ---------- The volcano ---------- */
 
-export const BURSTS = 7.5; const ENDS = 32;                             // seconds
+const BURSTS = 7.5; const ENDS = 32;                             // seconds
 const STREAMS = [[-0.46, 0.4], [0.14, 1.4], [0.52, 2.4], [-0.14, 4.5]];   // columns per row, seconds after the burst
 const BOMBS = [0, 0.15, 0.3, 0.45, 5, 5.3, 11, 11.2, 16.5, 16.8];         // seconds after the burst
 
@@ -67,11 +67,10 @@ export function tremble(p, stage, scene, { time }) {
   bend(p, stage, scene, { rise: age > 0 && age < 0.7 ? Math.sin(age / 0.7 * Math.PI) * 5 : 0, lean: h => (scene.tick % 2 ? 1 : -1) * h * shakes });
 }
 export const redden = (p, scene, { x, time }) => gleam(p, scene, sideOf(x, scene), pressure(time));
-export const stare = from => time => time > from && time < from + 5 ? 'wide' : null;
 
 export function paintVolcano(p, scene, { x, time }, layer) {
   const { left, top, width, clock, state } = scene, side = sideOf(x, scene), y = top + PEAKS.find(([column]) => column === x - left)[1], power = pressure(time);
-  if (layer === 'castle') return paintAsh(p, scene, x, y, side, time);
+  if (layer === 'castle') return paintAsh(p, scene, side, time);
   p.faded(1 - state.mountains.veil, () => {
     p.glow(x, y - 4, 60, power * (0.05 + state.night * 0.5), HEAT);
     // First only a little steam, then the summit is gone
@@ -109,9 +108,8 @@ function paintFountain(p, scene, x, y, time, power) {
 }
 
 /** Ash and sparks come down on the castle. Two children make the best of it. */
-function paintAsh(p, scene, x, y, side, time) {
+function paintAsh(p, scene, side, time) {
   const { left, top, width, clock } = scene, falls = ramp(time, 11, 16) * (1 - ramp(time, ENDS + 2, ENDS + 9)), dim = scene.dim(0, 0.3);
-  shout(p, scene, 'WUMM!', x - side * 16, y + 22, time - BURSTS - 0.1, 2.6, { size: 2, colour: FIRE[1] });
   if (falls) range(Math.ceil(width / 9), i => {
     const row = (chance(i, 421) * 150 + clock % 600 * (7 + i % 4 * 2)) % 150, column = (chance(i, 422) * width + Math.sin(clock * 0.8 + i) * 5 + width) % width, glows = i % 4 === 0;
     p.faded(falls * clamp((row + top - 6 - scene.clearance(column, 2)) / 12) * (glows ? 0.5 + chance(Math.floor(clock * 5), i) * 0.5 : 0.7), () => p.rect(column, row + top - 6, 1, 1, glows ? FIRE[2] : dim(ASH[0])));
@@ -126,12 +124,11 @@ function paintAsh(p, scene, x, y, side, time) {
     if (time < 37 + i) rect(3, 2, 6, 1, dim(WOOD)), rect(9, 1 - (walks ? 0 : beat), 2, 2, mix(dim(WHITE), dim([172, 104, 58]), brown));
   }));
   p.origin();
-  shout(p, scene, 'MJAM!', left + (side > 0 ? 258 : 142), top + FLOOR - 20, time - 38.5, 2.4);
 }
 
 /* ---------- The asteroid ---------- */
 
-export const HITS = 11; const WAVE = 1.4;                           // seconds, and how long the blast needs to the castle
+const HITS = 11; const WAVE = 1.4;                           // seconds, and how long the blast needs to the castle
 const GAPS = [46, 83, 320, 360];                           // columns between two mountains
 const ALIEN = {
   walk: [['g...g.', '.g.g..', 'ggggg.', 'gwkgwk', 'ggggg.', '.ggg..', 'bbbbbg', 'gbbb..', '.b.b..', 'b...b.'], ['g...g.', '.g.g..', 'ggggg.', 'gwkgwk', 'ggggg.', '.ggg..', 'gbbbb.', '.bbbg.', '.b.b..', '..bb..']],
@@ -193,7 +190,6 @@ function paintImpact(p, scene, x, line, side, time) {
 /** Burning pebbles, and whoever had been sitting on the asteroid. */
 function paintArrival(p, scene, x, line, side, time) {
   const { left, top, width, clock } = scene, age = time - HITS;
-  shout(p, scene, 'KRAWUMM!', left + MIDDLE, top + 84, age - 0.15, 3, { size: 4, colour: FIRE[1], rim: [120, 44, 40] });
   if (age > 1.5 && age < 11) range(26, i => {
     const since = age - 1.5 - chance(i, 441) * 6, column = chance(i, 442) * width + side * -9 * since, row = top + since * 62 - 30, ground = top + 146 + i % 9;
     if (since > 0 && row < ground) p.faded(clamp((row - scene.clearance(column, 3)) / 10), () => p.rect(column + side * 2, row - 5, 1, 3, FIRE[3]).rect(column + side, row - 3, 1, 3, FIRE[2]).rect(column, row, 2, 2, FIRE[1]));
@@ -211,13 +207,12 @@ function paintArrival(p, scene, x, line, side, time) {
     if (time < 40) rect(-3, 6, 3, 3, dim([176, 112, 66])), rect(-2, 5, 1, 1, dim([110, 70, 50]));                     // with a suitcase
   }));
   p.origin();
-  shout(p, scene, 'HALLO!', center, floor - 22, time - 30.5, 3);
   shout(p, scene, 'FALSCH HIER?', center, floor - 22, time - 34.4, 3);
 }
 
 /* ---------- The witch ---------- */
 
-export const STEPS = [9.4, 10.3, 11.2]; const CASTS = 7, BACK = 34, SMALL = 0.25, ASIDE = 50, NUDGES = [26.4, 28];   // seconds, size and columns
+const STEPS = [9.4, 10.3, 11.2]; const CASTS = 7, BACK = 34, SMALL = 0.25, ASIDE = 50, NUDGES = [26.4, 28];   // seconds, size and columns
 const MAGIC = [[150, 255, 140], [206, 140, 255], [255, 236, 140]];
 const CAT = {
   walk: [['.......o..o', 'o......oooo', 'o......oeoe', '.o.oooooopo', '.oooosooooo', '..oosooso..', '..oo....oo.', '.o.o...o.o.'], ['.......o..o', '.o.....oooo', 'o......oeoe', 'o..oooooopo', '.oooosooooo', '..oosooso..', '..oo....oo.', '...oo...oo.']],
@@ -246,7 +241,6 @@ export function paintShrink(p, scene, { time }) {
     const age = time - begins, swell = begins === BACK ? sizeAt(BACK + 0.5) : sizeAt(begins), angle = i * 2.4;
     if (age > 0 && age < 1.6) p.faded((1.6 - age) * 0.6, () => puff(p, Math.round(left + MIDDLE + (center - left - MIDDLE) * 0.6 + Math.cos(angle) * (swell * 74 + age * 14)), Math.round(base - swell * 46 + Math.sin(angle) * (swell * 44 + age * 10)), 3 + i % 2, i % 3 ? scene.steam(0.8) : MAGIC[i % 2]));
   });
-  shout(p, scene, 'PLOPP!', center, base - 46, time - STEPS[2], 1.8, { size: 2, colour: MAGIC[0] });
 
   // She comes from the left, has a good laugh above the gap and leaves to the right
   const free = clamp((1 - sizeAt(Math.min(time, BACK))) * 1.4) * ramp(time, 12, 15) * (1 - ramp(time, 31, 33.5)), comes = ramp(time, 0, 6), goes = ramp(time, 38, 45.5), hover = left + 100 + free * 74;
@@ -261,14 +255,10 @@ export function paintShrink(p, scene, { time }) {
     });
   }
   paintHag(p, scene, hx, hy - (time > 13 && time < 16.4 ? Math.floor(clock * 6) % 2 : 0), true);
-  shout(p, scene, 'HEX HEX!', hx + 6, hy - 12, time - CASTS, 2.2, { colour: MAGIC[0] });
-  shout(p, scene, 'HIHIHI!', hx, hy - 12, time - 13, 2.6, { colour: MAGIC[1] });
-  shout(p, scene, 'NA GUT!', hx, hy - 12, time - BACK + 3.4, 2, { colour: MAGIC[0] });
   p.origin(left, top);
   paintAmazed(p, scene, time);
   p.origin();
-  shout(p, scene, 'OH!', left + 279, top + FLOOR - 16, time - 17.5, 2.2);
-  for (const at of NUDGES) shout(p, scene, 'PIEPS!', center, base - 40, time - at - 0.1, 1.3);
+  shout(p, scene, 'PIEPS!', center, base - 40, time - NUDGES[0] - 0.1, 1.6);
 }
 
 /** A child does not believe its eyes, and the cat wants to play. */

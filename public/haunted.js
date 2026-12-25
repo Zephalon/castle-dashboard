@@ -50,7 +50,6 @@ export function paintGhost(p, scene, { time, takes }) {
     }));
   });
   p.origin();
-  shout(p, scene, 'BUH!', scene.left + x + 22, scene.top + y - 14, time - 17.6, 3.2, { size: 2 });
   p.origin(scene.left, scene.top);
 }
 
@@ -117,8 +116,7 @@ function paintGrip(p, scene, { time, up, laughs }) {
     });
   }
   const age = time - SCREAMS;
-  shout(p, scene, 'BUH!', left + 200, top + 94, age, 4, { size: 5, rim: [38, 76, 96], colour: [226, 255, 244] });
-  if (laughs) range(3, i => shout(p, scene, 'HI', left + 176 + i * 34, top + 86 - i % 2 * 9, (time - GIGGLES - i * 0.35) % 1.5, 0.9, { size: 1 }));
+  shout(p, scene, 'BUH!', left + 200, top + 94, age, 3, { size: 4, rim: [38, 76, 96], colour: [226, 255, 244] });
   // Bats leave the towers
   if (age > 0 && age < 9) range(18, i => {
     const flown = age * (16 + chance(i, 302) * 14), angle = -Math.PI * (0.08 + chance(i, 303) * 0.84), bx = left + 200 + (chance(i, 304) - 0.5) * 120 + Math.cos(angle) * flown, by = top + 60 + Math.sin(angle) * flown * 0.7 + Math.sin(age * 6 + i) * 3;

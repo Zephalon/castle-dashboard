@@ -49,12 +49,8 @@ export function guest(time, from, until, goal, right, pace = 9, wide = 5, tall =
   return { here: out > 0 && back < 1, x, down: stairs(x, wide, tall), walks: out < 1 || back > 0, right: right === back > 0 };
 }
 
-/** Somebody at the castle calls something, see `shout`. Column and row count from its corner. */
-export function call(p, scene, text, x, y, ...how) {
-  const { left, top } = scene;
-  shout(p.origin(), scene, text, left + x, top + y, ...how);
-  p.origin(left, top);
-}
+/** The same as `shout`, but column and row count from the corner of the castle. */
+export const call = (p, scene, text, x, y, ...how) => shout(p, scene, text, scene.left + x, scene.top + y, ...how);
 
 /** Only what is above the terrace shows, nothing beside it. */
 export const onstage = (p, draw) => p.within([[TERRACE.left - 1, 60, TERRACE.right - TERRACE.left, 90]], draw);
@@ -82,5 +78,7 @@ export function beside(scene, turn, wide) {
 }
 /** The sky, as long as neither the dragon nor anybody else is up there. */
 export const sky = (scene, start, takes) => during(scene, start, takes, moment => flight(moment)) || scene.visitors.expects(scene, 'sky', start, start + takes) ? null : 0;
+/** Below the water line, where at least so many `rows` show above the menu. */
+export const room = rows => ({ open }) => open >= rows ? 0 : null;
 /** Several rules at once. */
 export const both = (...rules) => (...when) => rules.some(rule => rule(...when) === null) ? null : 0;

@@ -1,5 +1,6 @@
-// Whoever touches the picture gets an answer: windows light up, the gate giggles, fish jump. Only on this device, everything else keeps its common beat.
+// Whoever touches the picture gets an answer: windows light up, the portcullis rattles, fish jump. Only on this device, everything else keeps its common beat.
 import { CLOCK, GATE, MIDDLE, PLACES, TERRACE, TREE, WATER, crest, near } from './castle.js';
+import { EDGE, paintTickle } from './depths.js';
 import { HOME, flight } from './dragon.js';
 import { breathe } from './fire.js';
 import { SPARKS, WOOD, ducksAt } from './guests.js';
@@ -25,15 +26,16 @@ const built = (x, y) => Object.values(PLACES).some(({ areas }) => areas.some(are
  * `takes` are seconds, `still`: only while the castle is not under a spell, `once`: does not begin again before it is over. `words` are said one after the other and always stand in front, at the finger or at `from`.
  */
 const TARGETS = {
+  depths: { layer: 'depths', plane: 'fore', takes: 4, hit: (scene, x, y) => scene.deep > 0 && y > EDGE, paint: paintTickle },
   ducks: { layer: 'front', plane: 'fore', takes: 2, hit: (scene, x, y) => scene.state.guests.ducks && y > WATER + 10 && within(x + scene.left, 0, [ducksAt(scene, scene.clock).stretch[0], 0, 43, 1], 3), words: ['QUAK!', 'QUAK QUAK!', 'NAK NAK!'] },
   boat: { layer: 'front', plane: 'fore', takes: 2, hit(scene, x, y) {
     const { guests: { boat } } = scene.state, [from, to] = boat ? berthed(scene, scene.clock, boat) : [];
     return boat === 'fishing' && y > WATER - 6 && x + scene.left > from && x + scene.left < to;
   }, words: ['PSST!', 'LEISE!', 'DIE FISCHE!'] },
   water: { layer: 'front', plane: 'wall', takes: 3, hit: (scene, x, y) => y > WATER, paint: paintWater },
-  gate: { layer: 'front', plane: 'wall', takes: 2, still: true, hit: (scene, x, y) => within(x, y, [GATE.x, 133, GATE.width, WATER - 133], 2), words: ['HIHI!', 'HAHA!', 'HOHO!', 'DAS KITZELT!'], from: [MIDDLE, 140] },
+  gate: { layer: 'front', plane: 'wall', takes: 2, still: true, hit: (scene, x, y) => within(x, y, [GATE.x, 133, GATE.width, WATER - 133], 2), },   // the portcullis rattles down, see gate.js
   guard: { layer: 'front', plane: 'wall', takes: 2, still: true, hit: ({ watch: { guard } }, x, y) => within(x, y, [guard.x, FLOOR - 7, 5, 8], 3), words: ['HALT!', 'WER DA?', 'PAROLE?', 'AHA!'] },
-  tree: { layer: 'front', plane: 'wall', takes: 4, still: true, hit: ({ state }, x, y) => state.festive && within(x, y, [TREE.x - 6, TREE.base - TREE.height, 13, TREE.height], 1), paint: paintPresents },
+  tree: { layer: 'front', plane: 'hall', takes: 4, still: true, hit: ({ state }, x, y) => state.festive && within(x, y, [TREE.x - 6, TREE.base - TREE.height, 13, TREE.height], 1), paint: paintPresents },
   wall: { layer: 'front', plane: 'wall', takes: 2, hit: (scene, x, y) => within(x, y, [TERRACE.left, TERRACE.top, TERRACE.right - TERRACE.left, WATER - TERRACE.top]), words: ['HEREIN!', 'WER KLOPFT DA?', 'NIEMAND DA!'] },
   magic: { layer: 'front', plane: 'wall', takes: 2, hit: (scene, x, y) => scene.visitors.here()?.enchant && built(x, y), words: ['UIUIUI!', 'ZAUBEREI!', 'HOKUSPOKUS!'] },
   clock: { layer: 'castle', plane: 'hall', takes: 6, still: true, once: true, hit: (scene, x, y) => within(x, y, [CLOCK.x - 5, CLOCK.y - 5, 11, 18]) },
@@ -42,7 +44,7 @@ const TARGETS = {
     return pane && scene.runs(pane) && { pane, plane: PLACES[pane.id].plane };
   }, begin: (touch, { pane }, clock) => touch.flip(pane, clock), paint: paintNeighbour },
   castle: { layer: 'castle', plane: 'corners', takes: 4, still: true, hit: (scene, x, y) => built(x, y), paint: paintDoves },
-  bell: { layer: 'town', plane: 'bank', takes: 7, once: true, hit: (scene, x, y) => within(x, y, [BELL[0] - 6, BELL[1] - 20, 12, 34]), paint: (p, scene, { time }) => range(3, i => call(p, scene, i % 2 ? 'BAM!' : 'BIM!', BELL[0] + (i % 2 ? 16 : -16), BELL[1] - 14, time - i * 2.5, 1.8)) },
+  bell: { layer: 'town', plane: 'bank', takes: 7, once: true, hit: (scene, x, y) => within(x, y, [BELL[0] - 6, BELL[1] - 20, 12, 34]), paint: (p, scene, { time }) => call(p, scene, 'BIM BAM!', BELL[0], BELL[1] - 16, time, 2.4) },
   town: { layer: 'town', plane: 'bank', takes: 2, hit: (scene, x, y) => y > near(x) + 4, words: ['HUHU!', 'WUFF!', 'HALLO!', 'MIAU!', 'KIKERIKI!', 'GUTEN TAG!'], begin: (touch, poke) => { poke.times = poke.turn; } },
   mill: { layer: 'hills', plane: 'middle', takes: 6, once: true, hit: (scene, x, y) => within(x, y, [MILL.x - 9, crest(MILL.x) - 20, 19, 22]), words: ['HUIII!'], from: [MILL.x, crest(MILL.x) - 14] },
   dragon: { layer: 'sky', plane: 'far', takes: 3, once: true, hit: (scene, x, y) => !flight(scene) && within(x, y, [HOME - 12, crest(HOME) - 13, 26, 14]), words: ['HATSCHI!', 'HE!', 'ICH SCHLAFE!'], from: [HOME, crest(HOME) - 6],
@@ -69,7 +71,7 @@ export class Touch {
       if (!found) continue;
       if (target.once && this.since(name, clock) < target.takes) return;
       const before = this.last[name], times = before && clock - before.at < ROW ? before.times + 1 : 1, poke = { ...target, ...found, x, y, at: clock, times, turn: ++this.turn };
-      this.last[name] = { at: clock, times };
+      this.last[name] = { at: clock, times, x, y };
       target.begin?.(this, poke, clock);
       // Whoever says something new stops saying the old
       this.pokes = [...this.pokes.filter(({ words }) => !words || words !== target.words).slice(1 - MOST), poke];
@@ -108,7 +110,7 @@ function paintWater(p, scene, { x, y, time, turn }) {
   const { state, colours } = scene, side = turn % 2 ? 1 : -1;
   if (state.frost > 1) {
     p.faded(3 - time, () => range(6, i => { const angle = i * 1.05 + chance(i, turn), long = Math.min(1, time * 6) * (4 + chance(i, turn + 1) * 6); p.line(x, y, x + Math.cos(angle) * long, y + Math.sin(angle) * long * 0.4, WHITE); }));
-    return void call(p, scene, 'KNACK!', x, y - 12, time, 1.5);
+    return;
   }
   range(3, ring => { const age = time - ring * 0.3, wide = 2 + age * 9; if (age > 0) p.faded(0.9 - age * 0.6, () => range(22, i => p.dot(x + Math.cos(i / 11 * Math.PI) * wide, y + Math.sin(i / 11 * Math.PI) * wide * 0.28, colours.trim))); });
   splash(p, scene, x, y, time);
@@ -134,7 +136,6 @@ function paintNeighbour(p, scene, { pane: { x, y, width, height }, time, takes, 
   const dim = scene.dim(0, 0.75), spooks = scene.state.rooms.late, up = Math.round((1 - ramp(time, 0.1, 0.5) + ramp(time, takes - 0.5, takes)) * height), coat = dim(COATS[turn % 5]), hair = dim([[92, 62, 48], [236, 202, 104], [60, 52, 60], [226, 226, 232]][turn % 4]);
   p.within([[x, y, width, height]], () => p.rect(x, y, width, height, mix(GLOW, INK, 0.25)).rect(x, y + up + 1, width, 1, spooks ? WHITE : hair).rect(x, y + up + 2, width, 1, spooks ? WHITE : dim(SKIN)).rect(x, y + up + 3, width, 4, spooks ? [210, 226, 246] : coat));
   if (!up) p.dot(x + width, y + 1 + Math.floor(time * 5) % 2, spooks ? WHITE : dim(SKIN));
-  if (turn % 2) call(p, scene, spooks ? 'BUHUUU!' : ['HALLO!', 'HUHU!', 'WINKE WINKE!', 'NA DU?'][(turn >> 1) % 4], x + 1, y - 9, time - 0.4, 2);
 }
 
 /** Doves have been sitting there. In winter some snow comes down as well. */
@@ -160,10 +161,10 @@ function paintMeadow(p, scene, { x, y, time, takes, turn }) {
   });
 }
 
-/** The mountains answer, every time a little further away. */
+/** The mountains answer once, a little further away. */
 function paintEcho(p, scene, { x, y, time, turn }) {
   const word = ['JUHU!', 'HALLO!', 'ECHO!', 'HOLLADRIO!'][turn % 4], side = x < MIDDLE ? -1 : 1;
-  range(4, i => p.faded(1 - i * 0.24, () => call(p, scene, word, x + side * [0, 34, -40, 62][i], y - 8 - [0, 5, 9, 2][i], time - i * 1.1, 1.6)));
+  range(2, i => p.faded(1 - i * 0.4, () => call(p, scene, word, x + side * i * 34, y - 8 - i * 5, time - i * 1.3, 1.6)));
 }
 
 /** The sun laughs, and whoever insists sees it with its glasses. The moon wants to sleep. */
@@ -179,7 +180,6 @@ function paintFace(p, scene, { time, takes, times }) {
     for (const side of [-1, 1]) p.rect(x + side * 3 - 1, y - 1, 3, 1, [96, 88, 110]);
     p.rect(x - 1, y + 3, 3, 1, [96, 88, 110]).sprite(x - 4, y - 11, CAP, { r: RED, w: WHITE });
   });
-  if (!sun) call(p, scene, 'ZZZ', x + 14, y - 8, time - 0.6, 3.5);
 }
 
 /** A star falls right from there. */

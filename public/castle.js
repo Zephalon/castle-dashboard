@@ -1,6 +1,6 @@
 // The static drawing: the castle with its terrace, and the shades of everything around it. Every service lives in one part of the building.
 import { Layer, WHITE, bayer, chance, clamp, mix, random, range } from './pixels.js';
-import { paintPennants, paintTerrace, paintTree, paintVine } from './seasons.js';
+import { paintPennants, paintBoxes, paintTerrace, paintTree, paintVine } from './seasons.js';
 import { light } from './sky.js';
 import { WATER, drawBank, drawGround, drawHills, drawMill, drawReeds, drawTown } from './town.js';
 export { WATER, crest, near, track } from './town.js';
@@ -231,9 +231,10 @@ export const HOOKS = {
   corners: roofline('nodered', 'zigbee'),
   gate: [...edges(MIDDLE, 133, range(8, row => Math.ceil(row * 1.7))), ...edges(MIDDLE, GATE.y + 2, range(12, () => 7))],
   pennants: [chain(147, 180, 113, 2, 4), chain(220, 253, 113, 2, 4)],
-  terrace: [...chain(TERRACE.left, MIDDLE - 13, TERRACE.top - 3, 2), ...chain(MIDDLE + 14, TERRACE.right, TERRACE.top - 3, 2)],
+  terrace: [...chain(TERRACE.left, MIDDLE - 13, TERRACE.top + 2, 2), ...chain(MIDDLE + 14, TERRACE.right, TERRACE.top + 2, 2)],
 };
 
+/** Without a railing, so nobody has to stand on top of it. */
 function terrace(p, c) {
   const { left, right, top } = TERRACE, width = right - left;
   p.rect(left, top, width, WATER - top, c.shade);
@@ -248,8 +249,7 @@ function terrace(p, c) {
     if (Math.abs(x + 3 - MIDDLE) < 16) return;
     p.rect(x, WATER - 9, 6, 9, c.outline).rect(x + 1, WATER - 10, 4, 1, c.outline).rect(x, WATER - 9, 1, 9, c.joint);
   });
-  p.rect(left - 1, top - 4, width + 2, 1, c.trim).rect(left - 1, top, width + 2, 1, c.trim).rect(left - 1, top + 1, width + 2, 1, c.trimDark);
-  range(Math.floor(width / 3), i => p.rect(left + 1 + i * 3, top - 3, 1, 3, c.ledge));
+  p.rect(left - 1, top, width + 2, 1, c.trim).rect(left - 1, top + 1, width + 2, 1, c.trimDark);
 }
 
 /** The gate keeper. Its portcullis is part of the animation. */
@@ -337,6 +337,10 @@ export function* drawLand({ hills: back, land, bank, towers, hall: house, corner
   part(gable, list);
   shadows(p, c);
   if (c.season.summer) paintPennants(p, HOOKS.pennants, tone => dimmed(c, tone));
+  // All of this stands at the wall, behind whoever plays on the terrace
+  if (festive) part(festiveTree);
+  if (c.depth) p.sprite(225, 131, SNOWMAN, { w: c.snow, s: mix(c.snow, c.hill1, 0.3), k: c.outline, o: dimmed(c, [240, 140, 60]), r: dimmed(c, [208, 62, 46]) });
+  paintTerrace(p, c, tone => dimmed(c, tone));
   if (c.depth) for (const place of [[147, 182, 113], [219, 253, 113]]) icicles(eaves, c, tips, 'hall', ...place);
   yield;
 
@@ -347,13 +351,11 @@ export function* drawLand({ hills: back, land, bank, towers, hall: house, corner
   yield;
 
   p = front;
-  if (festive) part(festiveTree);
-  if (c.depth) p.sprite(225, 131, SNOWMAN, { w: c.snow, s: mix(c.snow, c.hill1, 0.3), k: c.outline, o: dimmed(c, [240, 140, 60]), r: dimmed(c, [208, 62, 46]) });
   part(terrace);
   paintVine(p, c, VINES.wall);
   if (c.depth) icicles(p, c, tips, 'wall', TERRACE.left, TERRACE.right, TERRACE.top + 2);
   part(gate);
-  paintTerrace(p, c, { top: TERRACE.top, dim: tone => dimmed(c, tone) });
+  paintBoxes(p, c, TERRACE.top, tone => dimmed(c, tone));
   for (const tree of FLANK) part(paintTree, ...tree);
   part(bushes, from, 112, 17, [2, 4]);
   part(bushes, 289, to, 23, [2, 4]);

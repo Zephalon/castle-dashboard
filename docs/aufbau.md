@@ -26,10 +26,12 @@ Welche Datei wofür zuständig ist. [Zurück zur Übersicht](../README.md)
 - `public/haunted.js`, `public/enchanted.js`, `public/legends.js`: Gespenster, das verzauberte Schloss (niest, tanzt, fliegt, wird Lebkuchen), Riese, Bohnenranke und Drachenstaffel. `public/magic.js` verbiegt und schrumpft das Schloss und hebt seine Dächer ab.
 - `public/calamities.js`: Vulkanausbruch, Asteroid und Schrumpfzauber.
 - `public/school.js`, `public/cinema.js`, `public/quest.js`: die großen [Abenteuer](ereignisse.md#abenteuer), ihre kleinen Szenen stehen in `public/wizards.js`, `public/films.js` und `public/fellows.js`. Figuren und Tricks, die mehrere davon brauchen, liegen in `public/cast.js`.
+- `public/depths.js`: das Wasser unter der Oberfläche und wer darin lebt. Seine Szenen stehen in `public/seabed.js` und `public/deepsea.js`, die große Flut in `public/flood.js`.
+- `public/cubes.js`, `public/blocks.js`: die Welt aus Klötzen, groß und klein.
 - `public/letters.js`: Pixelbuchstaben und Ausrufe im Bild.
 - `public/reach.js`: welche Dienste dieses Gerät erreicht.
 - `public/version.js`: die Versionsnummer, in römischen Ziffern auf der Fahne. Bei jeder neuen Fassung um eins erhöhen.
-- `public/gate.js`, `public/knights.js`: das Tor mit Gesicht und die beiden Ritter.
+- `public/gate.js`, `public/knights.js`: das Tor, das selten ein Gesicht bekommt, und die beiden Ritter.
 - `public/kind/`: der Kindermodus, nur HTML, Manifest und Symbole. Der Code ist derselbe.
 - `public/source.js`, `public/device.js`: woher die Werte kommen und wie gezeichnet wird. Die Android-App tauscht nur diese beiden Dateien aus. Alle anderen Skripte, Stile und Schriften holt sie sich zu Hause über `/api/files` selbst, sobald sie sich ändern. `source.js` der App verlässt sich dabei auf `PLACES`, `conditions()`, `usual()` und `chance()`.
 - `public/schloss.apk`: die fertige Android-App, verlinkt unten auf der Startseite. Sie ist nicht Teil dieses Repos, weil die Adresse des Pi fest eingebaut ist. Ohne die Datei führt der Knopf „App“ ins Leere.
@@ -41,7 +43,7 @@ Welche Datei wofür zuständig ist. [Zurück zur Übersicht](../README.md)
 Das Bild wird achtmal pro Sekunde gezeichnet. Alles Unbewegte liegt fertig bereit und entsteht nur neu, wenn sich Licht, Wetter oder Jahreszeit ändern. Das geschieht in kleinen Teilen über mehrere Bilder (`drawBackdrop()` in `scene.js`), damit keins davon hängt. Im verdeckten Tab ruht alles.
 
 - Drehen: Das Bild der vorigen Größe bleibt auf Vorrat (`stock()` und `change()` in `scene.js`). Wer das Tablet zurückdreht, sieht es deshalb sofort wieder.
-- Tiefe: Das Bild liegt auf neun statt auf einer Zeichenfläche (`PLANES` und `split()` in `scene.js`): Himmel und Berge, Hügel, Stadt, Gärten, hintere Türme, Saalbau, Ecktürme, Terrasse, Vordergrund. Wie weit sich jede bewegt, steht in `REACH` in `depth.js`. Der Browser verschiebt nur diese Flächen, gezeichnet wird dafür nichts neu. Stadt, Gärten und hintere Türme sind nur so groß wie nötig, deshalb setzt er kaum mehr Fläche zusammen als bei sieben vollen Ebenen. Ohne Maus und außerhalb der Android-App bleibt es bei einer Fläche.
+- Tiefe: Das Bild liegt auf neun statt auf einer Zeichenfläche (`PLANES` und `split()` in `scene.js`): Himmel und Berge, Hügel, Stadt, Gärten, hintere Türme, Saalbau, Ecktürme, Terrasse, Vordergrund. Nur der Vordergrund mit dem tiefen Wasser reicht bis zum Seitenende, die anderen hören unter der Wasserlinie auf (`resize()`). Wie weit sich jede bewegt, steht in `REACH` in `depth.js`. Der Browser verschiebt nur diese Flächen, gezeichnet wird dafür nichts neu. Stadt, Gärten und hintere Türme sind nur so groß wie nötig, deshalb setzt er kaum mehr Fläche zusammen als bei sieben vollen Ebenen. Ohne Maus und außerhalb der Android-App bleibt es bei einer Fläche.
 - Licht: Sonne, Mond und die dunkleren Bildränder werden beim Neuzeichnen einmal eingemalt (`illuminate()` in `lights.js`) und kosten danach nichts. Der Schein der Fenster liegt auf einem eigenen Blatt, das nur neu entsteht, wenn ein Licht an- oder ausgeht (`shed()`).
 - Spiegelung: Kopiert wird nur der Streifen über dem Wasser. Hilfsflächen behalten ihre Größe, denn in der Android-App kostet eine neue Größe mehr als die ganze Spiegelung.
 - Laden: `server.py` hält die Dateien im Speicher und schickt sie gepackt über eine Verbindung. Unveränderte Dateien werden nicht noch einmal übertragen.
@@ -49,7 +51,7 @@ Das Bild wird achtmal pro Sekunde gezeichnet. Alles Unbewegte liegt fertig berei
 
 ## Das Schloss verzaubern
 
-Hintere Türme, Saalbau und Ecktürme liegen zusammen auch in einer eigenen Ebene (`scene.castle`), getrennt von Hügeln und Stadt. Ein Besucher in `visitors.js` kann sie über vier Einträge verändern:
+Hintere Türme, Saalbau und Ecktürme liegen zusammen auch in einer eigenen Ebene (`scene.castle`), getrennt von Hügeln und Stadt. Ein Besucher in `visitors.js` kann sie über fünf Einträge verändern:
 
 | Eintrag | Zweck |
 |---|---|
@@ -57,6 +59,7 @@ Hintere Türme, Saalbau und Ecktürme liegen zusammen auch in einer eigenen Eben
 | `lights` | malt über Mauern und Fenster |
 | `enchant` | bekommt das fertige Schloss als Bild und setzt es selbst in die Landschaft, zum Beispiel verbogen, kleiner oder ohne Dächer |
 | `face` | die Miene des Gesichts über dem Tor |
+| `tide` | wie hoch das Wasser vorn steht, für die große Flut |
 
 Während eines Zaubers bewegen sich alle Türme mit dem Saalbau, weil `enchant` das Schloss als ein Bild bekommt.
 

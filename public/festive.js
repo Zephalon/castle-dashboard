@@ -44,12 +44,16 @@ export function paintFacade(p, scene, parts) {
   }
 }
 
-/** Gate, balustrade, bushes and the tree on the terrace. */
+/** Gate, terrace and bushes. */
 export function paintYard(p, scene) {
-  const { x, base, height } = TREE;
   hang(p, scene, HOOKS.gate, candle);
   hang(p, scene, HOOKS.terrace, bulb);
   for (const [from, width] of BUSHES) hang(p, scene, range(12, i => [Math.round(from + (i + chance(i, from)) * width / 12), Math.round(149 + chance(i, from + 1) * 7)]), candle);
+}
+
+/** The tree on the terrace. */
+export function paintTreeLights(p, scene) {
+  const { x, base, height } = TREE;
   hang(p, scene, range(9, i => {
     const row = 3 + i * 1.4, reach = Math.max(1, Math.floor((Math.floor(row) % 5) * 0.8 + row * 0.24));
     return [x + Math.round(Math.sin(i * 2.4) * reach), Math.round(base - height + row)];

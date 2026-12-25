@@ -1,67 +1,71 @@
 // All events at one glance: how often they come and what the weather makes of it. To see one more or less often, move it to another tier.
 import { chance, ramp, range } from './pixels.js';
 
-// Always [usually, on the children's page]. `turns`: one of so many opportunities is taken, `days`: share of the days on which it comes at all
+/**
+ * Always [usually, on the children's page]. `days`: share of the days on which it comes at all.
+ * Whoever has a rhythm of its own takes one of so many opportunities (`turns`). All others draw lots: `weight` is their share, and `rest` how much of the usual break they need until they may come again.
+ */
 const TIERS = {
-  often: { turns: [1, 1], days: [1, 1] },          // every few minutes
-  regular: { turns: [4, 2], days: [1, 1] },        // several times a day
-  seldom: { turns: [1, 1], days: [1 / 3, 1] },     // every few days, for children every day
+  often: { turns: [1, 1], days: [1, 1], weight: [3, 3], rest: 0.5 },          // tame, may be seen again and again
+  regular: { turns: [4, 2], days: [1, 1], weight: [1, 1], rest: 1 },          // several times a day
+  seldom: { turns: [1, 1], days: [1 / 3, 2 / 3], weight: [0.35, 0.35], rest: 1 },   // every few days, for children on most of them
+  rare: { turns: [1, 1], days: [1 / 7, 1 / 3], weight: [0.2, 0.2], rest: 1 },      // the great spectacles: on one day of the week, for children on every third, and then only a few times
 };
 const ANYWAY = 10;                                 // from this value on it comes on any day
-// As a third entry: only on the children's page, for whatever is loud, silly or makes a mess of the whole castle. On its own feast everybody may see it
-const CHILDREN = () => true, except = feast => weather => !weather[feast];
+// As a third entry, for whom it is. For children alone: whatever is loud, silly or makes a mess of the whole castle, unless it is its own feast. Not for them: whatever is gloomy or has teeth
+const CHILDREN = (weather, busy) => busy, GROWNUPS = (weather, busy) => !busy, except = feast => (weather, busy) => busy || weather[feast];
 
 /**
- * Tier and weather of every event, and whether it is for `CHILDREN` only (`except` on some days). 0 keeps it away, 1 is usual.
- * The great events in the middle part share one beat (see visitors.js) and all the small scenes after them another one (see moments.js), there the numbers are weights against each other.
+ * Tier and weather of every event, and whether only `CHILDREN` (`except` on some days) or only `GROWNUPS` see it. 0 keeps it away, 1 is usual.
+ * The great events in the middle part share one beat (see visitors.js) and all the small scenes after them another one (see moments.js).
  */
 const EVENTS = {
   dragon: ['often', ({ dragon, rain, wind }) => dragon !== 'lively' ? 0 : rain ? 0.4 : wind > 9 ? 0.5 : 1],
   train: ['often', ({ bustle }) => bustle],
   barge: ['often', ({ storm, wind, bustle }) => storm ? 0 : wind > 10 ? 0.5 * bustle : bustle],
   passers: ['often', ({ storm, snow, rain, fog, sunny, cold, bustle }) => bustle * (storm ? 0 : snow ? 0.9 : rain ? 0.35 : fog ? 0.5 : sunny ? 1 : cold ? 0.6 : 0.8)],
-  stroll: ['often', ({ rain, cold }) => rain || cold ? 1 : 0.6],                   // in bad weather everybody stays inside
+  stroll: ['often', ({ rain, cold }) => rain || cold ? 1 : 0.6],                                                       // in bad weather everybody stays inside
   spell: ['often', ({ storm, fog, dark }) => storm || fog || dark ? 1 : 0.6],
   thief: ['regular', ({ fog, rain }) => fog ? 1 : rain ? 0.4 : 0.75],
-  lookout: ['regular', ({ storm, fog, rain }) => storm ? 0 : fog ? 0.3 : rain ? 0.4 : 1],            // there is not much to see in the fog
+  lookout: ['regular', ({ storm, fog, rain }) => storm ? 0 : fog ? 0.3 : rain ? 0.4 : 1],                              // there is not much to see in the fog
   king: ['regular', ({ light, storm, rain, fog, cold, guests }) => storm || !light && !guests.fireworks ? 0 : rain ? 0.2 : fog || cold ? 0.5 : 1],
-  balloon: ['seldom', ({ sunny }) => sunny ? 1 : 0.4],
+  balloon: ['regular', ({ sunny }) => sunny ? 1 : 0.4],
 
-  inventor: ['regular', ({ day, dry, wind, sunny }) => day && dry && wind < 6 ? sunny ? 3 : 1 : 0],
-  party: ['regular', ({ day, dry, wind, sunny }) => day && dry && wind < 9 ? sunny ? 2 : 0.7 : 0],
-  plane: ['regular', ({ day, dry, wind }) => day && dry && wind < 8 ? wind < 4 ? 2 : 1 : 0],
-  bottle: ['regular', ({ open, storm, light, wind, clearing }) => open && light && !storm ? clearing || wind > 6 ? 3 : 1 : 0],   // washed ashore after bad weather
-  submarine: ['seldom', ({ open, fog, rain }) => open ? fog || rain ? 2 : 1 : 0],
+  inventor: ['often', ({ day, dry, wind, sunny }) => day && dry && wind < 6 ? sunny ? 2 : 1 : 0],
+  party: ['often', ({ day, dry, wind, sunny }) => day && dry && wind < 9 ? sunny ? 1.5 : 0.7 : 0],
+  plane: ['often', ({ day, dry, wind }) => day && dry && wind < 8 ? wind < 4 ? 1.5 : 1 : 0],
+  bottle: ['regular', ({ open, storm, light, wind, clearing }) => open && light && !storm ? clearing || wind > 6 ? 2 : 1 : 0],   // washed ashore after bad weather
+  submarine: ['regular', ({ open, fog, rain }) => open ? fog || rain ? 2 : 1 : 0],
   monster: ['seldom', ({ open, storm, fog, dark, cover }) => !open ? 0 : storm || fog ? 4 : dark ? 2 : cover > 0.6 ? 1 : 0],
   witch: ['seldom', ({ dark, fog, alone, eerie, storm, wind }) => dark && !fog && alone ? eerie ? 20 : storm || wind > 6 ? 3 : 1 : 0],
   ufo: ['seldom', ({ dark, dry, alone, stars }) => dark && dry && alone ? stars > 0.6 ? 2 : 0.5 : 0],
-  rope: ['regular', ({ light, dry, wind, cold }) => light && dry && wind < 8 ? cold ? 1 : 2 : 0],
-  jumpers: ['regular', ({ day, dry, wind, cover }) => day && dry && wind < 7 && cover < 0.9 ? 1.5 : 0],
-  duckie: ['regular', ({ open, light, rain, storm }) => open && light && !storm ? rain ? 3 : 1 : 0, CHILDREN],
-  airship: ['regular', ({ dry, wind, alone }) => dry && wind < 9 && alone ? 1 : 0],
-  carpet: ['regular', ({ altitude, dry, alone }) => altitude < 6 && dry && alone ? 2 : 0],
-  surfer: ['regular', ({ season, day, storm, fog, open }) => season.summer && day && !storm && !fog && open ? 3 : 0],
-  whale: ['seldom', ({ open }) => open ? 1 : 0],
+  rope: ['often', ({ light, dry, wind, cold }) => light && dry && wind < 8 ? cold ? 0.7 : 1 : 0],
+  jumpers: ['often', ({ day, dry, wind, cover }) => day && dry && wind < 7 && cover < 0.9 ? 1 : 0],
+  duckie: ['regular', ({ open, light, rain, storm }) => open && light && !storm ? rain ? 2 : 1 : 0, CHILDREN],
+  airship: ['often', ({ dry, wind, alone }) => dry && wind < 9 && alone ? 1 : 0],
+  carpet: ['often', ({ altitude, dry, alone }) => altitude < 6 && dry && alone ? 1 : 0],
+  surfer: ['often', ({ season, day, storm, fog, open }) => season.summer && day && !storm && !fog && open ? 1.5 : 0],
+  whale: ['regular', ({ open }) => open ? 1 : 0],
   pirates: ['seldom', ({ open, fog, storm, dark }) => !open ? 0 : fog || storm ? 3 : dark ? 1.5 : 1],
   rocket: ['seldom', ({ dry, wind, alone, dark }) => dry && wind < 8 && alone ? dark ? 1.5 : 1 : 0],
   kraken: ['seldom', ({ open, storm, rain }) => open ? storm || rain ? 3 : 1 : 0, CHILDREN],
   dino: ['seldom', ({ light, storm, fog }) => light && !storm ? fog ? 2 : 1 : 0],
 
-  gate: ['often', ({ storm, bustle }) => bustle * (storm ? 0.4 : 1)],                                              // from here on again everybody for himself
+  gate: ['rare', ({ storm, bustle }) => bustle * (storm ? 0.4 : 1), GROWNUPS],                                                  // from here on again everybody for himself
   duel: ['regular', ({ light, storm, rain, snow }) => storm ? 0 : rain && !snow ? 0.15 : light ? 1 : 0.6],
 
   // Roofs and towers
-  sweep: ['often', ({ day, dry, wind, lucky }) => day && dry && wind < 8 ? lucky ? 5 : 1 : 0],                  // brings luck for the new year
+  sweep: ['often', ({ day, dry, wind, lucky }) => day && dry && wind < 8 ? lucky ? 5 : 1 : 0],                         // brings luck for the new year
   bubbles: ['often', ({ day, dry, cold, wind, sunny }) => day && dry && !cold && wind < 6 ? sunny ? 2 : 1 : 0],
-  holle: ['often', ({ light, storm, snow, cold }) => !light || storm ? 0 : snow ? 4 : cold ? 1.5 : 0.4],        // when she shakes the beds, it snows
+  holle: ['often', ({ light, storm, snow, cold }) => !light || storm ? 0 : snow ? 4 : cold ? 1.5 : 0.4],               // when she shakes the beds, it snows
   fanfare: ['often', ({ light, dry }) => light && dry ? 1 : 0],
   rapunzel: ['often', ({ altitude, dry, wind }) => altitude > -6 && dry && wind < 8 ? 1 : 0],
   owl: ['often', ({ dusk, dry, wind }) => dusk && dry && wind < 7 ? 1.2 : 0],
   // Terrace
   jester: ['often', ({ light, dry, sunny }) => light && dry ? sunny ? 2 : 1 : 0],
   bard: ['often', ({ altitude, dry, evening, cold }) => dry && evening && altitude < 10 ? cold ? 0.7 : 1.5 : 0],
-  dwarfs: ['often', ({ storm, awake, altitude }) => storm || !awake ? 0 : altitude < 8 ? 1.2 : 0.5],            // to the mine in the morning, back in the evening
-  musicians: ['seldom', ({ storm, awake }) => storm || !awake ? 0 : 1],
+  dwarfs: ['often', ({ storm, awake, altitude }) => storm || !awake ? 0 : altitude < 8 ? 1.2 : 0.5],                   // to the mine in the morning, back in the evening
+  musicians: ['regular', ({ storm, awake }) => storm || !awake ? 0 : 1],
   snowballs: ['often', ({ frost, light, storm, rain, snow }) => frost && light && !storm && (!rain || snow) ? 2 : 0],
   // River
   frog: ['often', ({ frost, cold, light, storm, rain }) => frost || cold || !light || storm ? 0 : rain ? 3 : 1],
@@ -77,15 +81,15 @@ const EVENTS = {
   shapes: ['often', ({ day, dry, cover, wind }) => day && dry && cover < 0.75 && wind < 8 ? 1.5 : 0],
 
   // Everything with fire. The great one belongs to the visitors in the middle part
-  blaze: ['regular', ({ dry, open, wind, dark }) => dry && open && wind < 9 ? dark ? 1.5 : 1 : 0],
-  cake: ['often', ({ storm, awake }) => storm || !awake ? 0 : 0.8, CHILDREN],
-  phoenix: ['often', ({ dry, wind, dark }) => dry && wind < 8 ? dark ? 1 : 0.4 : 0],
-  salute: ['often', ({ light, dry, lucky }) => light && dry ? lucky ? 5 : 0.8 : 0, except('lucky')],
-  fireeater: ['often', ({ altitude, dry, evening, wind }) => dry && evening && altitude < 4 && wind < 8 ? 1.5 : 0],
+  blaze: ['seldom', ({ dry, open, wind, dark }) => dry && open && wind < 9 ? dark ? 1.5 : 1 : 0],
+  cake: ['regular', ({ storm, awake }) => storm || !awake ? 0 : 1, CHILDREN],
+  phoenix: ['regular', ({ dry, wind, dark }) => dry && wind < 8 ? dark ? 1 : 0.4 : 0],
+  salute: ['regular', ({ light, dry, lucky }) => light && dry ? lucky ? 5 : 0.8 : 0, except('lucky')],
+  fireeater: ['regular', ({ altitude, dry, evening, wind }) => dry && evening && altitude < 4 && wind < 8 ? 1.5 : 0],
   candles: ['often', ({ altitude, frost, dry, awake, wind }) => !frost && altitude < 0 && dry && awake && wind < 6 ? 1.2 : 0],
-  smith: ['often', ({ awake, rain }) => awake ? rain ? 1.5 : 0.8 : 0],                                          // works in any weather, his fire is under the vault
-  rumpel: ['often', ({ dark, dry }) => dark && dry ? 1 : 0],                                                    // how good that nobody knows
-  matches: ['often', ({ frost, dark, evening, storm, rain, snow, festive }) => frost && dark && evening && !storm && (!rain || snow) ? festive ? 3 : 1.5 : 0],
+  smith: ['often', ({ awake, rain }) => awake ? rain ? 1.5 : 0.8 : 0],                                                 // works in any weather, his fire is under the vault
+  rumpel: ['regular', ({ dark, dry }) => dark && dry ? 1 : 0],                                                         // how good that nobody knows
+  matches: ['regular', ({ frost, dark, evening, storm, rain, snow, festive }) => frost && dark && evening && !storm && (!rain || snow) ? festive ? 2 : 1 : 0, GROWNUPS],
   skylights: ['often', ({ dusk, dry, awake, wind, lucky }) => dusk && dry && awake && wind < 4 ? lucky ? 5 : 1.2 : 0],
   beacons: ['often', ({ dusk, dry, cover }) => dusk && dry && cover < 0.8 ? 1 : 0],
 
@@ -98,75 +102,94 @@ const EVENTS = {
   constellation: ['often', ({ stars, dry }) => dry && stars > 0.6 ? 1.2 : 0],
 
   // The great spectacles, see haunted.js, enchanted.js and legends.js. The small ghost is on its way more often
-  ghost: ['often', ({ dusk, fog, storm, eerie }) => storm ? 0 : dusk ? eerie ? 8 : 1.5 : fog ? 1 : 0],
-  phantom: ['regular', ({ dark, storm, eerie }) => dark && !storm ? eerie ? 20 : 3 : 0, except('eerie')],
-  sneeze: ['regular', ({ storm, light, awake }) => storm || !awake ? 0 : light ? 3 : 1.5, CHILDREN],
-  disco: ['regular', ({ dark, storm, rain, evening }) => dark && !storm && !rain && evening ? 3 : 0, CHILDREN],
-  gingerbread: ['regular', ({ storm, awake, festive }) => storm || !awake ? 0 : festive ? 5 : 2.5, except('festive')],
-  liftoff: ['regular', ({ storm, fog, awake }) => storm || fog || !awake ? 0 : 2.5, CHILDREN],
-  giant: ['regular', ({ altitude, storm, fog }) => altitude < -6 || storm ? 0 : fog ? 3 : 2.5, CHILDREN],
-  beanstalk: ['regular', ({ light, storm, frost }) => light && !storm ? frost ? 1 : 2.5 : 0],
-  squadron: ['regular', ({ dry, wind, alone, awake }) => dry && wind < 9 && alone && awake ? 2.5 : 0],
+  ghost: ['regular', ({ dusk, fog, storm, eerie }) => storm ? 0 : dusk ? eerie ? 8 : 1.5 : fog ? 1 : 0],
+  phantom: ['rare', ({ dark, storm, eerie }) => dark && !storm ? eerie ? 20 : 1 : 0, except('eerie')],
+  sneeze: ['rare', ({ storm, awake }) => storm || !awake ? 0 : 1, GROWNUPS],                                           // the castle has a face then, so only once in a while
+  disco: ['seldom', ({ dark, storm, rain, evening }) => dark && !storm && !rain && evening ? 1 : 0, CHILDREN],
+  gingerbread: ['seldom', ({ storm, awake, festive }) => storm || !awake ? 0 : festive ? 3 : 1, except('festive')],
+  liftoff: ['rare', ({ storm, fog, awake }) => storm || fog || !awake ? 0 : 1, CHILDREN],
+  giant: ['rare', ({ altitude, storm, fog }) => altitude < -6 || storm ? 0 : fog ? 1.3 : 1, CHILDREN],
+  beanstalk: ['rare', ({ light, storm, frost }) => light && !storm ? frost ? 0.5 : 1 : 0],
+  squadron: ['regular', ({ dry, wind, alone, awake }) => dry && wind < 9 && alone && awake ? 1 : 0],
 
   // Calamities that end well, see calamities.js
-  volcano: ['regular', ({ storm, fog, awake }) => storm || fog || !awake ? 0 : 2.5],
-  asteroid: ['regular', ({ dry, alone, awake }) => dry && alone && awake ? 2.5 : 0],
-  shrink: ['regular', ({ storm, awake, eerie }) => eerie ? 20 : storm || !awake ? 0 : 2.5, except('eerie')],
+  volcano: ['rare', ({ storm, fog, awake }) => storm || fog || !awake ? 0 : 1],
+  asteroid: ['rare', ({ dry, alone, awake }) => dry && alone && awake ? 1 : 0],
+  shrink: ['rare', ({ storm, awake, eerie }) => eerie ? 20 : storm || !awake ? 0 : 1, except('eerie')],
 
   // For bad weather and for the night, see capers.js
   watchman: ['often', ({ dark, storm, awake }) => !dark || storm ? 0 : awake ? 1 : 3],
-  creature: ['often', ({ storm, eerie, dark }) => storm ? 6 : eerie && dark ? 8 : 0],
-  umbrellas: ['often', ({ light, rain, storm, snow }) => light && rain && !storm && !snow ? 4 : 0],
-  snails: ['often', ({ light, rain, fog, storm, frost, snow }) => !light || storm || frost || snow ? 0 : rain || fog ? 3 : 0.4],
-  carp: ['often', ({ rain, light, storm, frost, snow }) => rain && light && !storm && !frost && !snow ? 3 : 0],
-  yeti: ['often', ({ snow, frost, light, storm }) => !light || storm ? 0 : snow ? 4 : frost > 1 ? 2 : 0],
+  creature: ['regular', ({ storm, eerie, dark }) => storm ? 6 : eerie && dark ? 8 : 0],
+  umbrellas: ['often', ({ light, rain, storm, snow }) => light && rain && !storm && !snow ? 2 : 0],
+  snails: ['often', ({ light, rain, fog, storm, frost, snow }) => !light || storm || frost || snow ? 0 : rain || fog ? 1.5 : 0.2],
+  carp: ['often', ({ rain, light, storm, frost, snow }) => rain && light && !storm && !frost && !snow ? 1.5 : 0],
+  yeti: ['regular', ({ snow, frost, light, storm }) => !light || storm ? 0 : snow ? 4 : frost > 1 ? 2 : 0],
   bats: ['often', ({ dusk, dry, wind, cold, eerie }) => dusk && dry && wind < 9 ? eerie ? 8 : cold ? 0.4 : 1.2 : 0],
 
   // Only in the morning, see dawn.js. Around sunrise the cock goes before everybody else
-  rooster: ['often', ({ sunrise, morning, storm }) => storm ? 0 : sunrise ? 30 : morning ? 1.5 : 0],
-  baker: ['often', ({ morning, dry }) => morning && dry ? 3 : 0],
-  drill: ['often', ({ morning, light, dry }) => morning && light && dry ? 2.5 : 0],
-  milk: ['often', ({ morning, storm }) => morning && !storm ? 2.5 : 0],
+  rooster: ['often', ({ sunrise, morning, storm }) => storm ? 0 : sunrise ? 15 : morning ? 0.5 : 0],
+  baker: ['often', ({ morning, dry }) => morning && dry ? 1.5 : 0],
+  drill: ['often', ({ morning, light, dry }) => morning && light && dry ? 1.5 : 0],
+  milk: ['often', ({ morning, storm }) => morning && !storm ? 1.5 : 0],
 
   // The school of magic, small scenes in wizards.js
   owlpost: ['often', ({ awake, storm, dry }) => !awake || storm ? 0 : dry ? 1.5 : 0.5],
-  feathers: ['often', ({ light, dry }) => light && dry ? 1.2 : 0, CHILDREN],
-  wands: ['often', ({ awake, dry }) => awake && dry ? 1.2 : 0],
-  sorting: ['often', ({ awake, evening, dry, season: { month } }) => awake && dry ? evening && month === 8 ? 4 : 1 : 0],   // term begins in September
-  cloak: ['often', ({ storm, rain }) => storm || rain ? 0 : 1],                                                     // at night he is on his way, too
-  pillar: ['often', ({ awake, storm, morning, season: { month } }) => !awake || storm ? 0 : morning && month === 8 ? 4 : 1],
-  hound: ['often', ({ storm, rain }) => storm || rain ? 0 : 1],
+  feathers: ['regular', ({ light, dry }) => light && dry ? 1.2 : 0, CHILDREN],
+  wands: ['regular', ({ awake, dry }) => awake && dry ? 1.2 : 0],
+  sorting: ['regular', ({ awake, evening, dry, season: { month } }) => awake && dry ? evening && month === 8 ? 4 : 1 : 0],   // term begins in September
+  cloak: ['regular', ({ storm, rain }) => storm || rain ? 0 : 1],                                                      // at night he is on his way, too
+  pillar: ['regular', ({ awake, storm, morning, season: { month } }) => !awake || storm ? 0 : morning && month === 8 ? 4 : 1],
+  hound: ['regular', ({ storm, rain }) => storm || rain ? 0 : 1],
   chess: ['often', ({ awake, dry }) => awake && dry ? 1 : 0],
-  mandrakes: ['often', ({ light, frost, storm }) => light && !frost && !storm ? 1.2 : 0, CHILDREN],
-  howler: ['often', ({ light, storm }) => light && !storm ? 1 : 0, CHILDREN],
+  mandrakes: ['regular', ({ light, frost, storm }) => light && !frost && !storm ? 1.2 : 0, CHILDREN],
+  howler: ['regular', ({ light, storm }) => light && !storm ? 1 : 0, CHILDREN],
   ferries: ['often', ({ frost, storm, awake, dusk }) => frost || storm || !awake ? 0 : dusk ? 2.5 : 0.5],
   keeper: ['often', ({ awake, storm, dusk }) => !awake || storm ? 0 : dusk ? 1.5 : 1],
-  car: ['often', ({ awake, dry, wind, alone }) => awake && dry && wind < 9 && alone ? 1.2 : 0],
+  car: ['regular', ({ awake, dry, wind, alone }) => awake && dry && wind < 9 && alone ? 1.2 : 0],
   // And the great ones in school.js
-  broomball: ['regular', ({ awake, storm, fog, wind }) => !awake || storm || fog || wind > 9 ? 0 : 2.5],                // they play in the rain, too
-  express: ['regular', ({ awake, storm, fog, alone }) => awake && !storm && !fog && alone ? 2.5 : 0],
-  serpent: ['regular', ({ awake, storm }) => awake && !storm ? 2.5 : 0],
-  wraiths: ['regular', ({ dark, storm, evening, eerie }) => dark && !storm && evening ? eerie ? 20 : 3 : 0],
-  shield: ['regular', ({ awake, storm, dusk }) => !awake || storm ? 0 : dusk ? 3 : 1.5],
-  housecup: ['regular', ({ awake, storm, dusk, festive }) => !awake || storm ? 0 : festive ? 5 : dusk ? 3 : 1.5, CHILDREN],
+  broomball: ['seldom', ({ awake, storm, fog, wind }) => !awake || storm || fog || wind > 9 ? 0 : 1],                  // they play in the rain, too
+  express: ['seldom', ({ awake, storm, fog, alone }) => awake && !storm && !fog && alone ? 1 : 0],
+  serpent: ['rare', ({ awake, storm }) => awake && !storm ? 1 : 0, GROWNUPS],
+  wraiths: ['rare', ({ dark, storm, evening, eerie }) => dark && !storm && evening ? eerie ? 20 : 1 : 0, GROWNUPS],
+  shield: ['seldom', ({ awake, storm, dusk }) => !awake || storm ? 0 : dusk ? 1.5 : 1],
+  housecup: ['seldom', ({ awake, storm, dusk, festive }) => !awake || storm ? 0 : festive ? 2 : dusk ? 1.5 : 1, CHILDREN],
   // An evening at the cinema, small scenes in films.js and great ones in cinema.js
-  hoverboard: ['often', ({ awake, dry }) => awake && dry ? 1.2 : 0],
-  guitar: ['often', ({ awake, dry, dusk }) => awake && dry ? dusk ? 2 : 1 : 0],
-  trap: ['often', ({ awake, dry, eerie }) => awake && dry ? eerie ? 4 : 1.2 : 0, CHILDREN],
-  wagon: ['often', ({ awake, storm, eerie }) => awake && !storm ? eerie ? 4 : 1.2 : 0],
-  timecar: ['regular', ({ awake, storm, fog }) => !awake || fog ? 0 : storm ? 20 : 2.5],                               // a real thunderstorm, that is what he has been waiting for
-  marshmallow: ['regular', ({ awake, storm, fog, eerie }) => !awake || storm || fog ? 0 : eerie ? 10 : 2.5, CHILDREN],
+  hoverboard: ['regular', ({ awake, dry }) => awake && dry ? 1.2 : 0],
+  guitar: ['regular', ({ awake, dry, dusk }) => awake && dry ? dusk ? 2 : 1 : 0],
+  trap: ['seldom', ({ awake, dry, eerie }) => awake && dry ? eerie ? 4 : 1 : 0, CHILDREN],
+  wagon: ['regular', ({ awake, storm, eerie }) => awake && !storm ? eerie ? 4 : 1.2 : 0],
+  timecar: ['seldom', ({ awake, storm, fog }) => !awake || fog ? 0 : storm ? 20 : 1],                                  // a real thunderstorm, that is what he has been waiting for
+  marshmallow: ['rare', ({ awake, storm, fog, eerie }) => !awake || storm || fog ? 0 : eerie ? 10 : 1, CHILDREN],
   // The road goes ever on, small scenes in fellows.js and great ones in quest.js
-  rider: ['often', ({ awake, storm, dusk, fog }) => !awake || storm ? 0 : dusk || fog ? 2.5 : 0],
-  birthday: ['often', ({ awake, dry, dusk, season: { month } }) => awake && dry && dusk ? month === 8 ? 5 : 2 : 0],    // he was born in September
-  moondoor: ['often', ({ dark, dry }) => dark && dry ? 1.5 : 0],
+  rider: ['seldom', ({ awake, storm, dusk, fog }) => !awake || storm ? 0 : dusk || fog ? 1.5 : 0, GROWNUPS],
+  birthday: ['regular', ({ awake, dry, dusk, season: { month } }) => awake && dry && dusk ? month === 8 ? 5 : 2 : 0],  // he was born in September
+  moondoor: ['regular', ({ dark, dry }) => dark && dry ? 1.5 : 0],
   contest: ['often', ({ light, dry }) => light && dry ? 1.2 : 0],
-  treasure: ['often', ({ frost, storm }) => frost || storm ? 0 : 1, CHILDREN],
-  nine: ['often', ({ awake, storm }) => awake && !storm ? 1.5 : 0],
-  eye: ['regular', ({ dark, storm, fog }) => dark && !storm && !fog ? 3 : 0],
-  bridge: ['regular', ({ awake, storm, fog, dusk }) => !awake || storm || fog ? 0 : dusk ? 3 : 1.5],
-  siege: ['regular', ({ awake, storm, fog }) => awake && !storm && !fog ? 2 : 0],
-  elephant: ['regular', ({ awake, storm, fog }) => awake && !storm && !fog ? 2.5 : 0, CHILDREN],
+  treasure: ['regular', ({ frost, storm }) => frost || storm ? 0 : 1, CHILDREN],
+  nine: ['regular', ({ awake, storm }) => awake && !storm ? 1 : 0],
+  eye: ['rare', ({ dark, storm, fog }) => dark && !storm && !fog ? 1 : 0, GROWNUPS],
+  bridge: ['rare', ({ awake, storm, fog, dusk }) => !awake || storm || fog ? 0 : dusk ? 1.5 : 1, GROWNUPS],
+  siege: ['rare', ({ awake, storm, fog }) => awake && !storm && !fog ? 1 : 0, GROWNUPS],
+  elephant: ['rare', ({ awake, storm, fog }) => awake && !storm && !fog ? 1 : 0, CHILDREN],
+  // Below the water line no weather matters, see seabed.js and deepsea.js. They only come where the river is deep enough
+  jellyfishing: ['often', ({ awake }) => awake ? 1 : 0],
+  leash: ['often', ({ awake, dusk }) => !awake ? 0 : dusk ? 1.5 : 1],
+  clarinet: ['often', ({ awake, evening }) => !awake ? 0 : evening ? 1.5 : 1],
+  lessons: ['regular', ({ awake }) => awake ? 1.5 : 0, CHILDREN],
+  diver: ['often', ({ awake }) => awake ? 1 : 0],
+  bathysphere: ['regular', ({ awake }) => awake ? 1.5 : 0],
+  mermaid: ['often', ({ dusk }) => dusk ? 1.5 : 1],
+  swarm: ['often', () => 1],
+  arms: ['regular', ({ dark }) => dark ? 2 : 1.2],
+  whales: ['often', ({ dark }) => dark ? 1.5 : 1],
+  seahorses: ['often', ({ awake }) => awake ? 1 : 0, CHILDREN],
+  wreck: ['seldom', ({ dark, fog, eerie }) => eerie ? 8 : dark || fog ? 2 : 0.5, GROWNUPS],
+  flood: ['rare', ({ frost, awake, storm }) => frost < 1 && awake && !storm ? 1 : 0],                                        // sometimes the water comes up instead, see flood.js
+  // A world of cubes, small scenes in blocks.js and the great one in cubes.js
+  hisser: ['regular', ({ awake, dry }) => awake && dry ? 1.2 : 0],
+  hut: ['often', ({ awake, dry, dusk }) => awake && dry ? dusk ? 1.3 : 1 : 0],
+  portal: ['regular', ({ awake, storm }) => awake && !storm ? 1.2 : 0],
+  blocks: ['rare', ({ awake, storm, fog }) => awake && !storm && !fog ? 1 : 0, CHILDREN],
 };
 
 const REST = [[0, 0.2], [5, 0.2], [6.5, 1], [21, 1], [23, 0.2], [24, 0.2]];   // hour -> how much of all this is left, at night the country sleeps
@@ -191,9 +214,9 @@ export function events(now, mood) {
     sunrise: hour < 12 && altitude > -3 && altitude < 1.5,
   };
   weather.bustle = bustle(now, weather);
-  const list = Object.entries(EVENTS).map(([name, [tier, likely, children]], i) => {
-    const { turns, days } = TIERS[tier], odds = !busy && children?.(weather) ? 0 : likely(weather);
-    return [name, { turns: turns[page], salt: 60 + i, odds: odds >= ANYWAY || chance(today, 60 + i) < days[page] ? odds : 0 }];
+  const list = Object.entries(EVENTS).map(([name, [tier, likely, audience = () => true]], i) => {
+    const { turns, days, weight, rest } = TIERS[tier], odds = audience(weather, busy) ? likely(weather) : 0;
+    return [name, { turns: turns[page], weight: weight[page], rest, salt: 60 + i, odds: odds >= ANYWAY || chance(today, 60 + i) < days[page] ? odds : 0 }];
   });
   return { ...Object.fromEntries(list), bustle: weather.bustle };
 }
@@ -242,10 +265,10 @@ export class Programme {
     const { names, rest } = this, lots = [];
     if (chance(turn, 380 + rest) >= state.events.bustle) return lots;           // a turn off, mostly at night
     for (const name of names) {
-      const { odds, salt } = state.events[name];
+      const { odds, salt, weight, rest: share } = state.events[name], full = rest * share;
       let age = 1;
-      while (age < rest && past.get(turn - age) !== name) age++;
-      if (odds && age >= rest / 4) lots.push([name, -Math.log(chance(turn, 400 + salt)) / odds / (age / rest) ** 2]);
+      while (age < full && past.get(turn - age) !== name) age++;
+      if (odds && age >= full / 4) lots.push([name, -Math.log(chance(turn, 400 + salt)) / odds / weight / (age / full) ** 2]);
     }
     return lots.sort(([, a], [, b]) => a - b).map(([name]) => name);
   }

@@ -1,11 +1,11 @@
-// The gate keeper: the gate at the river has a face of stone. It follows with its eyes whoever comes by, blinks, sleeps at night,
-// and every few minutes it opens its mouth and lets somebody out. The portcullis are its teeth, lowered by the share of blocked queries.
+// The gate at the river, its portcullis is lowered by the share of blocked queries. On one day of the week it comes to life:
+// it opens its eyes and its mouth and lets somebody out. That is so rare on purpose, and it never happens on the children's page: not every child likes a wall with a face.
 import { GATE, MIDDLE, WATER } from './castle.js';
 import { GLOW, INK, WHITE, chance, clamp, facing, mix, ramp, range, tinted } from './pixels.js';
 import { NEAR, afloat, mirror } from './water.js';
 import { shine } from './lights.js';
 
-const SHOW = { every: [600, 130], opens: 3, leaves: 6, speed: 9 };          // seconds, `every` is [usually, on the children's page]
+const SHOW = { every: [2e4, 2e4], opens: 3, leaves: 6, speed: 9 };        // seconds, `every` is [usually, on the children's page]. About five hours, on the days that events.js gives it
 const EYES = [[195, 136], [202, 136]], BRIGHT = [255, 236, 178], TEETH = [44, 34, 46], TONGUE = [[226, 88, 96], [180, 56, 74]];
 const SWAN = [
   '...........www..',
@@ -63,37 +63,32 @@ export function paintGate(p, scene) {
   const { state, tick, since } = scene, { x, y, width, height } = GATE, works = since.pihole !== undefined, inside = works ? mix(GLOW, scene.colours.shade, 0.35 * (1 - shine(state))) : INK;
   p.rect(x + 3, y - 1, width - 6, 1, inside).rect(x + 1, y, width - 2, 1, inside).rect(x, y + 1, width, height - 1, inside);
   if (works) p.rect(x + 2, y + height - 6, width - 4, 6, BRIGHT).rect(x + 4, y + height - 9, width - 8, 3, mix(GLOW, BRIGHT, 0.5));
-  const target = scene.gate?.open ? 1 : Math.round(height * state.blocked / 100);
-  if (tick % 2 === 0) scene.portcullis += Math.sign(target - scene.portcullis);
+  const rattles = scene.touch.since('gate') < 1.6, target = scene.gate?.open ? 1 : rattles ? height : Math.round(height * state.blocked / 100);
+  if (rattles || tick % 2 === 0) scene.portcullis += Math.sign(target - scene.portcullis);
   range(scene.portcullis, row => range(width, column => {
     const within = row > 0 || column > 0 && column < width - 1;
     if (within && (column % 2 === 0 || row % 3 === 1)) p.dot(x + column, y + row, row === scene.portcullis - 1 ? scene.colours.trim : TEETH);
   }));
-  paintFace(p, scene, works);
+  if (works) paintFace(p, scene);
 }
 
-/** Whom do the eyes follow? */
-function watched({ gate, watch, king, duel, visitors, moments, left }) {
-  if (gate) return gate.kind === 'tongue' ? MIDDLE + Math.sin(gate.time * 2) * 60 : gate.x;
-  if (watch.thief && watch.thief.does !== 'hide') return watch.place(watch.thief.x);
-  if (duel) return duel.middle;
-  const swims = visitors.visit?.layer === 'river' ? visitors.visit : moments.at('river');
-  if (swims) return swims.x - left;
-  return king ? king.x : watch.guard.x;
-}
-
-function paintFace(p, scene, works) {
-  const { clock, state, gate, colours } = scene, { hour } = state.village, dusk = shine(state), stone = scene.dim();
-  const sleeps = !works || !gate && (hour > 23 || hour < 5.5) && clock % 40 > 3, blinks = clock % 7.3 < 0.25 || clock % 31 < 0.2, mood = scene.touch.since('gate') < 1.6 ? 'shut' : scene.visitors.mood(), wide = gate && gate.time < 4 || mood === 'wide';
-  const white = mix(stone([250, 236, 206]), GLOW, dusk * 0.8), pupil = Math.round(clamp((watched(scene) - MIDDLE) / 40, -1, 1)), dark = colours.outline;
-  EYES.forEach(([x, y], i) => {
-    p.rect(x - 1, y - 2, 6, 1, dark).rect(x - 1 + (i ? 4 : 0), y - 1, 2, 1, dark);                     // brow
-    p.rect(x, y - 1, 4, 4, dark);
-    if (sleeps || blinks || mood === 'shut') return void p.rect(x, y - 1, 4, 3, colours.wall).rect(x, y + 1, 4, 1, dark);
-    p.rect(x, y - (wide ? 1 : 0), 4, wide ? 4 : 3, white).rect(x + 1 + pupil, y, 2, 2, INK).dot(x + 1 + pupil, y, dusk > 0.5 ? BRIGHT : WHITE);
-    if (dusk > 0.3) p.glow(x + 2, y + 1, 7, 0.3 * dusk);
+/** Nearly always this is a wall like any other. The face only wakes up while the gate has its turn, or before the whole castle sneezes (`mood`). */
+function paintFace(p, scene) {
+  const { clock, state, gate, colours, visitors } = scene, mood = visitors.mood();
+  if (!gate && !mood) return;
+  const time = gate?.time ?? visitors.visit.time, dusk = shine(state), wide = mood === 'wide' || gate?.time < 4, shut = time < 0.8 || clock % 7.3 < 0.25 || clock % 31 < 0.2 || mood === 'shut';
+  // It looks after whoever has come out
+  const goal = !gate ? MIDDLE : gate.kind === 'tongue' ? MIDDLE + Math.sin(time * 2) * 60 : gate.x, pupil = Math.round(clamp((goal - MIDDLE) / 40, -1, 1)), white = mix(scene.dim()([250, 236, 206]), GLOW, dusk * 0.8), dark = colours.outline;
+  p.faded(time * 2, () => {
+    EYES.forEach(([x, y], i) => {
+      p.rect(x - 1, y - 2, 6, 1, dark).rect(x - 1 + (i ? 4 : 0), y - 1, 2, 1, dark);                     // brow
+      p.rect(x, y - 1, 4, 4, dark);
+      if (shut) return void p.rect(x, y - 1, 4, 3, colours.wall).rect(x, y + 1, 4, 1, dark);
+      p.rect(x, y - (wide ? 1 : 0), 4, wide ? 4 : 3, white).rect(x + 1 + pupil, y, 2, 2, INK).dot(x + 1 + pupil, y, dusk > 0.5 ? BRIGHT : WHITE);
+      if (dusk > 0.3) p.glow(x + 2, y + 1, 7, 0.3 * dusk);
+    });
+    p.rect(199, 139, 3, 1, dark);
   });
-  p.rect(199, 139, 3, 1, dark);
 }
 
 /** Whoever comes out of the gate, painted on the water. All positions count from the corner of the castle. */

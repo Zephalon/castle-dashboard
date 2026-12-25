@@ -50,7 +50,6 @@ function paintRider(p, scene, { time, takes }) {
     const flight = clamp((time - throws) / (lands - throws)), cx = flight < 1 ? 132 + flight * 48 : horse.x + 20 + Math.abs(Math.sin(clock * 5)) * 2, cy = flight < 1 ? FLOOR - 8 - Math.sin(flight * Math.PI) * 30 : FLOOR - 3 - Math.abs(Math.sin(clock * 7)) * 3;
     if (flight > 0 && cx < 288) p.rect(cx, cy, 4, 2, dim([244, 138, 52])).rect(cx - 2, cy - 1, 2, 2, dim([110, 190, 90]));
   });
-  call(p, scene, 'SCHNÜFF!', 150, FLOOR - 27, time - 14.6, 2.2, { colour: [190, 196, 226] });
 }
 
 /* ---------- The birthday ---------- */

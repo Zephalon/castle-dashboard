@@ -5,7 +5,6 @@ import { MIDDLE } from './castle.js';
 import { EAVES } from './enchanted.js';
 import { flame } from './fire.js';
 import { limb, tones } from './legends.js';
-import { shout } from './letters.js';
 import { bend } from './magic.js';
 import { GLOW, INK, Painter, WHITE, chance, clamp, facing, mix, puff, ramp, range, tinted } from './pixels.js';
 import { gloom, orbit, seen } from './school.js';
@@ -124,7 +123,6 @@ const PLACE = 211, STOPS = 12, FIRES = 18, CROSSES = 25, BANG = 29, STRIDE = 1.5
 const steps = time => time < STOPS ? Math.max(0, 1 - time % STRIDE / 0.5) * ramp(time, 2, 8) : 0;
 /** The castle feels every step, and the bang even more. */
 export const wobble = (p, stage, scene, { time }) => { const shakes = steps(time) * 1.6 + ramp(time, CROSSES, BANG) * (time < BANG ? 1.6 : 0) + (time > BANG ? Math.max(0, 1 - (time - BANG) / 2) * 5 : 0); return bend(p, stage, scene, { lean: h => (scene.tick % 2 ? 1 : -1) * shakes * h, tall: time > BANG ? 1 - Math.max(0, 1 - (time - BANG) / 0.6) * 0.06 : 1 }); };
-export const gapes = time => time > STOPS - 4 && time < BANG + 6 ? 'wide' : null;
 
 const reader = new Painter(undefined, { willReadFrequently: true }), outline = { key: null, rows: [] };
 /** For every column of the terrace the first row with something of the castle in it. */
@@ -214,5 +212,4 @@ export function paintMarshmallow(p, scene, visit, layer) {
     if (py < top + FLOOR - size && age < 5) puff(p, Math.round(px), Math.round(py), size, scene.dim(0, 0.5)(i % 5 ? SUGAR[i % 2] : TOAST));
   });
   burst(p, left + PLACE, top + 60, age, [WHITE, [255, 200, 120], [255, 160, 210]], 70, 90, 1.8);
-  shout(p, scene, 'BUMM!', left + MIDDLE, top + 70, age, 1.8, { size: 4, colour: [255, 236, 214] });
 }

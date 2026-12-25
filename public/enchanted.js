@@ -33,8 +33,7 @@ export function paintSneeze(p, scene, { time }, layer) {
     }
     return;
   }
-  BREATHS.forEach((begins, i) => shout(p, scene, `H${'A'.repeat(i + 1)}`, centre + 116, top + 66 - i * 9, time - begins, 1.5, { size: 1 + i }));
-  shout(p, scene, 'HATSCHI!', centre + (age < 1 && tick % 2 ? 1 : 0), top + 82, age, 3.4, { size: 4, colour: [255, 236, 150], rim: [120, 44, 40] });
+  shout(p, scene, 'HATSCHI!', centre + (age < 1 && tick % 2 ? 1 : 0), top + 82, age, 2.6, { size: 3, colour: [255, 236, 150], rim: [120, 44, 40] });
   // Dust from every window
   if (age > 0 && age < 2.6) p.origin(left, top).faded(1 - age / 2.6, () => scene.windows.forEach(({ x, y }, i) => {
     if (i % 2) return;
@@ -42,8 +41,6 @@ export function paintSneeze(p, scene, { time }, layer) {
     puff(p, Math.round(x + side * far), Math.round(y - age * 5 + chance(i, 316) * 4), 1 + Math.round(Math.min(3, age * 3)), scene.steam(0.5 + chance(i, 317) * 0.4));
   })).origin();
   paintPigeons(p, scene, age);
-  for (const [i, x] of [68, 334].entries()) shout(p, scene, 'GESUNDHEIT!', left + x, top + 106 - i * 5, time - 20 - i * 0.7, 5, { size: 1 });
-  shout(p, scene, 'DANKE!', centre, top + 82, time - 26.5, 3, { size: 2 });
 }
 
 /** All pigeons leave the roofs at once. */
@@ -148,7 +145,6 @@ export function paintDisco(p, scene, { time, takes }, layer) {
   });
   if (level > 0.3) tune(p, scene, 118, 96, -2, 4), tune(p, scene, 284, 96, 2, 4);
   p.origin();
-  shout(p, scene, 'SCHLOSSDISCO!', left + MIDDLE, top + 88, time - 5, 4, { size: 2, colour: NEON[beat % 6] });
 }
 
 /* ---------- The castle turns into gingerbread ---------- */
@@ -240,9 +236,7 @@ export function paintGingerbread(p, scene, { time, takes }) {
     range(26, i => { const age = (clock * 0.9 + i / 26) % 1; p.faded(1 - age, () => p.dot(x + (back ? 1 : -1) * (4 + age * 22) + Math.sin(i * 3) * 3, y + 4 + age * 16 + Math.cos(i * 5) * 3, i % 2 ? [255, 236, 150] : SPARKS[i % 5])); });
     p.glow(x, y + 3, 16, 0.5, [255, 214, 240]).sprite(x - 2, y, WINGS[tick % 2], { w: [226, 244, 255] }).sprite(x - 2, y, FAIRY, { g: [255, 222, 110], f: SKIN, p: [255, 130, 190] }).rect(x + (back ? -5 : 4), y + 2, 2, 1, WHITE).glow(x + (back ? -5 : 5), y + 2, 6, 0.8, [255, 240, 170]);
   }
-  shout(p, scene, 'KNUSPER, KNUSPER ...', left + 150, top + 88, time - 18, 4, { size: 1 });
   shout(p, scene, 'WER KNUSPERT DA?', left + 172, top + 88, time - 24, 5, { size: 1, colour: [196, 240, 150] });
-  shout(p, scene, 'DER WIND!', left + 214, top + 121, time - 30, 4, { size: 1 });
 }
 
 /* ---------- The castle takes off ---------- */
@@ -256,8 +250,6 @@ function flight(scene, time) {
   return { far, size: 1 - SMALLER * far, up: far * (free + TALL * SMALLER) + Math.sin((time - STARTS) * 1.3) * 2.5 * far ** 6 };
 }
 const thrust = time => clamp((time - STARTS + 2.6) / 2.4) * (1 - ramp(time, LANDS - 0.6, LANDS + 0.4));
-
-export const crew = time => time < STARTS + 3 || time > LANDS - 2 && time < LANDS + 2 ? 'wide' : null;
 
 export function launch(p, stage, scene, { time }) {
   const { tick, clock } = scene, power = thrust(time), { up, size } = flight(scene, time), age = time - LANDS, bump = spring(age, 2.6, 10), turn = ramp(time, 21, 26.5) * 2 * Math.PI, rolls = up > 4 ? Math.sin(clock * 1.1) * 3 : 0;
@@ -301,9 +293,6 @@ export function paintLiftoff(p, scene, { time }, layer) {
     for (const [dx, dy] of [[-1, 0], [1, 0], [0, 1], [0, -1]]) p.digit(x + dx, y + dy, number, INK, size);
     p.digit(x, y, number, [255, 226, 110], size);
   }
-  shout(p, scene, 'START!', centre, top + 84, time - STARTS, 2.6, { size: 4, colour: [255, 226, 110], rim: [140, 44, 36] });
-  shout(p, scene, 'HUIII!', left + 316, top + 70, time - 21.5, 4, { size: 2 });
-  shout(p, scene, 'GELANDET!', centre, top + 84, age - 0.8, 4, { size: 3, colour: [190, 255, 200] });
   // Curious stars circle around it
   const high = clamp(far * 2 - 1);
   if (high) range(9, i => {

@@ -50,15 +50,8 @@ function paintRooster(p, scene, { time, takes }) {
   if (SPIRE[0] + left > 8) {
     const bank = planes.bank.origin(left, top), answers = [6.6, 12.6].some(at => loud(time - at)), startled = time > third && time < third + 5, falls = startled ? Math.min((time - third) * 9, 14) : 0;
     bank.faded(shown(time, takes, 1) * (falls < 14 ? 1 : 0), () => bank.sprite(SPIRE[0] - 3 + Math.round(falls / 3), SPIRE[1] - 5 - (answers ? Math.floor(clock * 8) % 2 : 0) + Math.round(falls), RIVAL, tinted({ r: RED, b: [112, 78, 60], o: GOLD, t: [60, 60, 84] }, dim)));
-    call(bank, scene, 'KIKERIKI?', SPIRE[0], SPIRE[1] - 14, time - 6.6, 2.4, { colour: [236, 214, 178] });
-    call(bank, scene, 'KIKERIKI!', SPIRE[0], SPIRE[1] - 14, time - 12.6, 2, { colour: [236, 214, 178] });
-    call(bank, scene, 'HUCH!', SPIRE[0] + 6, SPIRE[1] - 8, time - third - 0.4, 2, { colour: [236, 214, 178] });
   }
-  call(p, scene, 'KIKERIKI!', cx + 4, cy - 11, time - first, 2.4, { colour: GOLD });
-  call(p, scene, 'KIKERIKI!!', cx + 4, cy - 11, time - second, 2.4, { colour: GOLD });
   call(p, scene, 'KIKERIKIII!', cx + 4, cy - 19, time - third, 3, { size: 2, colour: GOLD });
-  call(p, scene, 'HUST!', cx + 6, cy - 11, time - third - 3.6, 1.8);
-  call(p, scene, 'WIR SIND WACH!', DORMER[0] + 18, DORMER[1] + 6, time - third - 5.6, 2.8, { colour: [255, 206, 170] });
 }
 
 /* ---------- Terrace ---------- */
@@ -69,7 +62,7 @@ const THIEVES = [[9, 0], [18, 0], [18.7, 1], [19.4, 2], [20.1, 3]], DIVE = 2.6; 
 
 /** Fresh rolls! Not only the people in the castle like them. */
 function paintBaker(p, scene, { time, takes }) {
-  const { clock } = scene, dim = scene.dim(0, 0.25), man = guest(time, 0, takes, 146, false, 9, 6, 9), { x, down, walks, right } = man, y = FLOOR - 7 + down, stop = 4.2, tray = { x: x + (right ? 5 : -7), y: y + 1 };
+  const { clock } = scene, dim = scene.dim(0, 0.25), man = guest(time, 0, takes, 146, false, 9, 6, 9), { x, down, walks, right } = man, y = FLOOR - 7 + down, tray = { x: x + (right ? 5 : -7), y: y + 1 };
   const colours = tinted({ w: [250, 246, 238], f: SKIN, p: [92, 96, 128], k: [46, 44, 62], o: GOLD, r: ROLL }, dim), coins = time > 24;
   const left = coins ? 0 : 4 - THIEVES.filter(([at], i) => i && time > at + DIVE / 2).length;   // the first one comes back for more, so he has put a new roll in its place
   if (man.here) onstage(p, () => {
@@ -88,12 +81,7 @@ function paintBaker(p, scene, { time, takes }) {
   });
   // They know what is proper after all
   range(5, i => { const age = time - 24.4 - i * 0.33; if (age > 0 && age < 0.7) p.rect(tray.x + 1 + i % 4 * 1.5, tray.y + 2 - (0.7 - age) * 60, 1, 1, GOLD); });
-  call(p, scene, 'FRISCHE BRÖTCHEN!', x, y - 11, time - stop - 0.4, 3, { colour: [255, 226, 170] });
-  call(p, scene, 'HE!', x + 8, y - 11, time - 10.6, 1.6);
-  call(p, scene, 'NOCH GANZ WARM!', x, y - 11, time - 13.6, 2.8, { colour: [255, 226, 170] });
   call(p, scene, 'MEINE BRÖTCHEN!', x, y - 13, time - 20.6, 2.6, { colour: [255, 170, 130] });
-  call(p, scene, 'KLING!', x - 6, y - 12, time - 24.9, 1.6, { colour: GOLD });
-  call(p, scene, 'OH! DANKE!', x, y - 12, time - 27, 2.6);
   love(p, x, y - 4, time - 27.4), love(p, x + 4, y - 5, time - 28.4);
 }
 
@@ -122,11 +110,7 @@ function paintDrill(p, scene, { time, takes }) {
       if (Math.floor(clock * 1.2) % 2) p.rect(goal - 2, y, 3, 1, colours.b);
     });
   });
-  range(times, i => call(p, scene, i % 2 ? 'ZWEI!' : 'EINS!', 160, FLOOR - 20, time - from - i * beat, beat - 0.1, { colour: [196, 220, 255] }));
-  call(p, scene, 'FRÜHSPORT!', 156, FLOOR - 20, time - 6.8, 2.2, { colour: [196, 220, 255] });
-  call(p, scene, 'CHRRR...', SQUAD[3] + 1, FLOOR - 17, time - naps - 1, 2.6);
   call(p, scene, 'AUFWACHEN!', 156, FLOOR - 24, time - wakes + 1.6, 2, { colour: [255, 170, 130] });
-  call(p, scene, 'WARTET!', 126, FLOOR - 17, time - wakes - 0.9, 1.8);
 }
 
 /* ---------- Village ---------- */
@@ -152,7 +136,5 @@ function paintMilk(p, scene, { time, takes }) {
     });
   }));
   if (x < 4 - left || x > WALL - 8 && !stops) return;
-  call(p, scene, 'MILCH!', x, PATH - 18, time - 6, 2.4), call(p, scene, 'FRISCHE MILCH!', x, PATH - 18, time - 13, 2.6);
-  call(p, scene, 'NANU?', x + 3, PATH - 18, time - from - 0.8, 2);
   call(p, scene, 'MIAU?', x - 30, PATH - 17, time - from - 3.1, 1.8, { colour: mix(CATS[1], WHITE, 0.4) });
 }

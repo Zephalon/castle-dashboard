@@ -191,3 +191,27 @@ export function creeper(p, scene, x, y, right, { reaches, holds } = {}) {
   if (reaches || holds) rect(6, holds ? 5 : 6 + Math.floor(scene.clock * 5) % 2, 5, 1, dim(skin));
 }
 
+/* ---------- The world of cubes ---------- */
+
+const HISSER = ['lggdgg', 'gkggkg', 'gkggkg', 'ggkkgg', 'gkkkkg', 'gkggkg', '.gdgg.', '.gggl.', '.dggg.'], PADS = [['gg..gg', 'dk..kd'], ['.gggg.', '.dkkd.']];
+/** Green, silent, and when it is offended it swells and flashes (`fuse` from 0 to 1). */
+export function hisser(p, scene, { x, down = 0, right = true, walks = false }, { fuse = 0, hop = 0 } = {}) {
+  const flash = fuse && Math.floor(scene.clock * (4 + fuse * 8)) % 2, dim = scene.dim(0, 0.35), size = 1 + fuse * 0.35;
+  grown(p, x + 3, FLOOR - 5.5 * size + down - hop, 6, 11, size, pen => facing(pen, 0, 0, 6, right).sprite(0, 0, [...HISSER, ...PADS[walks ? Math.floor(scene.clock * 6) % 2 : 0]], flash ? { l: WHITE, g: [236, 244, 236], d: [214, 226, 214], k: INK } : tinted({ l: [150, 214, 120], g: [92, 176, 84], d: [60, 130, 66], k: INK }, dim)));
+}
+
+const BUILDER = ['.hhhh.', '.hhhh.', '.fbfb.', '.frrf.', 'tttttt', 'tttttt', 'fttttf', '.jjjj.'], BOOTS = [['.jj.jj', '.kk.kk'], ['..jjj.', '..kkk.']];
+/** Builds whatever comes to mind, `holds` is the colour of the cube in the hand and `works` lets the arm swing. */
+export function builder(p, scene, { x, down = 0, right = true, walks = false }, { holds, works, hop = 0 } = {}) {
+  const dim = scene.dim(0, 0.35), { sprite, rect } = facing(p, Math.round(x), Math.round(FLOOR - 10 + down - hop), 6, right), up = works && Math.floor(scene.clock * 6) % 2;
+  sprite(0, 0, [...BUILDER, ...BOOTS[walks ? Math.floor(scene.clock * 6) % 2 : 0]], tinted({ h: [92, 62, 48], f: [214, 160, 124], b: [82, 84, 178], r: [122, 78, 60], t: [58, 172, 172], j: [74, 78, 168], k: [80, 80, 92] }, dim));
+  rect(5, up ? 3 : 5, 3, 1, dim([214, 160, 124]));
+  if (holds) rect(7, up ? 1 : 4, 3, 3, dim(holds)), rect(7, up ? 1 : 4, 3, 1, dim(mix(holds, WHITE, 0.35)));
+}
+
+const KITTY = [['.....o.o', 'o....ooo', 'o....gog', 'oooooopo', '.ooooo..', '.o.o.o..'], ['.....o.o', '.o...ooo', '.o...gog', 'oooooopo', '.ooooo..', '.oo.oo..']];
+/** The only one those green fellows are afraid of. */
+export const kitty = (p, scene, { x, down = 0, right = true, walks = false }) => facing(p, Math.round(x), FLOOR - 6 + down, 8, right).sprite(0, 0, KITTY[Math.floor(scene.clock * (walks ? 7 : 1.5)) % 2], tinted({ o: [240, 156, 70], g: [96, 200, 96], p: [255, 170, 170] }, scene.dim(0, 0.35)));
+
+/** A cube of `size` with light on two of its edges, (x, y) is its upper left corner. */
+export const cube = (p, x, y, size, colour) => p.rect(x, y, size, size, colour).rect(x, y, size, 1, mix(colour, WHITE, 0.32)).rect(x, y + size - 1, size, 1, mix(colour, INK, 0.35)).rect(Math.round(x) + size - 1, y + 1, 1, size - 2, mix(colour, INK, 0.2));
