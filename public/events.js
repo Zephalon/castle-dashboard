@@ -8,10 +8,11 @@ const TIERS = {
   seldom: { turns: [1, 1], days: [1 / 3, 1] },     // every few days, for children every day
 };
 const ANYWAY = 10;                                 // from this value on it comes on any day
-const CHILDREN = true;                             // as a third entry: only on the children's page, for whatever is loud, silly or makes a mess of the whole castle
+// As a third entry: only on the children's page, for whatever is loud, silly or makes a mess of the whole castle. On its own feast everybody may see it
+const CHILDREN = () => true, except = feast => weather => !weather[feast];
 
 /**
- * Tier and weather of every event, and whether it is for `CHILDREN` only. 0 keeps it away, 1 is usual.
+ * Tier and weather of every event, and whether it is for `CHILDREN` only (`except` on some days). 0 keeps it away, 1 is usual.
  * The great events in the middle part share one beat (see visitors.js) and all the small scenes after them another one (see moments.js), there the numbers are weights against each other.
  */
 const EVENTS = {
@@ -36,14 +37,14 @@ const EVENTS = {
   ufo: ['seldom', ({ dark, dry, alone, stars }) => dark && dry && alone ? stars > 0.6 ? 2 : 0.5 : 0],
   rope: ['regular', ({ light, dry, wind, cold }) => light && dry && wind < 8 ? cold ? 1 : 2 : 0],
   jumpers: ['regular', ({ day, dry, wind, cover }) => day && dry && wind < 7 && cover < 0.9 ? 1.5 : 0],
-  duckie: ['regular', ({ open, light, rain, storm }) => open && light && !storm ? rain ? 3 : 1 : 0],
+  duckie: ['regular', ({ open, light, rain, storm }) => open && light && !storm ? rain ? 3 : 1 : 0, CHILDREN],
   airship: ['regular', ({ dry, wind, alone }) => dry && wind < 9 && alone ? 1 : 0],
   carpet: ['regular', ({ altitude, dry, alone }) => altitude < 6 && dry && alone ? 2 : 0],
   surfer: ['regular', ({ season, day, storm, fog, open }) => season.summer && day && !storm && !fog && open ? 3 : 0],
   whale: ['seldom', ({ open }) => open ? 1 : 0],
   pirates: ['seldom', ({ open, fog, storm, dark }) => !open ? 0 : fog || storm ? 3 : dark ? 1.5 : 1],
   rocket: ['seldom', ({ dry, wind, alone, dark }) => dry && wind < 8 && alone ? dark ? 1.5 : 1 : 0],
-  kraken: ['seldom', ({ open, storm, rain }) => open ? storm || rain ? 3 : 1 : 0],
+  kraken: ['seldom', ({ open, storm, rain }) => open ? storm || rain ? 3 : 1 : 0, CHILDREN],
   dino: ['seldom', ({ light, storm, fog }) => light && !storm ? fog ? 2 : 1 : 0],
 
   gate: ['often', ({ storm, bustle }) => bustle * (storm ? 0.4 : 1)],                                              // from here on again everybody for himself
@@ -77,9 +78,9 @@ const EVENTS = {
 
   // Everything with fire. The great one belongs to the visitors in the middle part
   blaze: ['regular', ({ dry, open, wind, dark }) => dry && open && wind < 9 ? dark ? 1.5 : 1 : 0],
-  cake: ['often', ({ storm, awake }) => storm || !awake ? 0 : 0.8],
+  cake: ['often', ({ storm, awake }) => storm || !awake ? 0 : 0.8, CHILDREN],
   phoenix: ['often', ({ dry, wind, dark }) => dry && wind < 8 ? dark ? 1 : 0.4 : 0],
-  salute: ['often', ({ light, dry, lucky }) => light && dry ? lucky ? 5 : 0.8 : 0],
+  salute: ['often', ({ light, dry, lucky }) => light && dry ? lucky ? 5 : 0.8 : 0, except('lucky')],
   fireeater: ['often', ({ altitude, dry, evening, wind }) => dry && evening && altitude < 4 && wind < 8 ? 1.5 : 0],
   candles: ['often', ({ altitude, frost, dry, awake, wind }) => !frost && altitude < 0 && dry && awake && wind < 6 ? 1.2 : 0],
   smith: ['often', ({ awake, rain }) => awake ? rain ? 1.5 : 0.8 : 0],                                          // works in any weather, his fire is under the vault
@@ -98,19 +99,19 @@ const EVENTS = {
 
   // The great spectacles, see haunted.js, enchanted.js and legends.js. The small ghost is on its way more often
   ghost: ['often', ({ dusk, fog, storm, eerie }) => storm ? 0 : dusk ? eerie ? 8 : 1.5 : fog ? 1 : 0],
-  phantom: ['regular', ({ dark, storm, eerie }) => dark && !storm ? eerie ? 20 : 3 : 0],
-  sneeze: ['regular', ({ storm, light, awake }) => storm || !awake ? 0 : light ? 3 : 1.5],
-  disco: ['regular', ({ dark, storm, rain, evening }) => dark && !storm && !rain && evening ? 3 : 0],
-  gingerbread: ['regular', ({ storm, awake, festive }) => storm || !awake ? 0 : festive ? 5 : 2.5],
-  liftoff: ['regular', ({ storm, fog, awake }) => storm || fog || !awake ? 0 : 2.5],
-  giant: ['regular', ({ altitude, storm, fog }) => altitude < -6 || storm ? 0 : fog ? 3 : 2.5],
+  phantom: ['regular', ({ dark, storm, eerie }) => dark && !storm ? eerie ? 20 : 3 : 0, except('eerie')],
+  sneeze: ['regular', ({ storm, light, awake }) => storm || !awake ? 0 : light ? 3 : 1.5, CHILDREN],
+  disco: ['regular', ({ dark, storm, rain, evening }) => dark && !storm && !rain && evening ? 3 : 0, CHILDREN],
+  gingerbread: ['regular', ({ storm, awake, festive }) => storm || !awake ? 0 : festive ? 5 : 2.5, except('festive')],
+  liftoff: ['regular', ({ storm, fog, awake }) => storm || fog || !awake ? 0 : 2.5, CHILDREN],
+  giant: ['regular', ({ altitude, storm, fog }) => altitude < -6 || storm ? 0 : fog ? 3 : 2.5, CHILDREN],
   beanstalk: ['regular', ({ light, storm, frost }) => light && !storm ? frost ? 1 : 2.5 : 0],
   squadron: ['regular', ({ dry, wind, alone, awake }) => dry && wind < 9 && alone && awake ? 2.5 : 0],
 
   // Calamities that end well, see calamities.js
   volcano: ['regular', ({ storm, fog, awake }) => storm || fog || !awake ? 0 : 2.5],
   asteroid: ['regular', ({ dry, alone, awake }) => dry && alone && awake ? 2.5 : 0],
-  shrink: ['regular', ({ storm, awake, eerie }) => eerie ? 20 : storm || !awake ? 0 : 2.5],
+  shrink: ['regular', ({ storm, awake, eerie }) => eerie ? 20 : storm || !awake ? 0 : 2.5, except('eerie')],
 
   // For bad weather and for the night, see capers.js
   watchman: ['often', ({ dark, storm, awake }) => !dark || storm ? 0 : awake ? 1 : 3],
@@ -191,7 +192,7 @@ export function events(now, mood) {
   };
   weather.bustle = bustle(now, weather);
   const list = Object.entries(EVENTS).map(([name, [tier, likely, children]], i) => {
-    const { turns, days } = TIERS[tier], odds = children && !busy ? 0 : likely(weather);
+    const { turns, days } = TIERS[tier], odds = !busy && children?.(weather) ? 0 : likely(weather);
     return [name, { turns: turns[page], salt: 60 + i, odds: odds >= ANYWAY || chance(today, 60 + i) < days[page] ? odds : 0 }];
   });
   return { ...Object.fromEntries(list), bustle: weather.bustle };

@@ -64,7 +64,7 @@ Himmel und Berge stehen still. Je näher etwas ist, desto weiter bewegt es sich,
 
 `/kind/` zeigt nur Bild, Uhrzeit, Datum, Wetter und den Knopf „Bild einstellen“, ohne Links, Dienste und Hauswerte. Er hat ein eigenes Manifest und lässt sich als App „Schloss“ im Vollbild installieren. Bei einer neuen Version lädt er sich selbst neu.
 
-- Es ist mehr los: kürzere Abstände, seltene Ereignisse jeden Tag, das Riesenrad von April bis Oktober und im Advent, abends Ball und Geist, der Dieb schon ab 16 Uhr. Nur dort gibt es das Drachenkind und acht der [Abenteuer](ereignisse.md#abenteuer).
+- Es ist mehr los: kürzere Abstände, seltene Ereignisse jeden Tag, das Riesenrad von April bis Oktober und im Advent, abends Ball und Geist, der Dieb schon ab 16 Uhr. Nur dort gibt es das Drachenkind und alle [Ereignisse](ereignisse.md), die mit **K** gekennzeichnet sind.
 - Welche Teile erscheinen, entscheidet das HTML: Fehlt `#legend`, lässt `app.js` Menü, Nummern, Werte und das Funkzeichen am Turm weg.
 - Das ist keine Sperre. Wer den Browser öffnet, erreicht die anderen Adressen weiterhin.
 

@@ -4,13 +4,15 @@ Wer wann im Bild erscheint und wovon das abhängt. [Zurück zur Übersicht](../R
 
 ## Wie oft kommt was?
 
-`public/events.js` ordnet jedes Ereignis einer von drei Stufen zu. Zum Umsortieren dort nur das Wort `often`, `regular` oder `seldom` tauschen. Das Wetter verschiebt die Chancen innerhalb der Stufe. Große Auftritte und kleine Szenen werden stattdessen ausgelost, siehe [Der gemeinsame Takt](#der-gemeinsame-takt). Steht hinter dem Wetter noch `CHILDREN`, kommt ein Ereignis nur im Kindermodus.
+`public/events.js` ordnet jedes Ereignis einer von drei Stufen zu. Zum Umsortieren dort nur das Wort `often`, `regular` oder `seldom` tauschen. Das Wetter verschiebt die Chancen innerhalb der Stufe. Große Auftritte und kleine Szenen werden stattdessen ausgelost, siehe [Der gemeinsame Takt](#der-gemeinsame-takt).
 
 | Stufe | Normal | Kindermodus | Ereignisse |
 |---|---|---|---|
 | häufig (`often`) | alle paar Minuten | alle 1 bis 3 Minuten | Drache, Zug, Frachtschiff, Leute am Ufer, Tor, Schritte und Zauber hinter den Fenstern |
-| regelmäßig (`regular`) | mehrmals am Tag | alle paar Minuten bis mehrmals pro Stunde | Dieb, König, Ausguck, Ritterkampf, dazu als große Auftritte: Erfinder mit Flugmaschine, Luftballons, Papierflieger, Flaschenpost, Seiltänzer, Fallschirmspringer, Badeente, Luftschiff, fliegender Teppich, Surfer, Dachbrand mit Löschboot, die [Spektakel](#spektakel) und die [Abenteuer](#abenteuer) |
-| alle paar Tage (`seldom`) | etwa an jedem dritten Tag | täglich | Heißluftballon, dazu als große Auftritte: U-Boot, Seeungeheuer, Hexe, Ufo, Wal, Piraten, Rakete, Krake, Dinosaurier |
+| regelmäßig (`regular`) | mehrmals am Tag | alle paar Minuten bis mehrmals pro Stunde | Dieb, König, Ausguck, Ritterkampf, dazu als große Auftritte: Erfinder mit Flugmaschine, Luftballons, Papierflieger, Flaschenpost, Seiltänzer, Fallschirmspringer, Badeente **K**, Luftschiff, fliegender Teppich, Surfer, Dachbrand mit Löschboot, die [Spektakel](#spektakel) und die [Abenteuer](#abenteuer) |
+| alle paar Tage (`seldom`) | etwa an jedem dritten Tag | täglich | Heißluftballon, dazu als große Auftritte: U-Boot, Seeungeheuer, Hexe, Ufo, Wal, Piraten, Rakete, Krake **K**, Dinosaurier |
+
+**K** heißt: nur im Kindermodus (`CHILDREN` in `events.js`). Das gilt für reinen Klamauk und für alles, was Lärm macht oder das ganze Schloss auf den Kopf stellt. Vier davon dürfen an ihren Festtagen auf beide Seiten (`except`): das Lebkuchenschloss vom 1. Dezember bis 6. Januar, der Kanonensalut an Silvester und Neujahr, Riesengespenst und Schrumpfzauber an Halloween und in der Walpurgisnacht.
 
 - Nachts ist weniger los: Von 23 bis 5 Uhr bleibt etwa ein Fünftel der kleinen Szenen, Züge, Schiffe und Spaziergänger übrig, davor und danach geht es allmählich über (`REST` in `events.js`). An Halloween, in der Walpurgisnacht, zu Neujahr und beim Feuerwerk gilt das nicht.
 - Wetter: Der Erfinder startet nur bei Tag, trocken und unter 6 m/s Wind. Flaschenpost kommt öfter nach Regen und bei Wind, U-Boot bei Nebel und Regen, das Seeungeheuer bei Gewitter, Nebel und Dunkelheit, das Ufo bei klarem Sternenhimmel, die Hexe bei Wind, Gewitter und sicher an Halloween und in der Walpurgisnacht.
@@ -47,17 +49,17 @@ Große Auftritte, bei denen das Schloss selbst mitspielt. Das kleine Schlossgesp
 
 | Auftritt | Was passiert | Wann |
 |---|---|---|
-| Riesengespenst | wächst hinter dem Schloss in die Höhe, erschreckt es so, dass die Dächer hüpfen, und winkt zum Abschied | nachts ohne Gewitter, sicher an Halloween und in der Walpurgisnacht |
-| Schloss niest | das Gesicht über dem Tor kneift die Augen zu, dann fliegen alle Dächer hoch | 6 bis 23 Uhr, ohne Gewitter |
-| Disco | Spiegelkugel, bunte Fenster, das Schloss tanzt im Takt | abends im Dunkeln bis 23 Uhr, trocken |
-| Lebkuchenschloss | wird mit Zuckerguss überzogen und angeknabbert | 6 bis 23 Uhr, im Advent öfter |
-| Schloss hebt ab | Countdown, Flammen, eine Drehung in der Luft und sanfte Landung | 6 bis 23 Uhr, ohne Gewitter und Nebel |
-| Riese | stapft heran, hebt das Dach vom linken Turm und findet einen Zauberer darin | bis in die Dämmerung, ohne Gewitter, nur auf breiten Bildschirmen |
+| Riesengespenst **K** | wächst hinter dem Schloss in die Höhe, erschreckt es so, dass die Dächer hüpfen, und winkt zum Abschied | nachts ohne Gewitter, sicher an Halloween und in der Walpurgisnacht |
+| Schloss niest **K** | das Gesicht über dem Tor kneift die Augen zu, dann fliegen alle Dächer hoch | 6 bis 23 Uhr, ohne Gewitter |
+| Disco **K** | Spiegelkugel, bunte Fenster, das Schloss tanzt im Takt | abends im Dunkeln bis 23 Uhr, trocken |
+| Lebkuchenschloss **K** | wird mit Zuckerguss überzogen und angeknabbert | 6 bis 23 Uhr, in der Weihnachtszeit öfter |
+| Schloss hebt ab **K** | Countdown, Flammen, eine Drehung in der Luft und sanfte Landung | 6 bis 23 Uhr, ohne Gewitter und Nebel |
+| Riese **K** | stapft heran, hebt das Dach vom linken Turm und findet einen Zauberer darin | bis in die Dämmerung, ohne Gewitter, nur auf breiten Bildschirmen |
 | Bohnenranke | wächst um den rechten Turm in die Wolken, Hans klettert hinauf und kommt mit der goldenen Gans zurück | bei Tageslicht, ohne Gewitter |
 | Drachenstaffel | fünf junge Drachen malen mit farbigem Rauch, darunter ein Herz mit Pfeil | 6 bis 23 Uhr, trocken, unter 9 m/s Wind |
 | Vulkanausbruch | ein Berg neben dem Schloss bricht aus, mit Lava, Aschewolke und Funkenregen. Zwei Kinder grillen Marshmallows | 6 bis 23 Uhr, wenn die Berge zu sehen sind, nur auf breiten Bildschirmen |
 | Asteroid | wächst vom Stern zum Feuerball und schlägt hinter den Bergen ein, die Druckwelle nimmt dem Schloss kurz die Dächer. Danach schaut jemand mit Koffer vorbei | 6 bis 23 Uhr, trocken, nur auf breiten Bildschirmen |
-| Schrumpfzauber | eine Hexe macht das Schloss klein wie Spielzeug, eine Katze stupst es an, dann hat sie ein Einsehen | 6 bis 23 Uhr, ohne Gewitter, sicher an Halloween und in der Walpurgisnacht |
+| Schrumpfzauber **K** | eine Hexe macht das Schloss klein wie Spielzeug, eine Katze stupst es an, dann hat sie ein Einsehen | 6 bis 23 Uhr, ohne Gewitter, sicher an Halloween und in der Walpurgisnacht |
 
 ![Vulkan bei Tag und Nacht, Asteroid im Anflug und beim Einschlag, das geschrumpfte Schloss](unheil.png)
 
@@ -89,7 +91,7 @@ An fünf Orten passiert etwas Kleines: Türme, Terrasse, Fluss, Ufer und Himmel.
 | | Schlossgespenst schwebt durch die Mauern und spielt mit seinem eigenen Kopf | nachts und bei Nebel, ohne Gewitter |
 | | Eule auf der Gaube | nachts, trocken |
 | | Storch mit Bündel für den Kamin | März bis August, bei Tageslicht und trocken |
-| | Koch mit angebranntem Kuchen | 6 bis 23 Uhr |
+| | Koch mit angebranntem Kuchen **K** | 6 bis 23 Uhr |
 | | Phönix verbrennt und schlüpft neu | trocken, vor allem nachts |
 | | Große Wäsche, eine Socke entkommt immer | bei Tag und trocken, unter 10 m/s Wind |
 | | Hahn kräht von der Turmspitze, der Kirchturm antwortet | bei Sonnenaufgang sehr oft, danach bis 10 Uhr ab und zu, ohne Gewitter |
@@ -98,7 +100,7 @@ An fünf Orten passiert etwas Kleines: Türme, Terrasse, Fluss, Ufer und Himmel.
 | | Sieben Zwerge, im Dunkeln mit Laternen | 6 bis 23 Uhr, eher morgens und abends |
 | | Bremer Stadtmusikanten | alle paar Tage |
 | | Schneeballschlacht | Dezember bis Februar und bei Frost |
-| | Kanonensalut, der letzte Schuss mit Blumen | bei Tageslicht und trocken, an Silvester und Neujahr deutlich öfter |
+| | Kanonensalut, der letzte Schuss mit Blumen **K** | bei Tageslicht und trocken, an Silvester und Neujahr deutlich öfter |
 | | Feuerspucker mit Fackeln | ab der Dämmerung bis 23 Uhr, trocken |
 | | Gestiefelter Kater und der verwandelte Oger | 6 bis 23 Uhr, ohne Regen |
 | | Nachtwächter meldet lautstark, dass alles ruht | im Dunkeln, ohne Gewitter, nach 23 Uhr öfter |
@@ -138,8 +140,6 @@ Drei Pakete, die sich vor großen Geschichten verbeugen: eine Schule für Zauber
 
 ![Sechzehn Abenteuer: Besenball, Zug, Schlange, kalte Gestalten, Schutzzauber, Hauspokal, Zeitreise, Zuckerriese, Auge, Brücke, Bäume, Elefant, Frühstück, Rätseltür, Wettschießen und Geburtstag](abenteuer.png)
 
-Nur für Kinder sind die Szenen mit reinem Klamauk und alle, die Lärm machen oder das ganze Schloss auf den Kopf stellen. Sie sind mit K gekennzeichnet.
-
 ### Schule für Zauberei
 
 `school.js` (groß) und `wizards.js` (klein)
@@ -151,9 +151,9 @@ Nur für Kinder sind die Szenen mit reinem Klamauk und alle, die Lärm machen od
 | | Eine Riesenschlange windet sich aus dem Keller um die Türme | 6 bis 23 Uhr, ohne Gewitter | |
 | | Kalte Gestalten löschen jedes Licht, ein Hirsch bringt es zurück | abends im Dunkeln, sicher an Halloween | |
 | | Die ganze Schule hält eine Kuppel über dem Schloss | 6 bis 23 Uhr, in der Dämmerung öfter | |
-| | Hauspokal mit Bannern, Kerzen und Konfetti | 6 bis 23 Uhr, abends öfter | K |
+| | Hauspokal mit Bannern, Kerzen und Konfetti | 6 bis 23 Uhr, abends öfter | **K** |
 | klein | Eulenpost, Zauberduell, sprechender Hut (im September öfter), Tarnumhang, Lauf durch den Pfeiler, dreiköpfiger Hund, Zauberschach, Bootsfahrt der Jüngsten, Wildhüter mit Drachenbaby, fliegendes Auto | je nach Szene, meist trocken und 6 bis 23 Uhr | |
-| | Schwebende Feder, schreiende Alraune, Brief mit Gebrüll | bei Tageslicht | K |
+| | Schwebende Feder, schreiende Alraune, Brief mit Gebrüll | bei Tageslicht | **K** |
 
 ### Kinoabend
 
@@ -162,9 +162,9 @@ Nur für Kinder sind die Szenen mit reinem Klamauk und alle, die Lärm machen od
 | Größe | Was passiert | Wann | |
 |---|---|---|---|
 | groß | Ein Auto braucht einen Blitz, um nach Hause zu kommen | 6 bis 23 Uhr, bei echtem Gewitter sicher | |
-| | Ein Riese aus Zucker steht am falschen Ort | 6 bis 23 Uhr, ohne Gewitter und Nebel, an Halloween öfter | K |
+| | Ein Riese aus Zucker steht am falschen Ort | 6 bis 23 Uhr, ohne Gewitter und Nebel, an Halloween öfter | **K** |
 | klein | Schwebebrett, Gitarre beim Ball, Geisterwagen mit Sirene | 6 bis 23 Uhr | |
-| | Ein Gespenst am Buffet geht in die Falle | 6 bis 23 Uhr, trocken, an Halloween öfter | K |
+| | Ein Gespenst am Buffet geht in die Falle | 6 bis 23 Uhr, trocken, an Halloween öfter | **K** |
 
 ### Der Ring
 
@@ -175,13 +175,13 @@ Nur für Kinder sind die Szenen mit reinem Klamauk und alle, die Lärm machen od
 | groß | Ein flammendes Auge sucht die Terrasse ab, zwei Kleine schleichen zum Schornstein | nachts, ohne Gewitter und Nebel | |
 | | Ein Zauberer lässt den Feuerdämon nicht über die Brücke | 6 bis 23 Uhr, abends öfter | |
 | | Belagerung mit Leitern und Rammbock, bis der weiße Reiter und die Bäume kommen | 6 bis 23 Uhr, ohne Gewitter und Nebel | |
-| | Ein Elefant, so hoch wie die Türme, eine Elfe und ein Zwerg, der genau zählt | 6 bis 23 Uhr, ohne Gewitter und Nebel | K |
+| | Ein Elefant, so hoch wie die Türme, eine Elfe und ein Zwerg, der genau zählt | 6 bis 23 Uhr, ohne Gewitter und Nebel | **K** |
 | klein | Schwarzer Reiter, der gern Möhren hätte | in der Dämmerung, nachts bis 23 Uhr und bei Nebel | |
 | | Geburtstag mit Feuerdrache und verschwundenem Gastgeber | abends, trocken, im September öfter | |
 | | Tür mit Rätsel | im Dunkeln, trocken | |
 | | Wettschießen, 42 zu 43 | bei Tageslicht, trocken | |
 | | Neun Wanderer und ein zweites Frühstück | 6 bis 23 Uhr, nur auf breiten Bildschirmen | |
-| | Jemand angelt und verliert seinen Schatz | ohne Frost und Gewitter | K |
+| | Jemand angelt und verliert seinen Schatz | ohne Frost und Gewitter | **K** |
 
 Auf schmalen Bildschirmen fehlen außerdem der Wildhüter und der Geisterwagen.
 
