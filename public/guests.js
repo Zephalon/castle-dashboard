@@ -67,12 +67,19 @@ export function swimmers(scene, clock) {
   return [boat && berthed(scene, clock, boat), ducks && ducksAt(scene, clock).stretch].filter(Boolean);
 }
 
-/** A cargo ship with one container for every service that is running. */
+/** Where the cargo ship is at a moment, or nothing. */
+export function cargo(scene, clock) {
+  const { takes, box, stern, bow } = BARGE, every = scene.interval(BARGE), way = clock % every / takes, turn = Math.floor(clock / every);
+  if (way >= 1 || !scene.comes('barge', turn)) return null;
+  const length = stern + scene.state.order.length * box + bow, right = turn % 2 === 0;
+  return { turn, length, right, x: Math.round((right ? way : 1 - way) * (scene.width + length + 40) - length - 20) };
+}
+
+/** It carries one container for every service that is running. */
 function paintBarge(p, scene) {
-  const { width, top, clock, state } = scene, { takes, box, stern, bow } = BARGE, every = scene.interval(BARGE), way = clock % every / takes, turn = Math.floor(clock / every);
-  if (way >= 1 || !scene.comes('barge', turn)) return;
-  const length = stern + state.order.length * box + bow, right = turn % 2 === 0, x = Math.round((right ? way : 1 - way) * (width + length + 40) - length - 20);
-  const y = top + WATER + 3, { rect } = facing(p, x, y, length, right), dim = scene.dim(0.5), night = state.altitude < -3;
+  const { top, clock, state } = scene, { box, stern } = BARGE, ship = cargo(scene, clock);
+  if (!ship) return;
+  const { turn, length, right, x } = ship, y = top + WATER + 3, { rect } = facing(p, x, y, length, right), dim = scene.dim(0.5), night = state.altitude < -3;
   state.order.forEach((id, i) => {
     if (!state.up[id]) return;
     const tone = BOXES[i % BOXES.length], [colour, bright, dark] = [tone, mix(tone, WHITE, 0.25), mix(tone, [0, 0, 0], 0.25)].map(dim);

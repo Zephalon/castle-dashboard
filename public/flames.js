@@ -29,7 +29,7 @@ export const FLAMES = {
     candles: { ...river(48, 66), paint: paintCandles },
   },
   banks: {
-    smith: { layer: 'path', takes: 32, paint: paintSmith, place: (scene, start, takes) => raid(scene, start, start + takes) ? null : 0 },
+    smith: { layer: 'path', takes: 32, paint: paintSmith, place: (scene, start, takes) => raid(scene, start, start + takes) || scene.visitors.expects(scene, 'gate', start, start + takes) ? null : 0 },   // a ship at the gate would hide him
     rumpel: { layer: 'hills', takes: 32, paint: paintRumpel, place: (scene, start, takes) => scene.left + HILL < 18 || scene.visitors.expects(scene, 'sky', start, start + takes) ? null : 0 },
     matches: { layer: 'path', takes: 46, paint: paintMatches, place: ({ left, state }) => left + CORNER < 12 || state.village.lanterns ? null : 0 },
   },

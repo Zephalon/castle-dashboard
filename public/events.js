@@ -190,6 +190,8 @@ const EVENTS = {
   hut: ['often', ({ awake, dry, dusk }) => awake && dry ? dusk ? 1.3 : 1 : 0],
   portal: ['regular', ({ awake, storm }) => awake && !storm ? 1.2 : 0],
   blocks: ['rare', ({ awake, storm, fog }) => awake && !storm && !fog ? 1 : 0, CHILDREN],
+  // Stops at the gate like the pirates, see harbour.js
+  steamer: ['regular', ({ open, awake, storm, fog, sunny }) => open && awake && !storm && !fog ? sunny ? 1.4 : 1 : 0],
 };
 
 const REST = [[0, 0.2], [5, 0.2], [6.5, 1], [21, 1], [23, 0.2], [24, 0.2]];   // hour -> how much of all this is left, at night the country sleeps

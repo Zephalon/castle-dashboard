@@ -2,7 +2,7 @@
 import { SIZE } from './castle.js';
 import { INK, WHITE, bayer, chance, clamp, facing, mix, ramp, range, tinted } from './pixels.js';
 
-export const EDGE = SIZE.height, DEPTH = { least: 12, menu: 8, most: 72, share: 0.6 };    // row of the water line at the front, rows below it (fewer are enough where it goes on behind the menu) and how much of the free sky they may take
+export const EDGE = SIZE.height, DEPTH = { least: 12, menu: 8, enough: 20, most: 72, share: 0.6 };    // row of the water line at the front, rows below it (fewer will do where it goes on behind the menu, `enough` for every scene) and how much of the free sky they may take
 const BODY = [38, 136, 164], DARK = [12, 52, 96], ABYSS = [4, 12, 32];           // from the surface to where no light gets
 const MELTS = 40;                                                                // rows in which that happens, see `tideway()`
 const SHY = 26;                                                                  // columns that fish keep between them and a finger

@@ -123,7 +123,9 @@ export class Scene {
     this.width = Math.ceil(width / this.scale) + 2 * this.margin;
     this.full = Math.ceil(height / this.scale) + 2 * this.sink;
     this.left = Math.floor(this.width / 2) - SIZE.width / 2;
-    this.open = wet(drawn) ? Math.min(DEPTH.most, spare(drawn)) : 0;
+    // The children's page has no menu that covers a part of it, so half of that is plenty there
+    const rows = wet(drawn) ? Math.min(DEPTH.most, spare(drawn)) : 0;
+    this.open = below ? rows : Math.max(Math.min(rows, DEPTH.enough), Math.round(rows / 2));
     this.deep = this.open + Math.floor(below / this.scale);
     this.height = this.full - this.deep;
     this.top = this.height - this.sink - SIZE.height;

@@ -1,5 +1,5 @@
 // Visitors that share their opportunities: only one of them is there at a time, and only while the dragon is at home.
-import { WATER, crest, near } from './castle.js';
+import { MIDDLE, WATER, crest, near } from './castle.js';
 import { ROUND } from './dragon.js';
 import { duel } from './knights.js';
 import { glaze, paintMarshmallow, paintTimecar, wobble } from './cinema.js';
@@ -14,7 +14,8 @@ import { paintFlood, sways, tide } from './flood.js';
 import { gateShow } from './gate.js';
 import { hall, paintBeanstalk, paintGiant, paintSquadron, quake } from './legends.js';
 import { haunt, paintPhantom, scare } from './haunted.js';
-import { BREEZE, SPARKS, balloonAt, swimmers } from './guests.js';
+import { BREEZE, SPARKS, balloonAt, cargo, swimmers } from './guests.js';
+import { CALL, PIRATES, STEAMER, beware, paintPirates, paintSteamer, welcome } from './harbour.js';
 import { bend } from './magic.js';
 import { GLOW, WHITE, chance, clamp, facing, mirrored, mix, puff, ramp, range, tinted } from './pixels.js';
 import { chill, colour, drape, paintBroomball, paintExpress, paintHousecup, paintSerpent, paintShield, paintWraiths, plain, shiver, squeeze } from './school.js';
@@ -22,7 +23,7 @@ import { batter, paintBridge, paintEye, paintElephant, paintSiege, rumble, stomp
 import { shown } from './stages.js';
 import { BANK, splash, surface } from './water.js';
 import { raid } from './watch.js';
-import { ROPE, glide, paintAirship, paintCarpet, paintDino, paintDuckie, paintJumpers, paintKraken, paintPirates, paintRocket, paintRope, paintWhale, paintWindsurfer, sparkle } from './wonders.js';
+import { ROPE, glide, paintAirship, paintCarpet, paintDino, paintDuckie, paintJumpers, paintKraken, paintRocket, paintRope, paintWhale, paintWindsurfer, sparkle } from './wonders.js';
 
 const VISITS = { ...ROUND, after: ROUND.takes + 4, notice: 6 }, REST = 12;   // seconds: one after every round of the dragon, and turns until the same may come again
 const LONGEST = 50;                                                                                    // no visitor stays longer
@@ -88,6 +89,17 @@ const meets = (scene, start, takes, at, gap) => range(takes / 2 + 1, i => i * 2)
 
 const river = (takes, span, bounds = () => []) => ({ layer: 'river', takes, place: (scene, turn, start) => berth(scene, turn, start, takes, span, ...bounds(scene)) });
 
+/** Left edge of a ship while its gangway lies at the gate, or nothing: the bow points to the side where it is not in the way of anybody, and no cargo ship passes between ship and gate. */
+function calls({ long, gang }) {
+  const { takes, lands, leaves } = CALL, stays = leaves - lands;
+  return (scene, turn, start) => {
+    const gate = scene.left + MIDDLE, passes = i => { const ship = cargo(scene, start + lands - 1 + i * 2); return ship && ship.x < gate + 12 && ship.x + ship.length > gate - 12; };
+    if (raid(scene, start, start + takes) || during(scene, start, takes, gateShow) || range(stays / 2 + 2, passes).some(Boolean)) return null;
+    const places = [gate - gang, gate + gang - long + 1];
+    return (turn % 2 ? places : places.reverse()).find(x => berth(scene, turn, start + lands, stays, long, x, x + long) !== null) ?? null;
+  };
+}
+
 /** `place` gives the column or nothing if there is no room, `paint` gets the seconds since the arrival. All columns and rows count from the corner of the picture. */
 const VISITORS = {
   party: {
@@ -142,7 +154,9 @@ const VISITORS = {
   flood: { layer: 'river', also: 'castle', keeps: 'sky', takes: 50, paint: (p, scene, visit, layer) => layer === 'river' && paintFlood(p, scene, visit), enchant: sways, tide, place: undisturbed(duel) },
   blocks: { layer: 'castle', also: ['sky', 'river'], crowds: 276, takes: 50, paint: paintBlocks, enchant: blocky, place: undisturbed(duel) },
   squadron: { layer: 'sky', takes: 43, paint: paintSquadron, place: () => 0 },
-  pirates: { layer: 'river', takes: 50, paint: paintPirates, place: scene => scene.gate ? null : 0 },
+  // Ships that stop at the gate and keep it to themselves, `bars` are the rows of the portcullis that show meanwhile
+  steamer: { layer: 'river', takes: CALL.takes, paint: paintSteamer, bars: welcome, keeps: 'gate', place: calls(STEAMER) },
+  pirates: { layer: 'river', takes: CALL.takes, paint: paintPirates, bars: beware, keeps: 'gate', place: calls(PIRATES) },
   surfer: { layer: 'river', takes: 36, paint: paintWindsurfer, place: scene => scene.gate || scene.state.wind < BREEZE ? null : 0 },   // without wind he follows the cargo ship
 };
 
@@ -195,6 +209,11 @@ export class Visitors {
   /** Row of the water line at the front, it only moves in the great flood. */
   tide() {
     return this.here()?.tide?.(this.visit.time) ?? EDGE;
+  }
+
+  /** Rows of the portcullis that show for whoever comes to the gate, or nothing. */
+  bars() {
+    return this.here()?.bars?.(this.visit.time);
   }
 
   /** Does it wake the face above the gate? With 'wide' eyes or with 'shut' ones. */

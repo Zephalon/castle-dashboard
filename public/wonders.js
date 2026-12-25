@@ -1,4 +1,4 @@
-// The big surprises among the visitors: rope walker, parachutes, rubber duck, airship, flying carpet, whale, pirates, rocket, kraken, dinosaur and surfer.
+// The big surprises among the visitors: rope walker, parachutes, rubber duck, airship, flying carpet, whale, rocket, kraken, dinosaur and surfer.
 // `visit` holds the seconds since the arrival (`time`) and the column (`x`), all positions count from the corner of the picture. See visitors.js for who comes when.
 import { DOORS, WATER, near } from './castle.js';
 import { SPARKS } from './guests.js';
@@ -208,42 +208,6 @@ export function paintWhale(p, scene, { turn, x: start, time, takes }) {
     range(8, i => p.rect(cx - i, y + 3 - Math.round(Math.sin(i / 7 * 2.4) * 3), 1, 3, tones[i < 5 ? 1 : 0]).rect(cx + i, y + 3 - Math.round(Math.sin(i / 7 * 2.4) * 3), 1, 3, tones[i < 5 ? 1 : 2]));
   });
   splash(p, scene, middle - side * 8, line, time - (takes - 2.6), 2);
-}
-
-const SKULL = ['.www.', 'wkwkw', 'wwwww', '.w.w.'];
-
-/** They sail by with a black flag and fire a salute with confetti. */
-export function paintPirates(p, scene, { turn, time, takes }) {
-  const { top, clock, width, state } = scene, right = turn % 2 === 0, long = 42, way = time / takes, x = (right ? way : 1 - way) * (width + long + 30) - long - 15, line = top + WATER + NEAR + (Math.sin(clock * 1.1) > 0.5 ? 1 : 0), dim = scene.dim(0.3), night = state.night > 0.3;
-  const wood = [[176, 116, 70], [132, 84, 54], [92, 58, 44]].map(dim), sail = [[250, 242, 224], [216, 204, 186]].map(dim), black = dim([52, 46, 60]), wind = Math.sin(clock * 1.3) * 0.6, shot = time - takes * 0.42;
-  afloat(p, scene, { x, line, width: long, height: 32, right }, ({ rect, sprite }) => {
-    for (const [mast, tall] of [[13, 29], [27, 25]]) rect(mast, 32 - 6 - tall + 1, 1, tall, wood[2]);
-    // Sails belly in the wind
-    const canvas = (mast, y, wide, tall) => range(tall, row => {
-      const belly = Math.round(Math.sin((row + 0.5) / tall * Math.PI) * (1.6 + wind));
-      rect(mast - (wide >> 1) + belly, y + row, wide, 1, sail[row > tall - 3 || row === 0 ? 1 : 0]);
-    });
-    canvas(13, 5, 13, 6), canvas(13, 12, 17, 9), canvas(27, 8, 11, 6), canvas(27, 15, 14, 7);
-    sprite(12, 14, SKULL, { w: black, k: sail[0] });
-    range(6, i => rect(33 + i, 24 - i, 1, 1 + i, sail[1]));
-    range(7, i => rect(6 + i, -3 + Math.round(Math.sin(clock * 5 + i) * Math.min(1, (7 - i) / 4)), 1, 4, black));
-    rect(9, -2, 1, 1, dim(WHITE)), rect(11, -2, 1, 1, dim(WHITE)), rect(10, -1, 1, 1, dim(WHITE));
-    // Hull with a high stern
-    rect(1, 21, 9, 5, wood[1]), rect(0, 20, 10, 1, wood[0]), rect(3, 22, 2, 2, night ? GLOW : dim([110, 160, 180])), rect(6, 22, 2, 2, night ? GLOW : dim([110, 160, 180]));
-    rect(1, 25, 38, 1, wood[0]), rect(2, 26, 36, 2, wood[1]), rect(3, 28, 33, 2, wood[2]), rect(5, 30, 29, 2, wood[2]), rect(38, 24, 4, 1, wood[0]), rect(2, 27, 36, 1, dim([214, 172, 90]));
-    range(5, i => rect(12 + i * 5, 28, 2, 1, INK));
-    range(3, i => (rect(16 + i * 5, 22 - (Math.floor(clock * 2 + i) % 3 === 0 ? 1 : 0), 2, 1, dim([RED, [70, 116, 176], [92, 142, 88]][i])), rect(16 + i * 5, 23 - (Math.floor(clock * 2 + i) % 3 === 0 ? 1 : 0), 2, 1, dim(SKIN)), rect(16 + i * 5, 24, 2, 1, dim([[226, 220, 210], RED, [226, 220, 210]][i]))));
-  });
-  if (night) p.glow(right ? x + 4 : x + long - 5, line - 9, 12, 0.4);
-  const muzzle = [x + (right ? 24 : 18), line - 6];
-  if (shot > 0 && shot < 4) {
-    if (shot < 0.3) p.glow(muzzle[0], muzzle[1], 14, 0.8);
-    range(9, i => p.faded((1 - shot / 2.4) * 0.8, () => puff(p, muzzle[0] + (chance(i, 151) - 0.5) * 12 * clamp(shot), muzzle[1] - 2 - shot * 4 * chance(i, 152), 2 + Math.floor(shot), scene.steam(0.8))));
-    range(40, i => {
-      const angle = -Math.PI * (0.15 + chance(i, 153) * 0.7), speed = 12 + chance(i, 154) * 18;
-      p.faded(3.6 - shot, () => p.dot(muzzle[0] + Math.cos(angle) * speed * (1 - Math.exp(-shot * 1.6)), Math.min(line + 2, muzzle[1] + Math.sin(angle) * speed * (1 - Math.exp(-shot * 2.2)) + shot ** 2 * 2), SPARKS[i % 5]));
-    });
-  }
 }
 
 /** Eight arms are good for something: it juggles with coloured balls. */

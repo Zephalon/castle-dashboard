@@ -2,7 +2,7 @@
 
 Startseite für einen Raspberry Pi als lebendiges Pixelbild. Jeder Gebäudeteil des Schlosses steht für einen Dienst im Haus, Himmel, Wetter und Jahreszeit folgen echten Messwerten. Fällt ein Dienst aus, geht in seinem Turm das Licht aus. Vorn schneidet das Bild den Fluss auf wie ein Aquarium, und das Wasser reicht hinter dem Menü bis zum Seitenende.
 
-Langweilig wird es nicht: 143 Ereignisse wechseln sich ab, über und unter Wasser. Zahme kommen oft, die großen Spektakel nur an wenigen Tagen.
+Langweilig wird es nicht: 144 Ereignisse wechseln sich ab, über und unter Wasser. Zahme kommen oft, die großen Spektakel nur an wenigen Tagen.
 
 ![Startseite an einem Sommernachmittag, unter Wasser sucht ein Taucher mit seiner Lampe](docs/sommer.png)
 
@@ -10,7 +10,7 @@ Langweilig wird es nicht: 143 Ereignisse wechseln sich ab, über und unter Wasse
 |---|---|
 | ![Verschneites Schloss mit Lichterketten](docs/weihnachten.png) | ![Schloss im Gewitter](docs/gewitter.png) |
 
-Der Kindermodus kommt ohne Menü aus und hat mehr Platz für die Tiefe. Dort passiert mehr, manches Alberne nur dort und nichts Düsteres.
+Der Kindermodus kommt ohne Menü aus und zeigt mehr Himmel. Dort passiert mehr, manches Alberne nur dort und nichts Düsteres.
 
 ![Kindermodus auf dem Tablet am Sommerabend, eine Meerjungfrau spielt Harfe](docs/aquarium.png)
 

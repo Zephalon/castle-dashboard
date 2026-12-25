@@ -18,7 +18,7 @@ Große Auftritte und kleine Szenen werden ausgelost, siehe [Der gemeinsame Takt]
 | | häufig (`often`) | regelmäßig (`regular`) | selten (`seldom`) | sehr selten (`rare`) |
 |---|---|---|---|---|
 | Eigener Rhythmus | Drache, Frachtschiff, Leute am Ufer, Schritte hinter den Fenstern, Zauber im Turm, Zug | Ausguck, Dieb, Heißluftballon, König, Ritterkampf | – | Tor mit Gesicht **N** |
-| Große Auftritte | Fallschirmspringer, Fliegender Teppich, Flugmaschine, Luftballons, Luftschiff, Papierflieger, Seiltänzer, Surfer | Badeente **K**, Drachenstaffel, Flaschenpost, U-Boot, Wal | Besenball, Dachbrand, Dinosaurier, Disco **K**, Fliegender Zug, Hauspokal **K**, Hexe, Krake **K**, Lebkuchenschloss **K**, Piraten, Rakete, Schutzzauber, Seeungeheuer, Ufo, Zeitreise | Asteroid, Belagerung **N**, Bohnenranke, Brücke mit Feuerdämon **N**, Flammendes Auge **N**, Große Flut, Kalte Gestalten **N**, Riese **K**, Riesenelefant **K**, Riesengespenst **K**, Riesenschlange **N**, Schloss aus Klötzen **K**, Schloss hebt ab **K**, Schloss niest **N**, Schrumpfzauber **K**, Vulkan, Zuckerriese **K** |
+| Große Auftritte | Fallschirmspringer, Fliegender Teppich, Flugmaschine, Luftballons, Luftschiff, Papierflieger, Seiltänzer, Surfer | Badeente **K**, Drachenstaffel, Flaschenpost, Raddampfer, U-Boot, Wal | Besenball, Dachbrand, Dinosaurier, Disco **K**, Fliegender Zug, Hauspokal **K**, Hexe, Krake **K**, Lebkuchenschloss **K**, Piraten, Rakete, Schutzzauber, Seeungeheuer, Ufo, Zeitreise | Asteroid, Belagerung **N**, Bohnenranke, Brücke mit Feuerdämon **N**, Flammendes Auge **N**, Große Flut, Kalte Gestalten **N**, Riese **K**, Riesenelefant **K**, Riesengespenst **K**, Riesenschlange **N**, Schloss aus Klötzen **K**, Schloss hebt ab **K**, Schloss niest **N**, Schrumpfzauber **K**, Vulkan, Zuckerriese **K** |
 | Kleine Szenen | Bootsfahrt, Bäcker, Don Quijote, Eule, Eulenpost, Fanfaren, Fledermäuse, Frau Holle, Froschkönig, Frühsport, Gestiefelter Kater, Glühwürmchen, Große Wäsche, Hahn, Hase und Igel, Himmelslaternen, Hofnarr, Karpfen, Milchfrau, Minnesänger, Mäuse-Regatta, Nachtwächter, Otter, Rapunzel, Regenschirmtanz, Robbe, Schmied, Schneckenrennen, Schneeballschlacht, Schornsteinfeger, Schwimmende Lichter, Schwäne, Schäfchen, Seifenblasen, Sieben Zwerge, Signalfeuer, Sternbild, Storch, Wettschießen, Wildhüter, Wolkenbilder, Zauberschach | Angebrannter Kuchen **K**, Angler mit Schatz **K**, Brief mit Gebrüll **K**, Dreiköpfiger Hund, Feuerspucker, Fliegendes Auto, Geburtstag mit Feuerdrache, Geisterwagen, Geschöpf aus dem Turm, Gitarre beim Ball, Kanonensalut **K**, Lauf durch den Pfeiler, Mädchen mit den Schwefelhölzern **N**, Neun Wanderer, Phönix, Rumpelstilzchen, Schlossgespenst, Schreiende Alraune **K**, Schwebebrett, Schwebende Feder **K**, Sprechender Hut, Stadtmusikanten, Tarnumhang, Tür mit Rätsel, Yeti, Zauberduell | Gespenst in der Falle **K**, Münchhausen, Schwarzer Reiter **N** | – |
 | Im tiefen Wasser und aus Klötzen | Gassi mit Schnecke, Haus aus Klötzen, Klarinette, Meerjungfrau, Quallenjagd, Schwarm gegen Hai, Seepferdchenrennen **K**, Taucher, Walgesang | Acht Arme, Fahrstunde **K**, Grüner Schleicher, Tauchkugel, Violettes Tor | Geisterschiff **N** | – |
 
@@ -76,6 +76,17 @@ Große Auftritte, bei denen das Schloss selbst mitspielt. Das kleine Schlossgesp
 Am Ende ist immer alles wieder heil.
 
 Solange das Schloss verzaubert ist, blenden sich die Nummern der Dienste aus.
+
+## Halt am Tor
+
+![Raddampfer bei der Ankunft und beim Aussteigen, bei Tag und Nacht. Piraten vor dem Fallgitter, mit Torte und bei der Abfahrt](schiffe.png)
+
+| Schiff | Was passiert | Wann |
+|---|---|---|
+| Raddampfer | pfeift, legt am Tor an und lässt vier Reisende aussteigen. Zwei aus dem Schloss fahren in den Urlaub, einer kommt zu spät und muss springen | 6 bis 23 Uhr, ohne Gewitter und Nebel, bei Sonne öfter |
+| Piraten | das Fallgitter rasselt herunter, der Kapitän klopft an und bekommt eine Torte. Dafür gibt es eine Schatztruhe und zum Abschied einen Schuss Konfetti | zu jeder Zeit, bei Dunkelheit, Nebel und Gewitter öfter |
+
+Beide brauchen einen eisfreien Fluss und Platz vor dem Tor. Liegt dort das Ruderboot, schwimmen Enten vorbei oder kreuzt das Frachtschiff, kommt jemand anderes (`calls()` in `visitors.js`). Auf dem Handy ist das öfter der Fall als auf breiten Bildschirmen.
 
 ## Kleine Szenen
 
@@ -210,7 +221,7 @@ Auf schmalen Bildschirmen fehlen außerdem der Wildhüter und der Geisterwagen.
 
 ## Unter Wasser
 
-Ganz vorn schneidet das Bild den Fluss auf wie ein Aquarium (`depths.js`). Unten ist es so tief, dass kein Boden zu sehen ist: Das Licht verliert sich, nachts leuchten die Quallen. Auf der normalen Seite reicht das Wasser hinter Menü und Fußzeile bis zum Seitenende. Wie viel davon über dem Menü frei bleibt, hängt vom Platz ab (`DEPTH`), auf dem Handy ist es ein schmaler Streifen. Bis zu einem Fünftel darf das Schloss dafür kleiner werden (`CLOSE` in `scene.js`). Bei strengem Frost schwimmt eine Eisdecke obenauf.
+Ganz vorn schneidet das Bild den Fluss auf wie ein Aquarium (`depths.js`). Unten ist es so tief, dass kein Boden zu sehen ist: Das Licht verliert sich, nachts leuchten die Quallen. Auf der normalen Seite reicht das Wasser hinter Menü und Fußzeile bis zum Seitenende. Wie viel davon über dem Menü frei bleibt, hängt vom Platz ab (`DEPTH`), auf dem Handy ist es ein schmaler Streifen. Im Kindermodus ist das Wasser nur halb so hoch, aber mindestens so hoch, dass alle Szenen hineinpassen (`enough`). Bis zu einem Fünftel darf das Schloss dafür kleiner werden (`CLOSE` in `scene.js`). Bei strengem Frost schwimmt eine Eisdecke obenauf.
 
 ![Zwölf Szenen unter Wasser: Quallenjagd, Gassi mit Schnecke, Klarinette, Fahrstunde, Taucher, Tauchkugel, Meerjungfrau, Schwarm, Seepferdchen, acht Arme, Walgesang und Geisterschiff](unterwasser.png)
 

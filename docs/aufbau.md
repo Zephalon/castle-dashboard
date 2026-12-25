@@ -31,6 +31,7 @@ Welche Datei wofür zuständig ist. [Zurück zur Übersicht](../README.md)
 - `public/letters.js`: Pixelbuchstaben und Ausrufe im Bild.
 - `public/reach.js`: welche Dienste dieses Gerät erreicht.
 - `public/version.js`: die Versionsnummer, in römischen Ziffern auf der Fahne. Bei jeder neuen Fassung um eins erhöhen.
+- `public/harbour.js`: Raddampfer und Piratenschiff mit ihrem Halt am Tor.
 - `public/gate.js`, `public/knights.js`: das Tor, das selten ein Gesicht bekommt, und die beiden Ritter.
 - `public/kind/`: der Kindermodus, nur HTML, Manifest und Symbole. Der Code ist derselbe.
 - `public/source.js`, `public/device.js`: woher die Werte kommen und wie gezeichnet wird. Die Android-App tauscht nur diese beiden Dateien aus. Alle anderen Skripte, Stile und Schriften holt sie sich zu Hause über `/api/files` selbst, sobald sie sich ändern. `source.js` der App verlässt sich dabei auf `PLACES`, `conditions()`, `usual()` und `chance()`.
@@ -69,7 +70,8 @@ Während eines Zaubers bewegen sich alle Türme mit dem Saalbau, weil `enchant` 
 |---|---|
 | `layer` | wo jemand im Bild steht: `space` hinter den Bergen, `clouds` davor, `sky` hinter Häusern und Schloss, `castle` vor den Mauern, `river` ganz vorn |
 | `also` | eine weitere Ebene oder mehrere als Liste |
-| `keeps` | hält eine Ebene frei, ohne dort zu malen |
+| `keeps` | hält eine Ebene frei, ohne dort zu malen. `gate` steht für das Tor und die Bögen daneben |
+| `bars` | wie weit das Fallgitter unten ist, für Schiffe am Tor |
 | `plane` | nur bei kleinen Szenen: auf welcher Zeichenfläche des Schlosses sie spielen, `towers`, `hall`, `corners` oder `wall` |
 | `joins` | die Szene hat eine `plane`, braucht aber trotzdem mehrere Teile des Schlosses |
 
