@@ -75,3 +75,12 @@ Himmel und Berge stehen still. Je näher etwas ist, desto weiter bewegt es sich,
 ## Installation als App
 
 Chrome installiert nur Seiten mit HTTPS. `https://castle.local/` hat ein eigenes Zertifikat, dem jedes Gerät einmal vertrauen muss: `http://castle.local/castle-ca.crt` laden und als CA-Zertifikat installieren. Liegen `server.crt`, `server.key` und `castle-ca.crt` in `/tls`, startet `server.py` zusätzlich HTTPS. Das Skript, das sie erzeugt und erneuert, ist nicht Teil dieses Repos.
+
+## Unterwegs
+
+Einmal zu Hause über HTTPS geöffnet, liegt die ganze Seite auf dem Gerät und öffnet sich auch ohne Heimnetz (`worker.js`). Das gilt für die Startseite und den Kindermodus.
+
+- Dienste, die von dort nicht erreichbar sind, bleiben ausgegraut, Hauswerte fehlen. Das Wetter im Bild ist dann ausgedacht (`dream.js`), Temperatur und Wind stehen deshalb nicht dabei.
+- Zu Hause gilt bei jedem Öffnen die Fassung des Servers. Antwortet er nicht innerhalb von 2 Sekunden, öffnet sich die gespeicherte.
+- Über `http://` oder ohne vertrautes Zertifikat erlaubt der Browser keinen Speicher. Dann ist auch ein Symbol auf dem Startbildschirm nur ein Lesezeichen und bleibt unterwegs leer.
+- Prüfen: zu Hause öffnen, ein paar Sekunden warten, Flugmodus einschalten, neu laden.

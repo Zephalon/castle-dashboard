@@ -3,6 +3,7 @@ import { deepen } from './depth.js';
 import { TILTS } from './device.js';
 import { Control } from './control.js';
 import { dragon } from './dragon.js';
+import { dream } from './dream.js';
 import { events } from './events.js';
 import { fair } from './fair.js';
 import { guests } from './guests.js';
@@ -329,6 +330,7 @@ async function poll(answer) {
   if (document.hidden) return;
   root.classList.toggle('offline', !next);
   if (next?.updated) take(next);
+  else if (!next && (!state.updated || state.climate?.imagined)) take(dream());      // on the road since it was opened
   if (served !== Boolean(next)) served = Boolean(next), reach?.look();
   if (next?.version) showUpdate(next.version !== version);
   if (menu) showServices();
