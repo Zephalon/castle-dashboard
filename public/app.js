@@ -37,7 +37,11 @@ const root = document.documentElement, { title } = document;
 const number = (value, digits = 0) => value.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const known = (value, format) => value == null ? null : format(value);
 
-const href = ({ url, port, path }) => url ?? `http://${location.hostname}:${port}${path}`;
+/** Opened with https the page leads to https as well, where a service offers it. Devices without the certificate authority stay on http. */
+function href({ url, port, tls, path }) {
+  const address = (scheme, port) => `${scheme}://${location.hostname}:${port}${path}`;
+  return tls && location.protocol === 'https:' ? address('https', tls) : url ?? address('http', port);
+}
 
 function element(tag, attributes = {}, ...children) {
   const node = Object.assign(document.createElement(tag), attributes);

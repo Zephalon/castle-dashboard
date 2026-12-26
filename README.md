@@ -94,7 +94,7 @@ Nach Änderungen an `config.json` oder `server.py`: `docker restart startpage`
 | `parallax` | Ob das Bild im Browser leicht auf den Mauszeiger reagiert. Ohne Eintrag: ja. |
 | `rooms` | Räume, deren Temperatur angezeigt wird: Name in Node-RED und Beschriftung. |
 | `sources` | Adressen von Node-RED und Pi-hole aus Sicht des Containers. Pi-hole antwortet nur unter seiner eigenen Adresse, nicht unter dem Containernamen. `nas` ist der Ordner im Container, in dem das NAS eingebunden ist, und darf fehlen. |
-| `services` | Alle verlinkten Dienste. `port`/`path` nutzt den Namen, unter dem die Seite aufgerufen wurde, `url` eine feste Adresse. `check` ist die Prüfadresse aus Sicht des Containers (`http://` oder `tcp://`) und wird nicht an den Browser ausgeliefert. |
+| `services` | Alle verlinkten Dienste. `port`/`path` nutzt den Namen, unter dem die Seite aufgerufen wurde, `url` eine feste Adresse. `tls` ist der Port für HTTPS mit demselben Zertifikat und darf fehlen. Er gilt nur, wenn die Seite selbst über `https://` geöffnet ist, und hat dann Vorrang vor `url` und `port`. `check` ist die Prüfadresse aus Sicht des Containers (`http://` oder `tcp://`) und wird nicht an den Browser ausgeliefert. |
 
 Welcher Gebäudeteil zu einem Dienst gehört, entscheidet seine `id` über `PLACES` in `public/castle.js`. Dienste ohne Eintrag stehen nur in der Legende.
 

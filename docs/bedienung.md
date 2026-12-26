@@ -17,7 +17,9 @@ Das Feld mit der Nummer eines Dienstes ist zugleich sein Lämpchen, in der Leist
 - Unter vier Diensten steht statt der Beschreibung ein aktueller Wert: wie viele Container laufen oder krank sind (Portainer), wie viel Strom das Haus gerade aus dem Netz bezieht, bei Einspeisung mit Minus (Energy-Dashboard), wie voll die Batterie ist und wie viel Pi-hole blockt. Zigbee2MQTT meldet sich nur bei schwachen Batterien.
 - Im Titel des Tabs steht, wie viele Dienste gerade nicht laufen, zum Beispiel „castle (1 offline)“.
 - Ob ein Dienst läuft, meldet der Server. Ob dieses Gerät ihn erreicht, fragt der Browser selbst nach (`public/reach.js`): alle zwei Minuten, solange etwas fehlt alle 30 Sekunden, und sofort, wenn sich das Netz ändert.
-- Über `https://` darf der Browser keine `http://`-Adressen abfragen. Für solche Dienste zählt dort nur die Meldung des Servers.
+- Über `https://` geöffnet verlinkt die Seite auf die HTTPS-Adressen der Dienste, sofern in der `config.json` ein `tls`-Port steht. Über `http://` bleibt es bei HTTP.
+- Über `https://` darf der Browser keine `http://`-Adressen abfragen. Für Dienste ohne `tls` zählt dort nur die Meldung des Servers.
+- Wer die Seite über `https://` öffnet, ohne der CA zu vertrauen, sieht die Dienste mit `tls` als nicht erreichbar. Abhilfe: [CA installieren](#installation-als-app) oder `http://` nehmen.
 - Für jede vergebliche Anfrage schreibt der Browser einen Netzwerkfehler in seine Konsole. Das lässt sich nicht abschalten.
 
 ## Bild einstellen
