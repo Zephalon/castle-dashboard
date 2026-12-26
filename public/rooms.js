@@ -14,13 +14,13 @@ export const NOTE = ['.nn', '.n.', 'nn.'];
 
 /** Who is up at this time? */
 export function rooms(now, mood) {
-  const { busy } = mood;
+  const { busy, down } = mood;
   const month = now.getMonth(), day = now.getDate(), hour = now.getHours() + now.getMinutes() / 60, today = Math.floor((now - now.getTimezoneOffset() * 6e4) / 864e5);
   return {
     occupied: occupied(hour, mood),
     late: hour >= 23.5 || hour < 5.5,
     ball: hour >= 20 && hour < 23 && (now.getDay() === 6 || month === 11 && day === 31) || busy && hour >= 17 && hour < 20,
-    ghost: hour < 0.25 || hour >= 18 && (busy || month === 9 && day === 31),
+    ghost: down && (hour < 0.25 || hour >= 16 && (busy || month === 9 && day === 31)),
     cat: hour >= 8 && hour < 23 && (busy || chance(today * 4 + Math.floor(hour / 6), 7) < 0.5),
   };
 }
@@ -46,7 +46,7 @@ export function paintRooms(p, scene) {
 function paintStroll(p, scene, lit, late, ball) {
   const { clock } = scene, { speed } = STROLL, every = scene.interval(STROLL), turn = Math.floor(clock / every), [from, to, top] = FLOORS[Math.floor(chance(turn, 11) * FLOORS.length)], back = chance(turn, 12) < 0.5;
   const time = clock % every - 6, reach = to - from + 8, way = time * speed;
-  if (way < 0 || way > reach || !scene.comes('stroll', turn) || ball && top === FLOORS[0][2]) return;
+  if (way < 0 || way > reach || !scene.comes('stroll', turn, every) || ball && top === FLOORS[0][2]) return;
   const x = Math.round(back ? to + 2 - way : from - 6 + way), candle = back ? x - 1 : x + 4;
   // At night with a candle, by day only as a pale figure behind the dark glass
   const candlelit = late || scene.state.night > 0.3;
@@ -75,7 +75,7 @@ function paintCat(p, { clock }) {
 /** The wizard in the Node-RED tower tries a spell. */
 function paintSpell(p, scene, panes) {
   const { clock } = scene, every = scene.interval(SPELL), time = (clock + 100) % every, turn = Math.floor((clock + 100) / every);
-  if (time > SPELL.takes || !scene.comes('spell', turn)) return;
+  if (time > SPELL.takes || !scene.comes('spell', turn, every)) return;
   const power = clamp(time / 3) * clamp((SPELL.takes - time) / 2), flicker = Math.floor(clock * 7);
   panes.forEach(({ x, y, width, height }, i) => p.faded(power * (0.55 + chance(flicker, i) * 0.45), () => p.rect(x, y, width, height, mix(MAGIC[(turn + (chance(flicker, i + 5) > 0.7 ? 1 : 0)) % 4], WHITE, chance(flicker, i + 9) * 0.4))));
 }

@@ -13,6 +13,7 @@ import ssl
 import sys
 import threading
 import time
+from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -46,6 +47,8 @@ BATTERIES = {}       # Zigbee device -> last known battery level
 NAS_READER = ThreadPoolExecutor(max_workers=1)   # one question at a time, a dead NAS may never answer
 NAS_SPACE = {}       # when the NAS was asked last, and its answer
 RAIN = {"last": 0}   # when it rained for the last time, a rainbow may follow
+WEATHER = deque()    # (does it rain?, [time, *values of climate()]), so a page that is opened later draws the same lots, see public/lots.js
+KEPT, APART = 50400, 300   # seconds until a row is forgotten, and between two of them unless the rain starts or stops
 
 
 class File(NamedTuple):
@@ -122,8 +125,18 @@ def climate():
     weather = node_red("sensors")["weather"]
     if weather["rain"]:
         RAIN["last"] = time.time()
-    return {"temperature": weather["temperature"], "wind": weather["windspeed"], "humidity": weather["humidity"],
-            "rain": weather["rain"], "rained": RAIN["last"], "radiation": weather["solar_radiation"]}
+    now = {"temperature": weather["temperature"], "wind": weather["windspeed"], "humidity": weather["humidity"],
+           "rain": weather["rain"], "rained": round(RAIN["last"]), "radiation": weather["solar_radiation"]}
+    remember(list(now.values()), bool(weather["rain"]))
+    return {**now, "past": [row for _, row in WEATHER]}
+
+
+def remember(values, wet):
+    at = round(time.time())
+    if not WEATHER or WEATHER[-1][0] != wet or at - WEATHER[-1][1][0] >= APART:
+        WEATHER.append((wet, [at, *values]))
+    while WEATHER[0][1][0] < at - KEPT:
+        WEATHER.popleft()
 
 
 def low_batteries():

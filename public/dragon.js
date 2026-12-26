@@ -63,7 +63,7 @@ const HAT = ['w....', '.rr..', 'rrrr.', 'wwwww'], ZED = ['zzz', '.z.', 'zzz'];
 export const dragon = (now, { storm, fog }) => !storm && !fog && now.getHours() >= 6 && now.getHours() < 22 ? 'lively' : 'asleep';
 
 /** Does it fly the present round? The answer stays the same until it is back. */
-const awake = scene => scene.comes('dragon', Math.floor(scene.clock / scene.interval(ROUND)));
+const awake = (scene, every = scene.interval(ROUND)) => scene.comes('dragon', Math.floor(scene.clock / every), every);
 
 /** Where it is on its round, or nothing while it is at home. `over` tells that it is above the town. */
 export function flight(scene, behind = 0) {

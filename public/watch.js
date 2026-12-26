@@ -28,7 +28,7 @@ export function raid(scene, from, to) {
   const every = scene.interval(PROWL);
   return scene.state.prowling && [from, to].some(clock => {
     const turn = Math.floor(clock / every), begin = turn * every;
-    return begin + PROWL.path < to && begin + 50 > from && scene.comes('thief', turn);
+    return begin + PROWL.path < to && begin + 50 > from && scene.comes('thief', turn, every);
   });
 }
 
@@ -42,7 +42,7 @@ export class Watch {
   move(scene) {
     const { clock, state, tick } = scene, every = scene.interval(PROWL), turn = Math.floor(clock / every), time = clock % every;
     if (this.thief && (time > PROWL.takes || this.thief.turn !== turn)) this.thief = null;
-    if (!this.thief && state.prowling && time < 3 && scene.comes('thief', turn)) this.thief = { turn, left: chance(turn, 41) < 0.5, does: 'sneak', age: 0, x: 0 };
+    if (!this.thief && state.prowling && time < 3 && scene.comes('thief', turn, every)) this.thief = { turn, left: chance(turn, 41) < 0.5, does: 'sneak', age: 0, x: 0 };
     const { thief, guard } = this;
     if (thief) this[thief.does](thief, guard, time, tick);
 

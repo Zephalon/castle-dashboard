@@ -3,12 +3,11 @@ import { COCK, CROWING, FLYING, PLUMES, dizzy, guard } from './cast.js';
 import { CHIMNEY } from './castle.js';
 import { WHITE, chance, clamp, facing, lamp, mix, puff, ramp, range, tinted } from './pixels.js';
 import { call, calm, free, guest, love, onstage, shown } from './stages.js';
-import { SKIN, WALKING } from './village.js';
+import { PATH, SKIN, WALKING, WALL, road } from './village.js';
 import { FLOOR, GUARD, UNIFORM } from './watch.js';
 
 const GOLD = [246, 196, 74], RED = [222, 62, 54], ROLL = [222, 156, 82], STEEL = [186, 192, 208], WOOD = [150, 100, 62];
 const DORMER = [165, 104], SPIRE = [65, 112];             // where the cock lives, and the tip of the church tower with his rival
-const PATH = 159, WALL = 110;                             // row of the path in the village, and the column where it disappears behind the terrace
 
 /** Stage -> scenes, see `STAGES` in moments.js. */
 export const DAWN = {
@@ -123,7 +122,7 @@ function paintMilk(p, scene, { time, takes }) {
   const { left, clock, state } = scene, dim = scene.distant(0.3, 0.5), { stops: at, from, to, speed } = MAID, walk = seconds => at + speed * (Math.min(seconds - from, 0) + Math.max(0, seconds - to));
   const x = Math.round(walk(time)), stops = time > from && time < to, beat = stops ? 0 : Math.floor(clock * 4) % 2, turned = time > from + 1 && time < to - 0.6;
   // On wide screens she does not come from the edge of the picture
-  p.within([[-left, 130, left + WALL, 34]], () => p.faded(shown(time, takes), () => {
+  road(p, scene, () => p.faded(shown(time, takes), () => {
     // Drops on the path, they dry slowly
     range(Math.floor(Math.max(0, x - 6 + left) / 4), i => p.faded(clamp(1 - i / 16) * 0.8, () => p.rect(x - 6 - i * 4, PATH - (i & 1), 2, 1, dim([246, 246, 250]))));
     p.sprite(x - 6, PATH - 5, CART, tinted({ m: STEEL, b: WOOD, o: [70, 50, 48] }, dim)).dot(x - 6, PATH - 2 + Math.floor(clock * 4) % 2, dim(WHITE));

@@ -27,7 +27,7 @@ import { royal } from './cast.js';
 import { TALES } from './tales.js';
 import { WIZARDS } from './wizards.js';
 
-const BEAT = { every: [60, 30], late: 0.3 }, REST = 32;   // seconds [usually, on the children's page] and up to which share of them it may take longer, turns until the same may come again
+const BEAT = { every: [80, 30], late: 0.3 }, REST = 32;   // seconds [usually, on the children's page] and up to which share of them it may take longer, turns until the same may come again
 const HAIR = [92, 62, 48], GOLD = [246, 196, 74], RED = [208, 62, 46], STONE = [150, 154, 168];
 
 /** `takes` are seconds, `place` gives the column or nothing if there is no room, the guard keeps away from whoever `crowds` (all of them need the same room, others name the column where he waits), `also` is a second layer, `plane` says on which plane of the castle they stand (see scene.js), without one, or if somebody `joins` them, its parts move together. At the castle and in the hills everything counts from the corner of the castle, on the river and in the sky from that of the picture. */
@@ -64,7 +64,7 @@ const STAGE = Object.fromEntries(Object.entries(STAGES).flatMap(([stage, { cast 
 export class Moments {
   visits = [];                                            // what is on right now
   near = [];                                              // and what is about to begin or has just been on
-  programme = new Programme(Object.keys(STAGE), REST, (...who) => this.invite(...who));
+  programme = new Programme(Object.keys(STAGE), REST, (scene, turn) => this.start(scene, turn), (...who) => this.invite(...who));
 
   /** One step of the animation. */
   move(scene) {
@@ -74,10 +74,15 @@ export class Moments {
     this.visits = this.near.filter(({ time, takes }) => time >= 0 && time < takes);
   }
 
+  start(scene, turn) {
+    return (turn + chance(turn, 130) * BEAT.late) * scene.interval(BEAT);
+  }
+
   /** Only to a stage where nobody plays, and nobody climbs on a castle or hides behind clouds that somebody else needs. */
   invite(scene, name, turn) {
-    const every = scene.interval(BEAT), start = (turn + chance(turn, 130) * BEAT.late) * every, stage = STAGE[name], part = { layer: 'castle', plane: STAGES[stage].plane, ...STAGES[stage].cast[name] }, { takes, layer, place } = part;
-    for (const visit of this.programme.visits.values()) if (visit?.stage === stage && visit.start < start && visit.start + visit.takes > start) return null;
+    const start = this.start(scene, turn), stage = STAGE[name], part = { layer: 'castle', plane: STAGES[stage].plane, ...STAGES[stage].cast[name] }, { takes, layer, place } = part;
+    if (start + takes > this.start(scene, this.programme.afresh(turn))) return null;
+    if (this.programme.before(scene, turn, 4).some(visit => visit.stage === stage && visit.start + visit.takes > start)) return null;
     if (['castle', 'clouds'].includes(layer) && scene.visitors.expects(scene, layer, start, start + takes)) return null;
     const x = place ? place(scene, start, takes, turn) : 0;
     return x === null ? null : { ...part, stage, start, x };
@@ -313,15 +318,15 @@ function paintMusicians(p, scene, { time, takes }) {
 
 /** The children of the king, not every ball hits. */
 function paintSnowballs(p, scene, { time, takes }) {
-  const { colours } = scene, throws = 2.1, begin = 6.5, number = Math.floor((time - begin) / throws), share = clamp((time - begin) / throws % 1), playing = time > begin && time < takes - 8;
+  const { colours } = scene, throws = 2.1, begin = 6.5, number = Math.floor((time - begin) / throws), share = clamp((time - begin) / throws % 1), playing = number >= 0 && number < Math.floor((takes - 8 - begin) / throws);   // the last one arrives, too
   const kids = [stroll(time, takes, 118), stroll(time, takes, 154, 9)], thrower = number % 2 ? 1 : 0, hits = chance(number, 39) < 0.6, high = 8 + chance(number, 40) * 7;
   onstage(p, () => kids.forEach(({ x, walks, right }, i) => {
     const struck = playing && i !== thrower && hits && share > 0.62, aims = playing && i === thrower && share < 0.2, looks = walks ? right : i === 0, ducks = playing && i !== thrower && !hits && share > 0.4 && share < 0.8 ? 2 : 0;
     royal(p, scene, { x, down: stairs(x) + ducks, right: looks, walks }, i, { aims: aims && colours.snow, struck });
   }));
   if (!playing) return;
-  const [a, b] = thrower ? [kids[1].x, kids[0].x] : [kids[0].x, kids[1].x], flight = clamp((share - 0.15) / 0.47), over = hits ? 1 : 1.35, y = FLOOR - 5 - Math.sin(flight * over * Math.PI * 0.86) * high;
-  if (flight > 0 && flight < 1) p.rect(a + 2 + (b - a) * flight * over, Math.min(y, FLOOR - 1), 2, 2, colours.snow);
+  const [a, b] = thrower ? [kids[1].x, kids[0].x] : [kids[0].x, kids[1].x], flight = clamp((share - 0.15) / 0.47), goal = a + (b - a) * (hits ? 1 : 1.2), lands = FLOOR - (hits ? 5 : 1), y = FLOOR - 5 - Math.sin(flight * Math.PI * (hits ? 0.86 : 1)) * high + (hits ? 0 : 4 * flight);
+  if (flight > 0 && flight < 1) p.rect(a + 2 + (goal - a) * flight, y, 2, 2, colours.snow);
   const burst = (share - 0.62) * 3;
-  if (hits && burst > 0 && burst < 1) p.faded(1 - burst, () => range(9, i => p.dot(b + 2 + (i - 4) * (0.4 + burst), FLOOR - 5 - Math.sin(burst * 2.4) * (3 + i % 3), colours.snow)));
+  if (burst > 0 && burst < 1) p.faded(1 - burst, () => range(9, i => p.dot(goal + 2 + (i - 4) * (0.4 + burst), lands - Math.sin(burst * 2.4) * (3 + i % 3), colours.snow)));
 }

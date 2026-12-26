@@ -2,7 +2,7 @@
 
 Welche Datei wofür zuständig ist. [Zurück zur Übersicht](../README.md)
 
-- `server.py`: liefert `public/` aus und sammelt die Werte für `/api/state` (nur lesend). `/api/files` nennt die Prüfsumme jeder Datei in `public/`. Nach einer Änderung an `server.py` selbst muss der Container neu starten, alles in `public/` gilt sofort.
+- `server.py`: liefert `public/` aus und sammelt die Werte für `/api/state` (nur lesend), dazu den Wetterverlauf der letzten Stunden (`climate.past`). `/api/files` nennt die Prüfsumme jeder Datei in `public/`. Nach einer Änderung an `server.py` selbst muss der Container neu starten, alles in `public/` gilt sofort.
 - `public/castle.js`: das gezeichnete Schloss.
 - `public/scene.js`: alles, was sich bewegt (Himmel, Wetter, Wasser, Lichter). `public/app.js` entscheidet in `updateScene()`, wann welcher Effekt läuft.
 - `public/seasons.js`, `public/town.js`, `public/water.js`: Jahreszeiten, Hügel mit Stadt, Spiegelung und Gischt.
@@ -14,7 +14,7 @@ Welche Datei wofür zuständig ist. [Zurück zur Übersicht](../README.md)
 - `public/mountains.js`: die Bergkette im Hintergrund.
 - `public/guests.js`: die Gäste auf dem Fluss und am Himmel. `guests()` entscheidet, wer gerade da ist, darunter wird gezeichnet. Das Fischerboot steht in `public/angler.js`.
 - `public/dragon.js`, `public/village.js`, `public/rooms.js`, `public/watch.js`, `public/court.js`: Drache, Dorf, Szenen hinter den Fenstern, Wachmann und Dieb, König und Ausguck. Gleicher Aufbau wie `guests.js`.
-- `public/events.js`: wie oft jedes Ereignis kommt und was das Wetter daraus macht, alles in einer Tabelle. `Programme` lost aus, was als Nächstes dran ist.
+- `public/events.js`: wie oft jedes Ereignis kommt und was das Wetter daraus macht, alles in einer Tabelle. `Programme` lost aus, was als Nächstes dran ist, `public/lots.js` kennt dafür das Wetter jedes Zeitpunkts.
 - `public/visitors.js`, `public/wonders.js`, `public/fair.js`, `public/festive.js`: Besucher, die großen Überraschungen, Zirkus und Markt, Weihnachtsbeleuchtung.
 - `public/moments.js`, `public/tales.js`: die kleinen Szenen, erst an Türmen und Terrasse, dann auf Fluss, Ufer und am Himmel. `public/stages.js` enthält ihre gemeinsamen Regeln, wer wo Platz hat.
 - `public/clock.js`: die Kuckucksuhr im Giebel und der Countdown an Silvester.
@@ -46,7 +46,7 @@ Welche Datei wofür zuständig ist. [Zurück zur Übersicht](../README.md)
 Das Bild wird achtmal pro Sekunde gezeichnet. Alles Unbewegte liegt fertig bereit und entsteht nur neu, wenn sich Licht, Wetter oder Jahreszeit ändern. Das geschieht in kleinen Teilen über mehrere Bilder (`drawBackdrop()` in `scene.js`), damit keins davon hängt. Im verdeckten Tab ruht alles.
 
 - Drehen: Das Bild der vorigen Größe bleibt auf Vorrat (`stock()` und `change()` in `scene.js`). Wer das Tablet zurückdreht, sieht es deshalb sofort wieder.
-- Tiefe: Das Bild liegt auf neun statt auf einer Zeichenfläche (`PLANES` und `split()` in `scene.js`): Himmel und Berge, Hügel, Stadt, Gärten, hintere Türme, Saalbau, Ecktürme, Terrasse, Vordergrund. Nur der Vordergrund mit dem tiefen Wasser reicht bis zum Seitenende, die anderen hören unter der Wasserlinie auf (`resize()`). Wie weit sich jede bewegt, steht in `REACH` in `depth.js`. Der Browser verschiebt nur diese Flächen, gezeichnet wird dafür nichts neu. Stadt, Gärten und hintere Türme sind nur so groß wie nötig, deshalb setzt er kaum mehr Fläche zusammen als bei sieben vollen Ebenen. Ohne Maus und außerhalb der Android-App bleibt es bei einer Fläche.
+- Tiefe: Das Bild liegt auf zehn statt auf einer Zeichenfläche (`PLANES` und `split()` in `scene.js`): Himmel und Berge, Hügel, Stadt, Gärten, hintere Türme, Saalbau, Ecktürme, Terrasse, Nummern, Vordergrund. Die Nummern liegen vor allen, die am Schloss spielen, und folgen ihrem Gebäudeteil (`beside()`). Nur der Vordergrund mit dem tiefen Wasser reicht bis zum Seitenende, die anderen hören unter der Wasserlinie auf (`resize()`). Wie weit sich jede bewegt, steht in `REACH` in `depth.js`. Der Browser verschiebt nur diese Flächen, gezeichnet wird dafür nichts neu. Stadt, Gärten und hintere Türme sind nur so groß wie nötig, deshalb setzt er kaum mehr Fläche zusammen als bei sieben vollen Ebenen. Ohne Maus und außerhalb der Android-App bleibt es bei einer Fläche.
 - Licht: Sonne, Mond und die dunkleren Bildränder werden beim Neuzeichnen einmal eingemalt (`illuminate()` in `lights.js`) und kosten danach nichts. Der Schein der Fenster liegt auf einem eigenen Blatt, das nur neu entsteht, wenn ein Licht an- oder ausgeht (`shed()`).
 - Spiegelung: Kopiert wird nur der Streifen über dem Wasser. Hilfsflächen behalten ihre Größe, denn in der Android-App kostet eine neue Größe mehr als die ganze Spiegelung.
 - Laden: `server.py` hält die Dateien im Speicher und schickt sie gepackt über eine Verbindung. Unveränderte Dateien werden nicht noch einmal übertragen.

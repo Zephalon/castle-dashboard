@@ -70,7 +70,7 @@ export function swimmers(scene, clock) {
 /** Where the cargo ship is at a moment, or nothing. */
 export function cargo(scene, clock) {
   const { takes, box, stern, bow } = BARGE, every = scene.interval(BARGE), way = clock % every / takes, turn = Math.floor(clock / every);
-  if (way >= 1 || !scene.comes('barge', turn)) return null;
+  if (way >= 1 || !scene.comes('barge', turn, every)) return null;
   const length = stern + scene.state.order.length * box + bow, right = turn % 2 === 0;
   return { turn, length, right, x: Math.round((right ? way : 1 - way) * (scene.width + length + 40) - length - 20) };
 }
@@ -98,7 +98,7 @@ function paintBarge(p, scene) {
     rect(length - 5, 4, 5 + foam, 1, scene.colours.trim), rect(-9 - foam, 3, 9, 1, scene.colours.trim), rect(-18 - foam * 2, 4, 8, 1, scene.colours.trim);
   });
   // Without wind the surfer rides the wave of the ship
-  if (state.wind < BREEZE && scene.comes('surfer', turn)) {
+  if (state.wind < BREEZE && scene.comes('surfer', turn, scene.interval(BARGE))) {
     range(16, i => rect(-24 + i, 5 - Math.round(Math.sin(i / 15 * Math.PI) * 2), 1, 2, i % 3 ? scene.steam(0.85) : scene.colours.trim));
     paintSurfer(p, scene, { x: right ? x - 24 : x + length + 9, line: y + 4, right });
   }
@@ -123,7 +123,7 @@ function paintDucks(p, scene, family) {
 /** Column of the hot-air balloon, or nothing while it stays on the ground. */
 export function balloonAt(scene, clock) {
   const every = scene.interval(BALLOON);
-  return scene.state.guests.balloon && scene.comes('balloon', Math.floor(clock / every)) ? Math.round(clock % every / every * (scene.width + 50) - 25) : null;
+  return scene.state.guests.balloon && scene.comes('balloon', Math.floor(clock / every), every) ? Math.round(clock % every / every * (scene.width + 50) - 25) : null;
 }
 
 function paintBalloon(p, scene, stripes) {

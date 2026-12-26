@@ -5,12 +5,11 @@ import { flame } from './fire.js';
 import { write } from './letters.js';
 import { INK, WHITE, chance, clamp, facing, lamp, mix, puff, ramp, range, tinted } from './pixels.js';
 import { DEN, call, calm, free, guest, love, onstage, river, shown, sky, stairs, tune, whole } from './stages.js';
-import { SKIN } from './village.js';
+import { PATH, SKIN, road } from './village.js';
 import { BANK, afloat, splash, surface } from './water.js';
 import { FLOOR, UNIFORM } from './watch.js';
 import { glide } from './wonders.js';
 
-const PATH = 159, WALL = 110;                             // row of the path in the village, and the column where it disappears behind the terrace
 
 /** They need the left half of the terrace up to the gate, so the guard goes to the other side. */
 const WIDE = { place: whole, crowds: 214 };
@@ -190,35 +189,57 @@ function paintPillar(p, scene, { time, takes }) {
 /* ---------- The hound ---------- */
 
 const HOUND = [
-  '........bbbbbbbbbbb.....t',
-  '......bbbbbbbbbbbbbbb..tt',
-  '.....bbbbbbbbbbbbbbbbbtt.',
-  '.....bbbbbbbbbbbbbbbbbb..',
-  '.....bbbbbbbbbbbbbbbbbb..',
-  '.....sbbbbbbbbbbbbbbbbb..',
-  '......sbbbbbsssssbbbbbb..',
-], LEGS = [['......bbb.......bbbb...', '......bb.........bbb...', '......bb.........bb....', '.....bbb........bbb....'], ['......bbb.......bbbb...', '.....bb...bb....bb.bb..', '....bb....bb...bb...bb.', '...bbb...bbb..bbb..bbb.']];
-const MUZZLE = { calm: ['...dd....', '..bbbdd..', '.bebbbdd.', 'kbbbbbbd.', 'bbbbbbb..', '.mbbbb...'], barks: ['...dd....', '..bbbdd..', 'kbebbbdd.', 'bbbbbbbd.', 'wmmbbbb..', '.rrbbb...', 'bbbbb....'], sleeps: ['.........', '...dd....', '..bbbdd..', '.bsbbbdd.', 'kbbbbbbd.', 'bbbbbbb..'] };
-const NECKS = [[5, -9], [-4, -4], [-2, 3]], DOZES = [18.6, 20.2, 21.8], WAKES = 28;   // of its three heads, and when they fall asleep
+  '....oooooooooooooooo.......',
+  '...obbbbbbbbbbbbbbbboo.....',
+  '..obbbbbbbbbbbbbbbbbbbo....',
+  '..obbbbbbbbbbbbbbbbbbbo....',
+  '..obbbbbbbbbbbbbbbbbbbo....',
+  '..osbbbbbbbbbbbbbbbbbbo....',
+  '...osbbbssssssssbbbbbso....',
+  '....oooooooooooooooooo.....',
+], LEGS = [[
+  '...obbbo.oso..obbbbo.oso...',
+  '...obbo..oso...obbbo.oso...',
+  '...obbo..oso....obbo.oso...',
+  '..obbbo.osso...obbbo.osso..',
+  '..ooooo.oooo...ooooo.oooo..',
+], [
+  '...osobbbo....osobbbbo.....',
+  '..oso..obbo..oso..obbo.....',
+  '..oso..obbo..oso...obbo....',
+  '.osso.obbbo.osso..obbbo....',
+  '.oooo.ooooo.oooo..ooooo....',
+]], TAIL = [['....oo', '...obo', '...obo', '..obbo', '.obbo.', 'obbo..', 'boo...'], ['......', '......', '..oooo', '.obbbo', 'obboo.', 'bbo...', 'oo....']];
+const MUZZLE = {
+  calm: ['......ooooo...', '.....obbboddo.', '.....obbboddo.', '.ooooebbbodddo', 'okkbbbbbboddo.', 'okbbbbbbbbooo.', 'obbbbbbbbbbbo.', '.oollllbbbbo..', '...ooooooooo..'],
+  barks: ['......ooooo...', '.....obbboddo.', '.ooooebbboddo.', 'okkbbbbbbodddo', 'okbbbbbbbboddo', '.owrwobbbbooo.', '.orrrrobbbbbo.', '.ollllbbbbbo..', '..ooooooooo...'],
+  sleeps: ['......ooooo...', '.....obbboddo.', '.....obbboddo.', '.oooobbbbodddo', 'okkbbssbboddo.', 'okbbbbbbbbooo.', 'obbbbbbbbbbbo.', '.oollllbbbbo..', '...ooooooooo..'],
+};
+const NECKS = [[4, -14], [-6, -8], [-10, 1]], CHEST = [7, 3], DOZES = [18.6, 20.2, 21.8], WAKES = 28;   // of its three heads, the last one is in front, where they come together, and when they fall asleep
 
 /** Three heads, one weakness: music. As soon as it stops, they are awake again, but not everybody who barks also bites. */
 function paintHound(p, scene, { time, takes }) {
   const { clock } = scene, dim = scene.dim(0, 0.3), dog = guest(time, 0, takes, 150, true, 15, 25, 20), child = guest(time, 7, takes + 8, 122, false, 8), rides = time > 38.4, sneaks = ramp(time, 23.4, 26.6) * 14, lies = ramp(time, 22, 23) * (1 - ramp(time, WAKES - 0.2, WAKES)), plays = time > 16.4 && time < 26.8;
-  const furs = [[78, 74, 104], [112, 108, 142], [150, 146, 178]], colours = tinted({ b: furs[1], s: furs[0], d: [54, 50, 76], t: furs[1], k: INK, e: [255, 226, 120], w: WHITE, m: [92, 40, 44], r: [240, 110, 120] }, dim), licks = time > 30.4 && time < 34, right = dog.walks && dog.right, y = Math.round(FLOOR - 11 + dog.down + lies * 4);
+  const colours = tinted({ b: [112, 108, 142], s: [78, 74, 104], o: [38, 34, 56], d: [60, 54, 84], l: [176, 172, 200], k: INK, e: [255, 226, 120], w: WHITE, r: [240, 110, 120] }, dim), furs = [[90, 86, 118], [104, 100, 133], [122, 118, 152]].map(fur => dim(fur));
+  const licks = time > 30.4 && time < 34, right = dog.walks && dog.right, y = Math.round(FLOOR - 12 + dog.down + lies * 4);
   onstage(p, () => {
-    const { sprite, rect, at } = facing(p, dog.x, y, 25, !right), wag = !lies && time > 29 && Math.floor(clock * 9) % 2;
+    const { sprite, rect, at } = facing(p, dog.x, y, 27, !right), wags = !lies && time > 29 && Math.floor(clock * 9) % 2;
+    const head = ([dx, dy], i) => {
+      const asleep = time > DOZES[i] && time < WAKES + i * 0.2, barks = (time > 10 && time < 16 || time > WAKES && time < WAKES + 2) && Math.floor(clock * 5 + i * 1.7) % 3 === 0, low = i === 2 && licks ? 1 : 0;
+      // Asleep it sinks onto the floor or onto the one below
+      const x = dx - low, top = Math.round(dy + (asleep ? 4 - i : 0) + Math.sin(clock * (asleep ? 1.4 : 2.2) + i * 2) * 0.6), neck = (size, long, tone) => range(long, n => rect(Math.round(x + 9 + (CHEST[0] - x - 9) * n / 8 - size / 2), Math.round(top + 5 + (CHEST[1] - top - 5) * n / 8 - size / 2), size, size, tone(n)));
+      // Down there it is one with the body
+      neck(7, 7, () => colours.o), neck(5, 10, n => mix(furs[i], colours.b, clamp(n / 8)));
+      sprite(x, top, MUZZLE[asleep ? 'sleeps' : barks ? 'barks' : 'calm'], { ...colours, b: furs[i] });
+      if (low) rect(x - 2, top + 5 + Math.floor(clock * 6) % 2, 4, 2, colours.r);
+      if (asleep) { const age = (clock * 0.4 + i / 3) % 1; p.faded(1 - age, () => write(p, 'Z', at(x, 3) - age * 5, y + top - 2 - age * 9, dim(PALE))); }
+    };
+    head(NECKS[0], 0);
+    sprite(21, -4, TAIL[wags ? 1 : 0], colours);
     if (!lies) sprite(0, 7, LEGS[dog.walks ? Math.floor(clock * 6) % 2 : 0], colours);
-    sprite(0, 0, wag ? HOUND.map(row => row.replace(/t+(\.*)$/, tail => '.'.repeat(tail.length))) : HOUND, colours);
-    if (wag) rect(21, -4, 1, 6, colours.b), rect(20, -5, 1, 3, colours.b);
-    if (rides) pupil(p, scene, { x: at(16, 5), right }, { hair: HAIR[2], scarf: HOUSES[3].colour, lift: 10 - dog.down });
-    NECKS.forEach(([dx, dy], i) => {
-      const asleep = time > DOZES[i] && time < WAKES + i * 0.2, barks = (time > 10 && time < 16 || time > WAKES && time < WAKES + 2) && Math.floor(clock * 5 + i * 1.7) % 3 === 0, nod = asleep ? 3 + Math.round(Math.sin(clock * 1.4 + i)) : Math.round(Math.sin(clock * 2.2 + i * 2)), low = i === 1 && licks ? 4 : 0;
-      const fur = dim(furs[i]);
-      range(7, n => rect(dx + 5 + n, dy + 3 + nod + Math.round(n * (3 - dy) / 11), 3, 4, fur));
-      sprite(dx - low, dy + nod, MUZZLE[asleep ? 'sleeps' : barks ? 'barks' : 'calm'], { ...colours, b: fur });
-      if (low) rect(dx - 8, dy + nod + 3 + Math.floor(clock * 6) % 3, 5, 2, colours.r);
-      if (asleep) { const age = (clock * 0.4 + i / 3) % 1; p.faded(1 - age, () => write(p, 'Z', at(dx, 3) - age * 5, y + dy - 2 - age * 9, dim(PALE))); }
-    });
+    sprite(0, 0, HOUND, colours);
+    if (rides) pupil(p, scene, { x: at(14, 5), right }, { hair: HAIR[2], scarf: HOUSES[3].colour, lift: 11 - dog.down });
+    NECKS.slice(1).forEach((place, i) => head(place, i + 1));
     if (child.here && !rides) {
       const x = child.x + sneaks, hop = time > 36.8 ? Math.sin(clamp((time - 36.8) / 1.6) * Math.PI) * 18 : 0;
       pupil(p, scene, { ...child, x: x + clamp((time - 36.8) / 1.6) * 24, walks: child.walks || time > 23.4 && time < 26.6 }, { hair: HAIR[2], scarf: HOUSES[3].colour, lift: hop + clamp((time - 36.8) / 1.6) * 10 });
@@ -395,7 +416,7 @@ const EGG = ['.eee.', 'eelee', 'eeeee', 'eeeee', '.eee.'], HATCHED = [['v...g.',
 function paintKeeper(p, scene, { time, takes }) {
   const { left, clock, state } = scene, dim = scene.distant(0.3, 0.4, 0.5), stands = 58, x = Math.round(stands - (1 - ramp(time, 0, 7)) * 40 - ramp(time, 34, takes) * 40), walks = time < 6.6 || time > 34.4, right = time < 34.2, y = PATH - 13 + (walks ? Math.floor(clock * 3) % 2 : 0), nest = stands + 14, burns = ramp(time, SNEEZES + 0.6, SNEEZES + 1) * (1 - ramp(time, 28.6, 29.6));
   const green = tinted({ g: [74, 150, 92], v: [120, 196, 120], o: [255, 150, 90], y: [226, 214, 150] }, dim), flies = ramp(time, 30, 31.4);
-  p.within([[-left, 118, left + WALL, 46]], () => p.faded(shown(time, takes, 1.6), () => {
+  road(p, scene, () => p.faded(shown(time, takes, 1.6), () => {
     const dog = Math.round(x - 14 - (time > CRACKS + 1.6 && time < 32 ? 7 : 0));
     facing(p, dog, PATH - 5, 10, right).sprite(0, 0, MASTIFF[walks ? Math.floor(clock * 5) % 2 : time > SNEEZES ? Math.floor(clock * 9) % 2 : 0], tinted({ g: [128, 122, 134], d: [92, 86, 100], k: INK, t: [128, 122, 134] }, dim));
     const { sprite, rect, at } = facing(p, x, y, 9, right);

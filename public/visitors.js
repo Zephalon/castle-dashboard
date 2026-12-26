@@ -118,7 +118,7 @@ const VISITORS = {
   monster: { ...river(42, 38), paint: paintMonster },
   bottle: { ...river(48, 44, ({ left }) => [left + 114, left + 286]), paint: paintBottle },   // somebody throws it from the terrace
   rope: { layer: 'castle', takes: ROPE.takes, paint: paintRope, place: () => 0 },
-  jumpers: { layer: 'castle', takes: 40, paint: paintJumpers, place: scene => scene.duel || raid(scene, scene.clock, scene.clock + 45) ? null : 0 },
+  jumpers: { layer: 'castle', takes: 40, paint: paintJumpers, place: (scene, turn, start) => during(scene, start, 40, duel) || raid(scene, start, start + 45) ? null : 0 },
   airship: { layer: 'sky', takes: 50, paint: paintAirship, place: () => 0 },
   carpet: { layer: 'sky', takes: 34, paint: paintCarpet, place: () => 0 },
   rocket: { layer: 'sky', takes: 24, paint: paintRocket, place: ({ left }) => left + MEADOW - 5 },
@@ -157,7 +157,7 @@ const VISITORS = {
   // Ships that stop at the gate and keep it to themselves, `bars` are the rows of the portcullis that show meanwhile
   steamer: { layer: 'river', takes: CALL.takes, paint: paintSteamer, bars: welcome, keeps: 'gate', place: calls(STEAMER) },
   pirates: { layer: 'river', takes: CALL.takes, paint: paintPirates, bars: beware, keeps: 'gate', place: calls(PIRATES) },
-  surfer: { layer: 'river', takes: 36, paint: paintWindsurfer, place: scene => scene.gate || scene.state.wind < BREEZE ? null : 0 },   // without wind he follows the cargo ship
+  surfer: { layer: 'river', takes: 36, paint: paintWindsurfer, place: (scene, turn, start) => scene.state.wind < BREEZE || during(scene, start, 36, gateShow) ? null : 0 },   // without wind he follows the cargo ship
 };
 
 /** Neither thief nor king plays at the castle meanwhile, and none of the `others`. */
@@ -173,7 +173,7 @@ function within(room) {
 
 export class Visitors {
   visit = null;                                            // who is on the way or there
-  programme = new Programme(Object.keys(VISITORS), REST, (scene, name, turn) => {
+  programme = new Programme(Object.keys(VISITORS), REST, (scene, turn) => this.start(scene, turn), (scene, name, turn) => {
     const x = VISITORS[name].place(scene, turn, this.start(scene, turn));
     return x === null ? null : { ...VISITORS[name], x };
   });

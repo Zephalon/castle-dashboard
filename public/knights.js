@@ -15,7 +15,7 @@ const [LOW, READY, HIGH] = [0.1, 0.95, 2];                                      
 export function duel(scene) {
   const { every, walks, salutes, bouts, bout, rests } = DUEL, length = scene.interval({ every }), time = (scene.clock + 200) % length, turn = Math.floor((scene.clock + 200) / length);
   const fights = bouts * bout, ends = walks + salutes + fights, end = ends + rests + walks;
-  if (time > end || !scene.comes('duel', turn) || raid(scene, scene.clock - time - 20, scene.clock - time + end)) return null;
+  if (time > end || !scene.comes('duel', turn, length) || raid(scene, scene.clock - time - 20, scene.clock - time + end)) return null;
   const at = time - walks - salutes, number = clamp(Math.floor(at / bout), 0, bouts - 1);
   return { turn, time, at, number, share: clamp((at - number * bout) / bout), fighting: at > 0 && at < fights, rest: time - ends, leaving: time - ends - rests, loser: chance(turn, 121) < 0.5 ? 0 : 1, middle: MIDDLE + Math.sin(Math.max(0, Math.min(at, fights)) * 0.4) * 5 };
 }

@@ -9,7 +9,7 @@ import { GLOW, WHITE, chance, facing, lamp, mix, puff, ramp, range } from './pix
 
 // Seconds and pixels per second, `every` is [usually, on the children's page]
 const TRAIN = { every: [540, 90], speed: 13, length: 41 };
-const PASSERS = { every: [200, 50], speed: 7, path: 159, hidden: [110, 291] };   // they pass behind the terrace
+const PASSERS = { every: [200, 50], speed: 7 };
 const PARADE = { every: 110, speed: 6 };
 const WHEEL = { x: 314, y: 128, radius: 12 }, POLE = { x: 90, base: 153, height: 31 };
 export const BELL = [65, 131];
@@ -81,8 +81,7 @@ export function paintBank(p, scene) {
 
 /** The path along the river. */
 export function paintPath(p, scene) {
-  const { left, width } = scene, [from, to] = PASSERS.hidden;
-  p.within([[-left, 100, from + left, 80], [to, 100, width - left - to, 80]], () => (scene.state.village.lanterns ? paintParade : paintPassers)(p, scene));
+  road(p, scene, () => (scene.state.village.lanterns ? paintParade : paintPassers)(p, scene));
 }
 
 /* ---------- Houses ---------- */
@@ -175,7 +174,7 @@ function paintTrain(p, scene) {
   const { width, left, clock, state, colours } = scene, { speed, length } = TRAIN, reach = width + length + 60;
   const every = Math.max(scene.interval(TRAIN), reach / speed + 5), turn = Math.floor(clock / every), right = turn % 2 === 0;
   const head = seconds => right ? seconds * speed - left : width - left - seconds * speed, time = clock % every;
-  if (time * speed > reach || !scene.comes('train', turn)) return;
+  if (time * speed > reach || !scene.comes('train', turn, every)) return;
   const dim = scene.distant(0.8, 0.85), glow = scene.hazy(0.85)(GLOW), side = right ? 1 : -1, x = Math.round(head(time)), dark = state.night > 0.2;
   const tones = { k: dim([62, 58, 72]), r: dim([158, 66, 58]), y: dark ? glow : dim([186, 204, 206]), o: dim([44, 42, 54]), s: dim([66, 62, 72]) };
   // Every car follows the ground on its own
@@ -220,12 +219,21 @@ function paintKite(p, scene) {
 
 /* ---------- On the path ---------- */
 
+export const PATH = 159, WALL = 110, BEYOND = 291;               // row of the path, and the columns where it disappears behind the terrace and comes out again
+const SHORES = [[86, 27], [286, 30]];                            // the large bushes at both ends of the terrace
+
+/** Whoever is on the path comes and goes behind the bushes and the wall of the terrace. */
+export function road(p, { left, top, width, front }, draw) {
+  p.within([[-left, 100, left + WALL, 64], [BEYOND, 100, width - left - BEYOND, 64]], draw);
+  p.within(SHORES.map(([x, wide]) => [x, 100, wide, 64]), () => p.origin().stamp(front.shown).origin(left, top));
+}
+
 function paintPassers(p, scene) {
-  const { width, left, clock, state } = scene, { speed, path } = PASSERS, long = 24, every = Math.max(scene.interval(PASSERS), (width + long) / speed + 5);
+  const { width, left, clock, state } = scene, { speed } = PASSERS, long = 24, every = Math.max(scene.interval(PASSERS), (width + long) / speed + 5);
   const turn = Math.floor(clock / every), time = clock % every;
-  if (time * speed > width + long || !scene.comes('passers', turn)) return;
+  if (time * speed > width + long || !scene.comes('passers', turn, every)) return;
   const right = chance(turn, 4) < 0.5, x = Math.round(right ? time * speed - left - long : width - left - time * speed), dim = scene.distant(0.5, 0.35), beat = Math.floor(clock * 4) % 2;
-  const { sledge, harvest } = state.village, { sprite, rect } = facing(p, x, path - 6, long, right), pick = chance(turn, 5);
+  const { sledge, harvest } = state.village, { sprite, rect } = facing(p, x, PATH - 6, long, right), pick = chance(turn, 5);
   const coat = salt => dim(COATS[Math.floor(chance(turn, salt) * COATS.length)]), hair = dim([92, 62, 48]);
   const colours = salt => ({ h: state.cold ? coat(salt + 3) : hair, f: dim(SKIN), j: coat(salt), p: dim([58, 60, 88]) });
   const shelter = dx => state.rain && !state.snow && sprite(dx, -4, UMBRELLA, { u: coat(9), s: dim([222, 200, 160]) });
@@ -244,14 +252,14 @@ function paintPassers(p, scene) {
     sprite(16, 1, HORSE[beat], { b: dim([190, 132, 88]), k: dim(PITCH) });
     sprite(3, 1, CART, { y: dim(harvest ? [236, 202, 104] : [214, 198, 168]), b: dim([172, 112, 66]), o: dim(PITCH) });
     rect(13, 4, 4, 1, dim(WOOD));
-    if (state.night > 0.3) lamp(p, right ? x + 13 : x + 9, path - 6);
+    if (state.night > 0.3) lamp(p, right ? x + 13 : x + 9, PATH - 6);
   }
 }
 
 /** Children with lanterns follow Saint Martin on his horse. */
 function paintParade(p, scene) {
   const { width, left, clock } = scene, { every, speed } = PARADE, time = clock % every, beat = Math.floor(clock * 3.5) % 2, dim = scene.distant(0.3, 0.35, 0.35);   // in the light of the lanterns
-  const x = Math.round(time * speed) - left - 10, y = PASSERS.path - 5;
+  const x = Math.round(time * speed) - left - 10, y = PATH - 5;
   if (x > width - left + 90) return;
   p.sprite(x, y, HORSE[beat], { b: dim([232, 226, 216]), k: dim([190, 180, 170]) }).sprite(x + 1, y - 4, RIDER, { h: dim([222, 190, 92]), f: dim(SKIN), r: dim(RED) });
   range(11, i => {

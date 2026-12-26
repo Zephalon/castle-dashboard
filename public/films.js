@@ -3,9 +3,9 @@ import { BOARD, BOY, GOLD, HAIR, STEEL, WOOD, board, burst, chap, dizzy, ghost, 
 import { flame } from './fire.js';
 import { GLOW, INK, WHITE, clamp, facing, puff, ramp, range, tinted } from './pixels.js';
 import { call, guest, onstage, shown, tune, whole } from './stages.js';
+import { PATH, WALL, road } from './village.js';
 import { FLOOR } from './watch.js';
 
-const PATH = 159, WALL = 110;                             // row of the path in the village, and the column where it disappears behind the terrace
 const WIDE = { place: whole, crowds: 214 };               // the guard goes to the other side, see watch.js
 const SLIME = [120, 214, 92];
 const CREW = [{ hair: HAIR[2] }, { hair: HAIR[0] }];
@@ -134,10 +134,10 @@ const WAGON = ['........b..ss..b..........', '......wwwwwwwwwwwwww......', '..r.
 /** At first they chase the ghost. It seems to like the car. */
 function paintWagon(p, scene, { time, takes }) {
   const { left, clock, state } = scene, dim = scene.distant(0.15, 0.4), from = Math.max(-left, -100) - 34, turn = 18, comes = time < turn, x = Math.round(comes ? from + (time - 1) * 17 : WALL + 8 - (time - turn - 1) * 17), blue = Math.floor(clock * 6) % 2;
-  p.within([[-left, 118, left + WALL, 46]], () => p.faded(shown(time, takes), () => {
+  road(p, scene, () => p.faded(shown(time, takes), () => {
     const bumps = Math.floor(clock * 7) % 3 === 0 ? 1 : 0, y = PATH - 9 - bumps, { sprite, at } = facing(p, x, y, 26, comes);
     sprite(0, 0, WAGON, tinted({ w: [244, 242, 236], r: [206, 48, 44], g: [70, 88, 112], s: STEEL, b: [70, 130, 255], l: GLOW, k: INK, o: [214, 214, 222], d: [46, 42, 54] }, dim));
-    p.glow(at(blue ? 8 : 15, 1), y, 12, 0.75, [90, 150, 255]).rect(at(blue ? 8 : 15, 1), y, 1, 1, [190, 220, 255]);
+    p.glow(at(blue ? 8 : 15, 1), y, 12, 0.75 * clamp((WALL - 6 - at(12, 1)) / 20), [90, 150, 255]).rect(at(blue ? 8 : 15, 1), y, 1, 1, [190, 220, 255]);
     if (state.night > 0.2) p.glow(at(26, 1), y + 5, 13, 0.6);
     range(3, i => { const age = (clock * 1.3 + i / 3) % 1; p.faded((1 - age) * 0.5, () => puff(p, at(-3 - Math.round(age * 9), 2), PATH - 2 - Math.round(age * 3), 1 + Math.round(age * 2), scene.steam(0.6))); });
     if (comes) ghost(p, scene, x + 44 + Math.sin(clock * 2) * 3, PATH - 12 + Math.sin(clock * 5) * 2, 1, { right: true, scared: true });

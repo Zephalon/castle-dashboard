@@ -14,6 +14,7 @@ import { Reach } from './reach.js';
 import { Scene } from './scene.js';
 import { season } from './seasons.js';
 import { asleep, darkened } from './lights.js';
+import { Lots } from './lots.js';
 import { across, cloudCover, moonPhase, palette, sun } from './sky.js';
 import { load } from './source.js';
 import { prowling } from './watch.js';
@@ -150,30 +151,25 @@ function buildMenu() {
 
 /* ---------- Sky ---------- */
 
-function updateScene() {
-  const now = control.now(), climate = control.climate(state.climate, now);
+/** What the scene has to know at this moment (seconds). `follow` turns what the weather is like into what the picture shows of it. */
+function moodAt(clock, outside, follow = aims => aims) {
+  const now = control.now(new Date(clock * 1000)), climate = control.climate(outside, now);
   const { altitude, azimuth } = sun(now, place);
   const { rain = 0, temperature = 10, humidity = 0, wind = 2 } = climate ?? {};
   const month = now.getMonth(), day = now.getDate(), hour = now.getHours();
   const clouds = climate?.cover ?? cloudCover(altitude, climate?.radiation), foggy = humidity >= 97 && wind < 2.5, stormy = rain >= DOWNPOUR && temperature >= 12, snowy = temperature <= FROST;
-  const clearing = rain ? 1 : climate?.rained ? step(Math.max(0, 1 - (state.now - climate.rained) / AFTERGLOW), 0.1) : 0;
-  // The picture follows the measured values slowly
-  const { cover, rain: falling, flakes, mist, thunder, rainbow, wind: breeze } = weather.follow({
+  const clearing = rain ? 1 : climate?.rained ? step(Math.max(0, 1 - (clock - climate.rained) / AFTERGLOW), 0.1) : 0;
+  const { cover, rain: falling, flakes, mist, thunder, rainbow, wind: breeze } = follow({
     cover: Math.max(stormy ? 1 : rain ? 0.7 : foggy ? 0.8 : 0, clouds),
     rain: rain && clamp(rain / DOWNPOUR, 0.15),
     flakes: rain ? +snowy : weather.shown?.flakes ?? 0,
     mist: +foggy, thunder: +stormy, wind,
     rainbow: temperature > FROST && altitude > 5 && altitude < 42 && clouds < (menu ? 0.65 : 0.8) ? clearing : 0,
-  }, { leap: !state.updated || calm.matches || !scene.state?.settled, hurry: control.hurry });
+  });
   const wet = clamp(falling * 6.7), snow = falling > 0 && flakes > 0.5, frost = rain > 0 && snowy || temperature <= 0 ? 2 : month === 11 || month < 2 ? 1 : 0;
   const night = clamp((-altitude - 5) / 8), low = clamp((13 - altitude) / 6) * clamp((altitude + 2) / 3), dry = !falling && mist < 0.3;
   const sleep = asleep(now), colours = darkened(palette(step(altitude, 0.5), step(cover, 0.05), step((1 - flakes) * wet * (0.35 + falling * 0.65), 0.05)), sleep);
-  // The page goes on with the colour the picture ends with
-  for (const [name, colour] of Object.entries({ sky0: colours.sky0, water1: scene.deep && scene.water ? scene.water[2] : colours.water1, shade: mix(colours.sky0, INK, 0.5) })) root.style.setProperty(`--${name}`, css(colour));
-  $('meta[name=theme-color]')?.setAttribute('content', css(colours.sky0));     // the bar of the browser or of the phone continues the sky
-
   const hours = (hour + now.getMinutes() / 60 + 8) % 24;   // 16:00 -> 0, 8:00 -> 16
-  root.classList.toggle('frost', frost > 0);
   const mood = {
     now: now.getTime(), place, settled: Boolean(state.updated) && !calm.matches, hurry: control.hurry,
     colours, cover, altitude, wind: breeze, snow, frost, clearing, night, asleep: sleep,
@@ -184,6 +180,7 @@ function updateScene() {
     dew: hour < 11 && dry && breeze < 4 && humidity > 72 ? clamp((9 - altitude) / 5) * clamp((altitude + 9) / 5) : 0,
     rays: dry ? step(low * clamp(1.2 - cover * 1.4), 0.1) : 0,
     cold: temperature < 6,
+    down: altitude < -0.8,                                // the sun has set, also its upper edge
     stars: night * (1 - cover),
     sun: { x: across(azimuth), y: Math.sign(altitude) * Math.sin(Math.abs(altitude) * Math.PI / 180) ** 0.6 },   // high enough for the mountains in winter
     moon: { x: Math.min(hours, 16) / 16, y: Math.sin(Math.min(hours, 16) / 16 * Math.PI), phase: moonPhase(now) },
@@ -195,7 +192,22 @@ function updateScene() {
     busy: !menu,
   };
   Object.assign(mood, { season: season(now, mood), guests: guests(now, mood), dragon: dragon(now, mood) });
-  scene.update({ ...mood, events: state.updated ? events(now, mood) : null, fair: fair(now, mood), village: village(now, mood), rooms: rooms(now, mood), prowling: prowling(now, mood), mountains: mountains(now, { ...mood, cover: step(cover, 0.05), humidity, temperature: climate?.temperature }) });
+  return { ...mood, events: state.updated ? events(now, mood) : null, fair: fair(now, mood), village: village(now, mood), rooms: rooms(now, mood), prowling: prowling(now, mood), mountains: mountains(now, { ...mood, cover: step(cover, 0.05), humidity, temperature: climate?.temperature }) };
+}
+
+const lots = new Lots(moodAt, () => scene.forget());
+scene.recall = clock => lots.recall(clock);
+
+function updateScene() {
+  // Set by hand it was always like that
+  if (lots.set !== (lots.set = `${control.season} ${control.weather} ${control.minutes}`)) lots.clear();
+  // The picture follows the measured values slowly
+  const mood = moodAt((Date.now() + scene.ahead) / 1000, state.climate, aims => weather.follow(aims, { leap: !state.updated || calm.matches || !scene.state?.settled, hurry: control.hurry })), { colours, frost } = mood;
+  // The page goes on with the colour the picture ends with
+  for (const [name, colour] of Object.entries({ sky0: colours.sky0, water1: scene.deep && scene.water ? scene.water[2] : colours.water1, shade: mix(colours.sky0, INK, 0.5) })) root.style.setProperty(`--${name}`, css(colour));
+  $('meta[name=theme-color]')?.setAttribute('content', css(colours.sky0));     // the bar of the browser or of the phone continues the sky
+  root.classList.toggle('frost', frost > 0);
+  scene.update(mood);
   if (calm.matches) {
     scene.tick += 500;      // skip the fade-in of the lights
     scene.portcullis = Math.round(15 * (state.pihole?.blocked ?? 0) / 100);
@@ -289,6 +301,21 @@ function showUpdate(available) {
 
 const ask = () => load('state').catch(() => null);
 
+let heard = null;
+/** All devices follow the clock of the server, so they show the same at the same moment. Only a fresh answer counts, the app keeps one for a while. The one that took the shortest way is the best. */
+function setClock({ now, climate }) {
+  if (now === heard) return;
+  heard = now;
+  const ahead = climate?.imagined ? 0 : now * 1000 - Date.now();
+  if (ahead > scene.ahead || scene.ahead - ahead > 500) scene.ahead = ahead;
+}
+
+function take(answer) {
+  state = answer;
+  setClock(answer);
+  lots.learn(answer.climate);
+}
+
 /** `answer` is one that is already on its way. */
 async function poll(answer) {
   clearTimeout(poll.timer);
@@ -297,7 +324,7 @@ async function poll(answer) {
   poll.timer = setTimeout(() => poll(), outdated ? RETRY : POLL);
   if (document.hidden) return;
   root.classList.toggle('offline', !next);
-  if (next?.updated) state = next;
+  if (next?.updated) take(next);
   if (served !== Boolean(next)) served = Boolean(next), reach?.look();
   if (next?.version) showUpdate(next.version !== version);
   if (menu) showServices();
@@ -312,6 +339,6 @@ setInterval(() => showTime(), 1000);
 const first = ask();
 ({ services, rooms: names = {}, place, version, parallax } = await load('services'));
 const early = await Promise.race([first, new Promise(done => setTimeout(done, PATIENCE))]);
-if (early?.updated) state = early;      // so the first picture has the right weather
+if (early?.updated) take(early);      // so the first picture has the right weather
 build();
 poll(first);

@@ -19,7 +19,7 @@ const LOOKS = [...HELMET, '.hfgggk', 'bbbs...', ...COAT], RESTS = [...HELMET, '.
 export function audience(scene) {
   const { stays, pace, door } = AUDIENCE, every = scene.interval(AUDIENCE), turn = Math.floor(scene.clock / every), time = scene.clock % every, begin = turn * every;
   const right = chance(turn, 51) < 0.6, from = DOORS[right ? 1 : 0], way = Math.abs((right ? WAY.right : WAY.left) - from), walk = way / pace, end = 2 * (door + walk) + stays;
-  if (time > end || !scene.comes('king', turn) || raid(scene, begin - 20, begin + end)) return null;
+  if (time > end || !scene.comes('king', turn, every) || raid(scene, begin - 20, begin + end)) return null;
   const there = clamp((time - door) / walk), back = clamp((time - door - walk - stays) / walk), gone = (there - back) * way, waits = there === 1 && !back;
   return {
     x: from + (right ? gone : -gone), waits, door: from,
@@ -48,7 +48,7 @@ export function paintKing(p, scene) {
 /** Up the ladder, a long look to one side, over to the other one and down again. Only what rises above the battlements shows. */
 export function paintLookout(p, scene) {
   const { clock, tick, state } = scene, { climbs, looks, walks } = POST, every = scene.interval(POST), turn = Math.floor(clock / every), time = clock % every, end = 2 * (climbs + looks) + walks;
-  if (time > end || !scene.comes('lookout', turn)) return;
+  if (time > end || !scene.comes('lookout', turn, every)) return;
   const first = chance(turn, 52) < 0.5 ? 0 : 1, over = clamp((time - climbs - looks) / walks), moves = over > 0 && over < 1, up = clamp(Math.min(time, end - time) / climbs);
   const x = Math.round(SPOTS[first] + (SPOTS[1 - first] - SPOTS[first]) * over), right = (over > 0) !== (first === 1), pause = (time % 8) < 1.6, watches = up === 1 && !moves && !pause;
   const top = KEEP.y - 9 + Math.round((1 - up) * 9) - (moves ? tick >> 1 & 1 : 0), dim = scene.dim(0, 0.3);

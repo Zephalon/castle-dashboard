@@ -5,10 +5,10 @@ import { FIRE, flame } from './fire.js';
 import { SPARKS } from './guests.js';
 import { GLOW, INK, WHITE, chance, clamp, facing, lamp, puff, ramp, range, tinted } from './pixels.js';
 import { call, guest, onstage, river, shown, whole } from './stages.js';
+import { PATH, WALL, road } from './village.js';
 import { BANK, afloat, splash } from './water.js';
 import { FLOOR } from './watch.js';
 
-const PATH = 159, WALL = 110;                             // row of the path in the village, and the column where it disappears behind the terrace
 const WIDE = { place: whole, crowds: 214 };               // the guard goes to the other side, see watch.js
 const MOON = [170, 214, 255];
 
@@ -158,7 +158,7 @@ function paintContest(p, scene, { time, takes }) {
 function paintNine(p, scene, { time, takes }) {
   const { left, clock, state } = scene, dim = scene.distant(0.15, 0.4), rest = [19, 31], from = Math.max(-left, -96) - 8, speed = 6.4, head = Math.round(from + Math.max(0, Math.min(time, rest[0]) + Math.max(0, time - rest[1])) * speed), rests = time > rest[0] && time < rest[1], y = FLOOR - PATH, dark = state.night > 0.2;
   const line = [[0, GREY, 'wizard'], [-9, { hair: HAIR[0], coat: [74, 72, 66], trousers: [70, 56, 48] }, 'tall'], [-18, ELF, 'elf'], [-26, DWARF, 'dwarf'], [-34, SMALL[0], 'small'], [-40, SMALL[1], 'small'], [-46, SMALL[2], 'small'], [-52, SMALL[3], 'small'], [-73, {}, 'pony'], [-82, { hair: HAIR[1], coat: [152, 74, 58], trousers: [80, 62, 56] }, 'tall']];
-  p.within([[-left, 122, left + WALL, 42]], () => p.faded(shown(time, takes), () => {
+  road(p, scene, () => p.faded(shown(time, takes), () => {
     line.forEach(([behind, looks, kind], i) => {
       const x = head + behind, waits = rests && kind !== 'small', who = { x: rests && kind === 'small' ? head - 43 + (i % 2 ? -1 : 1) * (i < 6 ? 6 : 11) : x, right: rests && kind === 'small' ? i % 2 > 0 : !rests || i > 3 || Math.floor(clock * 0.7) % 2 > 0, walks: !rests };
       if (x > WALL + 6) return;

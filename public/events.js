@@ -102,7 +102,7 @@ const EVENTS = {
   constellation: ['often', ({ stars, dry }) => dry && stars > 0.6 ? 1.2 : 0],
 
   // The great spectacles, see haunted.js, enchanted.js and legends.js. The small ghost is on its way more often
-  ghost: ['regular', ({ dusk, fog, storm, eerie }) => storm ? 0 : dusk ? eerie ? 8 : 1.5 : fog ? 1 : 0],
+  ghost: ['regular', ({ down, storm, eerie }) => !down || storm ? 0 : eerie ? 8 : 1.5],
   phantom: ['rare', ({ dark, storm, eerie }) => dark && !storm ? eerie ? 20 : 1 : 0, except('eerie')],
   sneeze: ['rare', ({ storm, awake }) => storm || !awake ? 0 : 1, GROWNUPS],                                           // the castle has a face then, so only once in a while
   disco: ['seldom', ({ dark, storm, rain, evening }) => dark && !storm && !rain && evening ? 1 : 0, CHILDREN],
@@ -196,31 +196,31 @@ const EVENTS = {
   blossom: ['often', ({ awake, storm, rain, snow, season: { cherry } }) => awake && !storm && (!rain || snow) && cherry > 0.3 ? 1 : 0],
   picnic: ['often', ({ day, dry, cold, wind, season: { cherry } }) => day && dry && !cold && wind < 8 ? cherry ? 3 : 1 : 0],
   eggs: ['often', ({ light, storm, easter }) => light && !storm && easter ? 2.5 : 0],
-  queen: ['often', ({ light, storm, dry, snow, wind }) => light && !storm && (dry || snow) && wind < 9 ? 1.2 : 0],
-  royals: ['often', ({ light, storm, dry, wind, frost }) => light && !storm && dry && wind < 9 && !frost ? 1.5 : 0],       // when it freezes, they throw snowballs
+  queen: ['often', ({ light, storm, dry, snow, wind }) => light && !storm && (dry || snow) && wind < 9 ? 0.8 : 0],
+  royals: ['regular', ({ light, storm, dry, wind, frost }) => light && !storm && dry && wind < 9 && !frost ? 1.5 : 0],       // when it freezes, they throw snowballs
   // Tales for bedtime, see nursery.js
-  goose: ['often', ({ awake, storm, rain, snow }) => awake && !storm && (!rain || snow) ? 1 : 0],
+  goose: ['regular', ({ awake, storm, rain, snow }) => awake && !storm && (!rain || snow) ? 1 : 0],
   pea: ['often', ({ awake, dusk, evening, dry }) => awake && dusk && evening && dry ? 1.5 : 0],
   brownies: ['often', ({ awake, dark, evening, rain }) => !dark || rain ? 0 : !awake ? 5 : evening ? 0.6 : 0],              // while everybody sleeps
   sandman: ['often', ({ dark, dry, alone, evening }) => dark && dry && alone ? evening ? 1.5 : 1 : 0],
   starkeeper: ['often', ({ dark, dry, stars, wind }) => dark && dry && wind < 8 && stars > 0.3 ? 1.2 : 0],
   // Only in the cold, see frosty.js
-  snowman: ['often', ({ frost, light, storm, rain, snow }) => frost && light && !storm && (!rain || snow) ? 1.2 : 0],
-  prank: ['often', ({ frost, light, awake, storm, rain, snow }) => frost && awake && !storm && (!rain || snow) ? light ? 1.4 : 0.7 : 0],
+  snowman: ['often', ({ frost, light, storm, rain, snow }) => frost && light && !storm && (!rain || snow) ? 1 : 0],
+  prank: ['regular', ({ frost, light, awake, storm, rain, snow }) => frost && awake && !storm && (!rain || snow) ? light ? 1.4 : 0.7 : 0],
   carolers: ['often', ({ kings, awake, storm, rain, snow }) => kings && awake && !storm && (!rain || snow) ? 2 : 0],
-  floe: ['often', ({ frost, light, storm }) => frost && light && !storm ? 1 : 0],
-  frostwork: ['often', ({ frost, altitude, awake }) => frost && awake && altitude < 3 ? 1.2 : 0],
+  floe: ['often', ({ frost, light, storm }) => frost && light && !storm ? 0.8 : 0],
+  frostwork: ['often', ({ frost, altitude, awake }) => frost && awake && altitude < 3 ? 0.8 : 0],
   // Mishaps and acrobatics, see pranks.js
   kitten: ['often', ({ light, dry, wind }) => light && dry && wind < 9 ? 1 : 0],
   piano: ['regular', ({ day, dry, wind }) => day && dry && wind < 7 ? 1.5 : 0],
-  gargoyles: ['often', ({ rain, snow, awake, clearing }) => !awake || snow ? 0 : rain ? 1.5 : clearing ? 1 : 0],
-  lumberjack: ['often', ({ open, light, storm, frost }) => open && light && !storm && !frost ? 1 : 0],
-  crocodile: ['often', ({ open, light, storm, frost }) => open && light && !storm && !frost ? 1 : 0],
-  unicorn: ['regular', ({ light, storm, fog, clearing }) => !light || storm || fog ? 0 : clearing ? 6 : 1],
-  scarecrow: ['often', ({ season: { month }, light, dry, wind }) => month > 7 && month < 11 && light && dry && wind < 9 ? 1.4 : 0],
+  gargoyles: ['often', ({ rain, snow, awake, clearing }) => !awake || snow ? 0 : rain ? 1 : clearing ? 1 : 0],
+  lumberjack: ['often', ({ open, light, storm, frost }) => open && light && !storm && !frost ? 0.8 : 0],
+  crocodile: ['often', ({ open, light, storm, frost }) => open && light && !storm && !frost ? 0.8 : 0],
+  unicorn: ['regular', ({ light, storm, fog, clearing }) => !light || storm || fog ? 0 : clearing ? 4 : 1],
+  scarecrow: ['often', ({ season: { month }, light, dry, wind }) => month > 7 && month < 11 && light && dry && wind < 9 ? 1 : 0],
   // Two more below the water line, see deepsea.js
   bedtime: ['often', ({ dusk, evening }) => dusk && evening ? 2 : 0],
-  hiccup: ['often', ({ awake }) => awake ? 1 : 0],
+  hiccup: ['often', ({ awake }) => awake ? 0.8 : 0],
   // From the land of candy, see candy.js
   stretchy: ['regular', ({ awake, dry, wind }) => awake && dry && wind < 9 ? 1.4 : 0],
   gumdrops: ['regular', ({ awake, dry }) => awake && dry ? 1.4 : 0],
@@ -229,9 +229,9 @@ const EVENTS = {
   // A family of dogs, see pups.js
   keepup: ['often', ({ awake, dry, wind }) => awake && dry && wind < 7 ? 0.8 : 0],
   freezers: ['often', ({ awake, dry }) => awake && dry ? 0.8 : 0],
-  grannies: ['often', ({ awake, storm, rain, snow }) => awake && !storm && (!rain || snow) ? 0.8 : 0],
+  grannies: ['regular', ({ awake, storm, rain, snow }) => awake && !storm && (!rain || snow) ? 1 : 0],
   claw: ['often', ({ awake, dry }) => awake && dry ? 0.8 : 0],
-  dreamer: ['often', ({ dark, dry, alone, evening }) => dark && dry && alone ? evening ? 1.5 : 1 : 0],
+  dreamer: ['regular', ({ dark, dry, alone, evening }) => dark && dry && alone ? evening ? 1.5 : 1 : 0],
 };
 
 const REST = [[0, 0.2], [5, 0.2], [6.5, 1], [21, 1], [23, 0.2], [24, 0.2]];   // hour -> how much of all this is left, at night the country sleeps
@@ -267,41 +267,75 @@ export function events(now, mood) {
 
 const CYCLE = 24, MEMORY = 4, FRESH = 8;           // turns after which nobody remembers what has really been on, cycles after which not even the last ones matter, and how many turns these are
 
+const SPAN = CYCLE * MEMORY;
+
 /**
  * Draws lots among events that share one beat: whatever suits the weather, preferably what has not been on for a long time.
- * Only the clock decides, so all screens show the same. One that has just been opened goes through the turns since the last common beginning once more and imagines those before, just as everybody does.
+ * Only the clock and the weather of that moment decide, on a screen that all devices imagine (see `moment()` in scene.js), so all of them show the same. One that has just been opened goes through the turns since the last common beginning once more and imagines those before, just as everybody does.
  */
 export class Programme {
-  visits = new Map();                              // turn -> who comes, or nobody
+  plans = new Map();                               // turn -> who comes, or nobody
+  visits = new Map();                              // the same with the columns of this screen, later changes do not make anybody vanish
 
-  /** `rest`: turns until an event is as likely again as at first, in the first quarter of them it does not come at all. `invite(scene, name, turn)` gives the visit, or nothing if there is no room. */
-  constructor(names, rest, invite) {
-    Object.assign(this, { names, rest, invite });
+  /** `rest`: turns until an event is as likely again as at first, in the first quarter of them it does not come at all. `when(scene, turn)` is the beginning, `invite(scene, name, turn)` gives the visit, or nothing if there is no room. */
+  constructor(names, rest, when, invite) {
+    Object.assign(this, { names, rest, when, invite });
   }
 
-  /** Who comes in this turn? Weather and place count at the first question, later changes do not make anybody vanish. */
+  /** Who comes in this turn? */
   at(scene, turn) {
+    if (scene.imagined) return this.plan(scene, turn);
     if (this.width !== scene.width) Object.assign(this, { width: scene.width, visits: new Map() });
-    const { visits, rest } = this, first = turn - turn % CYCLE, past = new Map();
-    if (visits.has(turn)) return visits.get(turn);
-    for (let next = first - 2 * rest; next < first; next++) past.set(next, this.order(scene, past, next)[0]);
-    // Only the last ones must not come again so soon. Where nobody remembers them, those who would have been the first to come stay away for a moment
-    const last = first / CYCLE % MEMORY ? range(FRESH, i => [this.at(scene, first - 1 - i)?.name]) : range(2, i => this.order(scene, past, first - 1 - i).slice(0, 8 - i * 4));
-    for (let next = first; next <= turn; next++) {
-      if (!visits.has(next)) visits.set(next, this.draw(scene, past, next, last.slice(0, Math.max(0, last.length - next + first)).flat()));
-      past.set(next, visits.get(next)?.name);
+    const { visits } = this;
+    if (!visits.has(turn)) {
+      visits.set(turn, this.seat(scene, turn));
+      for (const known of visits.keys()) if (known < turn - CYCLE) visits.delete(known);
     }
-    for (const known of visits.keys()) if (known < first - 2 * CYCLE) visits.delete(known);
     return visits.get(turn);
   }
 
+  /** Whoever has no room on this screen sends the next one, and nobody twice. That does not change what comes later. */
+  seat(scene, turn) {
+    const plan = this.plan(scene, turn), lately = range(turn % FRESH, i => this.at(scene, turn - 1 - i)?.name);
+    return plan && this.first(scene.moment(this.when(scene, turn)), [plan.name, ...plan.names.filter(name => !lately.includes(name))], turn);
+  }
+
+  plan(scene, turn) {
+    const { plans, rest } = this, first = turn - turn % CYCLE, past = new Map(), then = turn => scene.moment(this.when(scene, turn), true);
+    if (plans.has(turn)) return plans.get(turn);
+    const before = then(first);
+    for (let next = first - 2 * rest; next < first; next++) past.set(next, this.order(before, past, next)[0]);
+    // Only the last ones must not come again so soon. Where nobody remembers them, those who would have been the first to come stay away for a moment
+    const last = first / CYCLE % MEMORY ? range(FRESH, i => [this.plan(scene, first - 1 - i)?.name]) : range(2, i => this.order(before, past, first - 1 - i).slice(0, 8 - i * 4));
+    for (let next = first; next <= turn; next++) {
+      if (!plans.has(next)) {
+        const there = then(next), gone = last.slice(0, Math.max(0, last.length - next + first)).flat(), names = this.order(there, past, next).filter(name => !gone.includes(name)), visit = this.first(there, names, next);
+        plans.set(next, visit && { ...visit, names });
+      }
+      past.set(next, plans.get(next)?.name);
+    }
+    for (const known of plans.keys()) if (known < first - 2 * CYCLE) plans.delete(known);
+    return plans.get(turn);
+  }
+
   /** The first one with enough room. */
-  draw(scene, past, turn, last) {
-    for (const name of this.order(scene, past, turn)) {
-      const visit = last.includes(name) ? null : this.invite(scene, name, turn);
+  first(scene, names, turn) {
+    for (const name of names) {
+      const visit = this.invite(scene, name, turn);
       if (visit) return { name, turn, ...visit };
     }
     return null;
+  }
+
+  /** First turn after the next common beginning. Until then everybody has to be gone, because nobody remembers them. */
+  afresh(turn) {
+    return (Math.floor(turn / SPAN) + 1) * SPAN;
+  }
+
+  /** Who has come in the last `turns` before this one? Only since the last common beginning. */
+  before(scene, turn, turns) {
+    const known = scene.imagined ? this.plans : this.visits;
+    return range(Math.min(turns, turn % SPAN), i => known.get(turn - 1 - i)).filter(Boolean);
   }
 
   /** Everybody who may come, the winner first. Each one has a lot of its own, so a missing candidate does not change the order of the others. */

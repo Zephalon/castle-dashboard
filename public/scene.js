@@ -40,7 +40,9 @@ const STARS = starsAt(190);
  * terrace, gate and river, and whatever passes in front of it (boats, rain).
  * Some never show more than a part of the picture [left, top, right, bottom], counted from the corner of the castle. The smaller a canvas is, the less there is to put together.
  */
-const ALL = Infinity, WHOLE = [-ALL, -ALL, ALL, ALL], CLOSE = 0.8, PLANES = { far: WHOLE, middle: WHOLE, land: [-ALL, 98, ALL, ALL], bank: [-ALL, 112, ALL, ALL], towers: [130, 0, 290, 116], hall: WHOLE, corners: WHOLE, wall: WHOLE, fore: WHOLE };
+// Room for everybody: a wide screen with deep water
+const MODEL = { imagined: true, width: 480, height: SIZE.height, full: SIZE.height + 60, left: 240 - SIZE.width / 2, top: 0, open: 30, deep: 60, margin: 0, sink: 0, quiet: [] };
+const ALL = Infinity, WHOLE = [-ALL, -ALL, ALL, ALL], CLOSE = 0.8, PLANES = { far: WHOLE, middle: WHOLE, land: [-ALL, 98, ALL, ALL], bank: [-ALL, 112, ALL, ALL], towers: [130, 0, 290, 116], hall: WHOLE, corners: WHOLE, wall: WHOLE, signs: [120, 0, 280, 144], fore: WHOLE };
 const CASTLE = ['towers', 'hall', 'corners'];     // its parts, each one with a layer of the same name
 /** Light on the layers: how much their outlines catch of it, and how much air lies before them. */
 const LIGHT = { hills: { shine: 0.5 }, land: { shine: 0.8 }, bank: { shine: 0.8 }, towers: { shine: 1, haze: 0.1 }, hall: { shine: 1 }, corners: { shine: 1 }, eaves: {}, front: { shine: 0.8 }, river: {} };
@@ -97,6 +99,10 @@ export class Scene {
     this.state = null;
     this.quiet = [];          // areas with text, no stars there
     this.words = [];          // what is called in this picture, see letters.js
+    this.moved = {};          // how far the planes have moved, in CSS pixels, see depth.js
+    this.ahead = 0;           // milliseconds the clock of the server is ahead of that of this device
+    this.recall = () => this.state;      // gives the state at another moment (seconds), see lots.js
+    this.model = Object.assign(Object.create(this), MODEL);
   }
 
   /**
@@ -164,7 +170,7 @@ export class Scene {
   }
 
   /**
-   * `state`: colours, `night` (darkness 0..1), `asleep` (0..1, the lights are out), stars, cover, altitude, sun, moon, wind, blocked, `up` and `away` (services that run or cannot be reached from here), order, festive, `cold` (visible breath),
+   * `state`: colours, `night` (darkness 0..1), `asleep` (0..1, the lights are out), stars, cover, altitude, sun, moon, wind, blocked, `up` and `away` (services that run or cannot be reached from here), order, festive, `cold` (visible breath), `down` (the sun has set),
    * `busy` (more going on, for children), `now` (date and time of the picture), season,
    * `rain`, `flakes` (share of snow in it), `mist`, `thunder`, `rainbow`, `dew` (morning mist), `rays` (all 0..1 and changing slowly), `snow`, `fog`, `storm`, `sunny`,
    * `frost` (0 none, 1 winter, 2 hard frost)
@@ -172,7 +178,7 @@ export class Scene {
    */
   update(state) {
     this.state = state;
-    this.shift = step(state.now - Date.now(), 1000);
+    this.shift = step(state.now - Date.now() - this.ahead, 1000);
     for (const [id, up] of Object.entries(state.up)) {
       if (!up) delete this.since[id];
       else this.since[id] ??= this.tick;
@@ -326,20 +332,31 @@ export class Scene {
     if (known.value && known.share) p.faded(known.share, () => draw(known.value));
   }
 
+  /** This place at another moment, or, if it is `imagined`, the screen that all devices have in mind when they draw lots. */
+  moment(clock, imagined) {
+    return Object.create(imagined ? this.model : this, { clock: { value: clock }, state: { value: this.recall(clock) } });
+  }
+
+  /** From now on other things were on outside, see lots.js. Whoever is here stays. */
+  forget() {
+    for (const { programme } of [this.visitors, this.moments]) programme.plans.clear();
+  }
+
   /** Seconds between two visits: `every` holds the usual number and the one for children. */
   interval({ every: [usual, busy] }) {
     return this.state.busy ? busy : usual;
   }
 
-  /** Does the visit number `turn` of an event take place? The weather at its beginning counts, so nobody vanishes halfway when it changes. */
-  comes(name, turn) {
-    if (!this.state.events) return false;
-    const { turns, salt, odds } = this.state.events[name], known = this.decided[name] ??= new Map();
-    if (!known.has(turn)) {
-      known.set(turn, (turn + salt) % turns === 0 && chance(turn, salt) < odds);
-      if (known.size > 3) known.delete(Math.min(...known.keys()));
-    }
-    return known.get(turn);
+  /** Does the visit number `turn` of an event take place? There is one after `every` so many seconds. The weather at its beginning counts, so nobody vanishes halfway when it changes. */
+  comes(name, turn, every) {
+    const known = this.decided[name] ??= new Map();
+    if (known.has(turn)) return known.get(turn);
+    const { events } = this.recall(turn * every);
+    if (!events) return false;
+    const { turns, salt, odds } = events[name], comes = (turn + salt) % turns === 0 && chance(turn, salt) < odds;
+    known.set(turn, comes);
+    if (known.size > 9) known.delete(Math.min(...known.keys()));
+    return comes;
   }
 
   /** Lowest row that something at `x`, reaching `half` to both sides, has to keep below the texts. It may climb once it has passed them. */
@@ -358,7 +375,7 @@ export class Scene {
 
   paint() {
     if (!this.state || this.form !== this.size) return;
-    this.clock = Date.now() / 1000;
+    this.clock = (Date.now() + this.ahead) / 1000;
     this.words = [];
     this.blown += this.state.wind;
     this.heaven = this.look();
@@ -440,8 +457,8 @@ export class Scene {
       this.paintFog(fore);
       fore.context.globalCompositeOperation = 'source-over';
     }
-    // Nobody can read them on a castle that jumps
-    if (this.numbered) this.state.order.forEach((id, index) => PLACES[id] && planes[PLACES[id].plane].origin(left, top).faded(this.visitors.still(), p => this.paintBadge(p, id, index + 1)));
+    // The numbers are in front of all who play on the castle. Nobody can read them while it jumps
+    if (this.numbered) this.state.order.forEach((id, index) => PLACES[id] && planes.signs.origin(...this.beside(PLACES[id].plane)).faded(this.visitors.still(), p => this.paintBadge(p, id, index + 1)));
     paintCountdown(fore, this);
     if (this.deep) fore.origin().within([[0, 0, width, top + SIZE.height]], () => this.paintAir(fore));
     else this.paintAir(fore.origin());
@@ -622,6 +639,12 @@ export class Scene {
     const bank = (share, rows) => share && p.faded(share, () => range(Math.ceil(width / 60) + 2, i => p.stamp(this.fog, (i * 83 + tick * (0.1 + (i % 3) * 0.05)) % (width + 170) - 170, top + rows[0] + (i * 13) % rows[1])));
     bank(state.mist * 0.4, [118, 34]);
     bank(state.dew * 0.26, [140, 16]);
+  }
+
+  /** Where the castle begins on the plane of the numbers, so they stay with their part of it. */
+  beside(plane) {
+    const { left, top, scale, moved: { signs, [plane]: own } } = this;
+    return [left, top].map((from, i) => from + (signs ? Math.round((own[i] - signs[i]) / scale) : 0));
   }
 
   paintBadge(p, id, number) {

@@ -41,10 +41,10 @@ const SHOWS = {
 
 /** Who comes out? It depends on the weather and the time of day. */
 function pick({ state }, turn) {
-  const { frost, night, rain, fog } = state, choice = chance(turn, 111);
+  const { frost, down, night, rain, fog } = state, choice = chance(turn, 111);
   if (choice < 0.2) return 'tongue';
   if (frost > 1) return 'penguins';
-  if (fog || night > 0.5) return 'ghosts';
+  if (down && fog || night > 0.5) return 'ghosts';
   return rain || choice > 0.6 ? 'paper' : 'swan';
 }
 
@@ -52,10 +52,9 @@ function pick({ state }, turn) {
 export function gateShow(scene) {
   const every = scene.interval(SHOW), turn = Math.floor((scene.clock + 70) / every), time = (scene.clock + 70) % every, { opens, leaves, speed } = SHOW;
   const takes = opens + leaves + (scene.width / 2 + 60) / speed;
-  if (time > takes || scene.since.pihole === undefined || !scene.comes('gate', turn)) return null;
+  if (time > takes || scene.since.pihole === undefined || !scene.comes('gate', turn, every)) return null;
   // The choice stays, also when the weather changes meanwhile
-  if (scene.gate?.turn !== turn) scene.gateKind = pick(scene, turn);
-  const kind = scene.gateKind, right = chance(turn, 112) < 0.5, way = Math.max(0, time - opens - leaves);
+  const kind = pick(scene.moment(turn * every), turn), right = chance(turn, 112) < 0.5, way = Math.max(0, time - opens - leaves);
   return { kind, turn, time, right, way, x: MIDDLE + (right ? 1 : -1) * way * speed * clamp(way / 3, 0.2, 1), open: kind === 'tongue' ? time < 12 : time < opens + leaves + 5 };
 }
 

@@ -3,12 +3,12 @@ import { WATER, near } from './castle.js';
 import { balloonAt } from './guests.js';
 import { GLOW, INK, WHITE, bayer, chance, clamp, facing, lamp, mix, puff, ramp, range, tinted } from './pixels.js';
 import { beside, love, river, shown, sky } from './stages.js';
-import { SKIN } from './village.js';
+import { SKIN, road } from './village.js';
 import { BANK, afloat, mirror, splash } from './water.js';
 import { glide } from './wonders.js';
 
 const RED = [208, 62, 46], GOLD = [246, 196, 74], WOOD = [150, 100, 62];
-const START = [92, 304];                                  // where hare and hedgehog meet, on both banks
+const START = [74, 322];                                  // where hare and hedgehog meet, on both banks
 const FENCE = 104;                                        // on the hill to the left
 
 /** The stages away from the castle, see `STAGES` in moments.js. */
@@ -125,7 +125,7 @@ function paintHare(p, scene, { time, takes }) {
   const seen = shown(time, takes, 1), x = Math.round(leg ? from + (to - from) * way : from), right = leg ? to > from : done % 2 === 0;
   // The one on the left bank and his wife on the right one look just the same
   const [left, far] = [time < 3 || time > 12.5 && time < 18.5, time > 5.5 && time < 11.5 || time > 19.5];
-  p.within([[-scene.left, 100, 111 + scene.left, 80], [291, 100, scene.width - scene.left - 291, 80]], () => p.faded(seen, () => {
+  road(p, scene, () => p.faded(seen, () => {
     [[left, START[0] - 14, true], [far, START[1] + 12, false]].forEach(([here, at, looks]) => {
       const hop = here && !leg && time > 7 && Math.floor(clock * 4) % 2;
       if (here) facing(p, at, base - 5 - (hop ? 1 : 0), 7, looks).sprite(0, 0, HEDGEHOG, colours);

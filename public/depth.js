@@ -1,7 +1,7 @@
 // A little depth: the mountains stand still, and the closer something is, the further it moves, see PLANES in scene.js.
 // The direction comes from the mouse, `parallax` in config.json turns that off, or in the Android app from its sensors (event `tilt`).
 const REACH = {                          // columns and rows at most, against the direction of the eye
-  far: [0, 0], middle: [-2, -1], land: [-3, -1.5], bank: [-5, -2.5], towers: [-4, -2], hall: [-5.5, -2.5], corners: [-7, -3.5], wall: [-8.5, -4], fore: [-11, -5],
+  far: [0, 0], middle: [-2, -1], land: [-3, -1.5], bank: [-5, -2.5], towers: [-4, -2], hall: [-5.5, -2.5], corners: [-7, -3.5], wall: [-8.5, -4], signs: [-5.5, -2.5], fore: [-11, -5],
 };
 const LOOSE = ['towers', 'corners'];     // they join the hall before somebody plays on all of them
 const LAZY = 160;                        // milliseconds, how slowly the picture follows
@@ -16,8 +16,8 @@ export function deepen(scene, canvas, links) {
   // Whole device pixels keep the edges sharp
   const show = () => names.forEach(name => {
     const { hall, [name]: own } = REACH, apart = LOOSE.includes(name) ? scene.apart() : 1;
-    const translate = own.map((most, i) => `${Math.round((hall[i] + (most - hall[i]) * apart) * place[i] * scene.scale * devicePixelRatio) / devicePixelRatio}px`).join(' ');
-    for (const node of [sheets[name], name === 'hall' && links]) if (node) node.style.translate = translate;
+    const moved = scene.moved[name] = own.map((most, i) => Math.round((hall[i] + (most - hall[i]) * apart) * place[i] * scene.scale * devicePixelRatio) / devicePixelRatio);
+    for (const node of [sheets[name], name === 'hall' && links]) if (node) node.style.translate = moved.map(value => `${value}px`).join(' ');
   });
   scene.split(sheets, ...[0, 1].map(i => Math.max(...Object.values(REACH).map(reach => Math.abs(reach[i])))), show);
 
