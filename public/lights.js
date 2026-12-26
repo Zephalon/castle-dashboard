@@ -1,6 +1,6 @@
 // Light and shadow: which windows are lit, lamps and their glow, the low sun and what glitters on the water.
 import { LAMPS, TERRACE, WATER } from './castle.js';
-import { GLOW, INK, Painter, WHITE, bayer, chance, clamp, mix, range } from './pixels.js';
+import { GLOW, INK, Painter, WHITE, bayer, chance, clamp, mix, ramp, range, step } from './pixels.js';
 import { STREET } from './town.js';
 
 const BRIGHT = [255, 236, 178], CANDLE = [240, 172, 92], NIGHTLIGHT = [206, 138, 80], FIRE = [[255, 150, 70], [255, 184, 92], [236, 118, 56]];
@@ -9,14 +9,24 @@ const EVENING = 0.54;           // share of the lit windows
 const STAY = [900, 2700];       // seconds until somebody switches a light on or off
 const GOLD = [255, 168, 84], ROSE = [240, 120, 120], SHADE = [44, 48, 104], EMBER = [255, 186, 150], CREAM = [255, 246, 220], SILVER = [176, 196, 255], MOONSHINE = [214, 224, 250];
 
-/** How strongly lamps shine, from 0 (sunny day) to 1 (from dusk on). */
-export const shine = ({ altitude, cover }) => clamp((5 - altitude) / 9 + cover * 0.3);
+const NIGHTFALL = [22.6, 23.4], LATER = 26.5, DAYBREAK = [28.9, 29.7], PITCH = [4, 6, 18];     // hours, counted on after midnight, and the colour of the dark
 
-/** Share of the windows with light: hardly any on a bright day, more in bad weather, most of them in the evening, a few at night. */
-export function occupied(hour, { altitude, cover, rain, thunder, mist }) {
+/** How deep the country sleeps, from 0 to 1: from eleven at night until five in the morning. Only in the great nights of the year everybody stays up until half past two. */
+export function asleep(now) {
+  const evening = new Date(now - 12 * 36e5), hour = evening.getHours() + evening.getMinutes() / 60 + 12, begins = [330, 931, 1131].includes(evening.getMonth() * 100 + evening.getDate()) ? LATER : NIGHTFALL[0];
+  return step(ramp(hour, begins, begins + NIGHTFALL[1] - NIGHTFALL[0]) * (1 - ramp(hour, ...DAYBREAK)), 0.1);
+}
+/** Without all the lamps it gets much darker, only moon and stars stay as they are. */
+export const darkened = (colours, share) => share ? Object.fromEntries(Object.entries(colours).map(([name, colour]) => [name, mix(colour, PITCH, share * 0.6)])) : colours;
+
+/** How strongly lamps shine, from 0 (sunny day, or everybody is asleep) to 1 (from dusk on). */
+export const shine = ({ altitude, cover, asleep = 0 }) => clamp((5 - altitude) / 9 + cover * 0.3) * (1 - asleep);
+
+/** Share of the windows with light: hardly any on a bright day, more in bad weather, most of them in the evening, none while everybody sleeps. */
+export function occupied(hour, { altitude, cover, rain, thunder, mist, asleep }) {
   const gloom = clamp((6 - altitude) / 10), day = 0.04 + cover * 0.12 + rain * 0.12 + mist * 0.1 + thunder * 0.25;
   const awake = hour < 5 ? 0.06 : hour < 7.5 ? 0.06 + (hour - 5) / 2.5 * 0.4 : hour < 21.5 ? EVENING : EVENING - (hour - 21.5) / 2.5 * (EVENING - 0.08);
-  return Math.max(day * (hour > 7 && hour < 22 ? 1 : 0.3), day + (awake - day) * gloom);
+  return Math.max(day * (hour > 7 && hour < 22 ? 1 : 0.3), day + (awake - day) * gloom) * (1 - asleep);
 }
 
 /** Decides for every window whether there is light behind it. The top window of each part always shines as long as its service runs. */
@@ -46,12 +56,12 @@ const lit = windows => windows.filter(({ on }) => on);
 
 /** `part` is the name of what they belong to. */
 export function paintWindows(p, scene, part) {
-  const { tick, state, windows } = scene, { late } = state.rooms, dusk = shine(state), strength = 0.35 + dusk * 0.65;
+  const { tick, state, windows } = scene, { late } = state.rooms, dusk = shine(state), strength = 0.35 + Math.max(dusk, state.asleep * 0.4) * 0.65;     // what still burns at night only says that the service runs
   for (const pane of windows) {
     if (!pane.on) continue;
     const { x, y, width, height, index, room } = pane, mood = chance(room, 73), arch = width > 2 ? 1 : 0;
     // Candles, a fire in the hearth, lamps
-    const tone = late && !pane.beacon ? NIGHTLIGHT : mood < 0.1 ? FIRE[Math.floor(chance(tick >> 2, index) * 3)] : mood < 0.3 ? CANDLE : GLOW;
+    const tone = late && !pane.beacon || state.asleep > 0.5 ? NIGHTLIGHT : mood < 0.1 ? FIRE[Math.floor(chance(tick >> 2, index) * 3)] : mood < 0.3 ? CANDLE : GLOW;
     p.faded(strength, () => p.rect(x + arch, y, width - arch * 2, 1, tone).rect(x, y + 1, width, height - 1, tone).rect(x, y + height - 2, Math.max(1, width - 1), 1, late ? CANDLE : BRIGHT));
   }
   // A small halo around each of them, and a wide one that warms the walls
@@ -153,13 +163,13 @@ export function paintGlitter(p, scene) {
   const strength = heaven.sun ? clamp((26 - altitude) / 20) * clamp(1.2 - cover * 1.6) : stars * (1 - Math.cos(state.moon.phase * 2 * Math.PI)) / 2;
   if (strength > 0.05) trail(p, scene, heaven.x, strength * (Math.abs(heaven.x - left - 200) < 95 ? 0.4 : 1) * 0.75, { dots: 2, long: 4, wide: 3, opens: 0.8, colour: pick => heaven.sun ? pick < 0.3 ? WHITE : GLOW : MOONSHINE });
   if (dusk < 0.3) return;
-  const lamps = [...LAMPS.filter((x, i) => burns(i, dusk)), ...state.village.hour > 5 ? STREET : []], glow = dusk * (state.rooms.late ? 0.35 : 0.55);
+  const lamps = [...LAMPS.filter((x, i) => burns(i, dusk)), ...STREET], glow = dusk * (state.rooms.late ? 0.35 : 0.55);
   for (const x of lamps) trail(p, scene, left + x + 0.5, glow, { rows: 15, long: 2, fades: 0.055, colour: () => GLOW });
   if (since.pihole !== undefined) trail(p, scene, left + 199, glow, { rows: 18, dots: 2, wide: 6, fades: 0.045, colour: () => BRIGHT });
 }
 
 /** Warm air above the town at night, as a share of light for a point of the sky. */
-export const townglow = (x, y, { width, top, state }) => state.night * clamp(1 - Math.hypot((x - width / 2) / 190, (y - top - 146) / 74)) ** 1.5;
+export const townglow = (x, y, { width, top, state }) => state.night * (1 - state.asleep) * clamp(1 - Math.hypot((x - width / 2) / 190, (y - top - 146) / 74)) ** 1.5;
 /** Faint band of the milky way. */
 export const milky = (x, y, { width, state }) => state.stars > 0.6 ? clamp(1 - Math.abs(y - 78 + (x / width - 0.5) * 96 + Math.sin(x / 19) * 5) / 17) * (0.5 + chance(Math.floor(x / 3) * 7 + Math.floor(y / 2), 77) * 0.5) : 0;
 

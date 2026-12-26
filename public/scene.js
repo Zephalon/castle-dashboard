@@ -164,7 +164,7 @@ export class Scene {
   }
 
   /**
-   * `state`: colours, `night` (darkness 0..1), stars, cover, altitude, sun, moon, wind, blocked, `up` and `away` (services that run or cannot be reached from here), order, festive, `cold` (visible breath),
+   * `state`: colours, `night` (darkness 0..1), `asleep` (0..1, the lights are out), stars, cover, altitude, sun, moon, wind, blocked, `up` and `away` (services that run or cannot be reached from here), order, festive, `cold` (visible breath),
    * `busy` (more going on, for children), `now` (date and time of the picture), season,
    * `rain`, `flakes` (share of snow in it), `mist`, `thunder`, `rainbow`, `dew` (morning mist), `rays` (all 0..1 and changing slowly), `snow`, `fog`, `storm`, `sunny`,
    * `frost` (0 none, 1 winter, 2 hard frost)
@@ -582,7 +582,7 @@ export class Scene {
     }
     p.faded(frozen ? 0.62 : 0.8, () => p.stamp(this.ice.shown, 0, surface));
     paintGlitter(p, this);
-    if (frozen) this.paintSkater(p, surface);
+    if (frozen) p.faded(1 - this.state.asleep, () => this.paintSkater(p, surface));
     else if (state.frost) range(Math.ceil(width / 55), i => {
       const x = (i * 61 + tick * (0.04 + (i % 3) * 0.02)) % (width + 24) - 18, y = surface + 6 + (i * 5) % 11, size = 6 + (i * 5) % 9;
       p.rect(x, y, size, 1, colours.snow).rect(x + 1, y + 1, size - 1, 1, colours.ice);

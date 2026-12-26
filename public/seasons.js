@@ -1,5 +1,6 @@
 // Spring, summer, autumn and winter: leaves, blossom, crops and what belongs to each of them on the terrace, in the air and on the water.
-import { GLOW, INK, WHITE, chance, clamp, facing, mix, monthly, range, step, tinted } from './pixels.js';
+import { BENCH, TREE } from './castle.js';
+import { GLOW, INK, WHITE, chance, clamp, mix, monthly, range, step, tinted } from './pixels.js';
 
 // Middle of each month: share of the leaves on the trees, colours of three kinds of trees, blossom, flowers, colour of the fields
 const MONTHS = [
@@ -16,7 +17,8 @@ const MONTHS = [
   [0.3, [[176, 106, 56], [154, 78, 50], [184, 138, 66]], 0, 0, [138, 108, 82]],
   [0, [[124, 112, 82], [130, 106, 78], [84, 110, 82]], 0, 0, [132, 114, 90]],
 ];
-const PETALS = [[255, 206, 224], [255, 236, 242], [250, 178, 206]];
+/** Petals in the air, and the two colours in which deciduous trees stand while the cherries are in bloom. */
+export const PETALS = [[255, 206, 224], [255, 236, 242], [250, 178, 206]], CHERRY = [[248, 160, 194], [255, 208, 224]], CHERRIES = [[226, 44, 62], [186, 28, 52]];
 const TULIPS = [[232, 72, 74], [252, 206, 76], [240, 132, 178]], GERANIUMS = [[226, 58, 58], [240, 98, 112], [250, 236, 230]], HEATHER = [[168, 92, 158], [206, 120, 170], [238, 214, 232]];
 const FALLEN = [[214, 120, 48], [186, 74, 44], [226, 170, 66], [140, 84, 48]], PUMPKIN = { o: [236, 134, 44], d: [196, 92, 36], g: [92, 122, 62] };
 const BUTTERFLIES = [[250, 214, 98], [255, 250, 240], [240, 140, 70], [130, 176, 240]];
@@ -29,10 +31,12 @@ const FLOCK = { every: [420, 150], takes: 46 };
 /** What the calendar brings. All values change once a day at most, because the picture is drawn anew for them. */
 export function season(now, { busy }) {
   const [a, b, share] = monthly(now, MONTHS), between = i => step(a[i] + (b[i] - a[i]) * share, 0.05), blend = (x, y) => mix(x, y, share).map(Math.round);
-  const month = now.getMonth(), date = month * 100 + now.getDate(), today = Math.floor((now - now.getTimezoneOffset() * 6e4) / 864e5);
+  const blossom = between(2), month = now.getMonth(), date = month * 100 + now.getDate(), today = Math.floor((now - now.getTimezoneOffset() * 6e4) / 864e5);
   return {
     month,
-    leaves: between(0), foliage: range(3, i => blend(a[1][i], b[1][i])), blossom: between(2), flowers: between(3), crop: blend(a[4], b[4]),
+    leaves: between(0), foliage: range(3, i => blend(a[1][i], b[1][i])), blossom, flowers: between(3), crop: blend(a[4], b[4]),
+    cherry: step(clamp((blossom - 0.55) / 0.3), 0.1),                        // from the end of March to the beginning of May, in between everything is pink
+    cherries: date > 507 && date < 725,                                      // ripe from June to August
     boxes: month > 1 && month < 5 ? TULIPS : month > 4 && month < 8 ? GERANIUMS : month > 7 && month < 10 ? HEATHER : null,
     pumpkins: date > 919 && date < 1009,                                    // 20 October to 8 November, see `LANTERNS`
     summer: month > 4 && month < 8,
@@ -44,9 +48,9 @@ export function season(now, { busy }) {
 
 /* ---------- Still ---------- */
 
-/** A tree with a crown of the given radius. In winter only its branches are left, `kind` 3 is a fir and always green. */
+/** A tree with a crown of the given radius. In winter only its branches are left, `kind` 3 is a fir and always green, 0 and 1 are cherry trees. */
 export function paintTree(p, c, x, base, size, kind, { tones, bark, bloom } = c) {
-  const { leaves, blossom } = c.season, seed = Math.round(x) * 13 + size;
+  const { blossom, cherry, leaves: green } = c.season, leaves = kind < 2 ? Math.max(green, cherry) : green, seed = Math.round(x) * 13 + size;
   if (kind === 3) {
     const tall = size * 3;
     p.rect(x, base - 2, 1, 2, bark);
@@ -101,9 +105,21 @@ export function paintBoxes(p, c, top, dim) {
   }
 }
 
-/** Pumpkins on the terrace, in summer a parasol. */
+/** What falls from the cherry tree on the terrace: petals, cherries, leaves or snow. */
+export const windfall = ({ season: { cherry, cherries, leaves, month, foliage } }) => cherry > 0.3 ? PETALS : cherries ? CHERRIES : leaves < 0.1 ? [WHITE, [214, 226, 246]] : month > 7 ? FALLEN : foliage;
+
+/** The cherry tree on the terrace, in a ring of stones. In summer it is full of cherries. */
+export function paintCherryTree(p, c) {
+  const { x, base, size } = TREE;
+  paintTree(p, c, x, base - 1, size, 0);
+  if (c.season.cherries) range(15, i => { const angle = chance(i, 881) * Math.PI * 2, away = Math.sqrt(chance(i, 882)) * size; p.dot(x + Math.cos(angle) * away, base - 14 + Math.sin(angle) * away * 0.8, c.cherries[i % 2]); });
+  p.rect(x - 2, base - 1, 6, 1, c.trimDark).rect(x - 3, base, 8, 1, c.ledge);
+}
+
+/** Below the tree a bench, which stays there all year round. Pumpkins on the terrace, in summer a parasol. */
 export function paintTerrace(p, c, dim) {
-  const { pumpkins, summer } = c.season;
+  const { pumpkins, summer } = c.season, { x: seat, wide } = BENCH, [wood, light] = [[132, 86, 58], [178, 124, 80]].map(dim);
+  p.rect(seat, GROUND - 6, wide, 1, light).rect(seat, GROUND - 5, 1, 2, wood).rect(seat + wide - 1, GROUND - 5, 1, 2, wood).rect(seat, GROUND - 3, wide, 1, light).rect(seat + 1, GROUND - 2, 1, 2, wood).rect(seat + wide - 2, GROUND - 2, 1, 2, wood);
   if (pumpkins) for (const x of LANTERNS) p.sprite(x - 2, GROUND - 4, ['..g..', '.odo.', 'odood', '.odo.'], tinted(PUMPKIN, dim));
   if (summer) {
     const x = PARASOL, floor = GROUND;
@@ -121,9 +137,9 @@ export function paintPennants(p, chains, dim) {
 /* ---------- Alive ---------- */
 
 /** Faces of the pumpkins shine at night. */
-export function paintPumpkins(p, { clock, state: { season: { pumpkins }, altitude } }) {
-  if (pumpkins && altitude < 2) LANTERNS.forEach((x, i) => {
-    const flame = 0.7 + chance(Math.floor(clock * 7), i) * 0.3;
+export function paintPumpkins(p, { clock, state: { season: { pumpkins }, altitude, asleep } }) {
+  if (pumpkins && altitude < 2 && asleep < 1) LANTERNS.forEach((x, i) => {
+    const flame = (0.7 + chance(Math.floor(clock * 7), i) * 0.3) * (1 - asleep);
     p.glow(x, GROUND - 2, 8, 0.4 * flame).faded(flame, () => p.dot(x - 1, GROUND - 3, GLOW).dot(x + 1, GROUND - 3, GLOW).rect(x - 1, GROUND - 1, 3, 1, GLOW));
   });
 }
@@ -144,12 +160,12 @@ export function paintGarden(p, scene) {
 
 /** Petals in spring, leaves in autumn. */
 export function paintDrift(p, scene) {
-  const { width, height, tick, blown, state } = scene, { season: { blossom, leaves, foliage, month }, wind, rain } = state, dim = scene.dim(), wrap = x => (x % width + width) % width;
+  const { width, height, tick, blown, state } = scene, { season: { blossom, cherry, leaves, foliage, month }, wind, rain } = state, dim = scene.dim(), wrap = x => (x % width + width) % width;
   const drift = (count, colours, sink) => range(count, i => {
     const y = (chance(i, 95) * height + tick * sink * (0.7 + chance(i, 96) * 0.6)) % (height * 0.62) + height * 0.38, x = chance(i, 97) * width + (tick * 0.12 + blown * 0.11) * (1 + i % 3 * 0.2) + Math.sin(tick * 0.1 + i * 2) * 4;
     p.rect(wrap(x), y, tick + i * 3 >> 2 & 1 ? 2 : 1, 1, dim(colours[i % colours.length]));
   });
-  if (blossom > 0.3 && !rain) drift(blossom * (10 + wind * 2.5), PETALS, 0.22);
+  if (blossom > 0.3 && !rain) drift(blossom * (10 + wind * 2.5) + cherry * width / 8, PETALS, 0.22);
   if (month > 7 && month < 11) drift((leaves < 0.9 ? 8 : 2) + wind * 2.5, month === 8 ? [...foliage, FALLEN[2]] : FALLEN, 0.3);
 }
 

@@ -28,6 +28,8 @@ Welche Datei wofür zuständig ist. [Zurück zur Übersicht](../README.md)
 - `public/school.js`, `public/cinema.js`, `public/quest.js`: die großen [Abenteuer](ereignisse.md#abenteuer), ihre kleinen Szenen stehen in `public/wizards.js`, `public/films.js` und `public/fellows.js`. Figuren und Tricks, die mehrere davon brauchen, liegen in `public/cast.js`.
 - `public/depths.js`: das Wasser unter der Oberfläche und wer darin lebt. Seine Szenen stehen in `public/seabed.js` und `public/deepsea.js`, die große Flut in `public/flood.js`.
 - `public/cubes.js`, `public/blocks.js`: die Welt aus Klötzen, groß und klein.
+- `public/blossom.js`, `public/nursery.js`, `public/frosty.js`, `public/pranks.js`: die Szenen um Kirschbaum und Königsfamilie, Märchen zum Einschlafen, der Winter und allerlei Missgeschicke.
+- `public/candy.js`, `public/pups.js`: Gäste aus dem Zuckerland und die Hundefamilie.
 - `public/letters.js`: Pixelbuchstaben und Ausrufe im Bild.
 - `public/reach.js`: welche Dienste dieses Gerät erreicht.
 - `public/version.js`: die Versionsnummer, in römischen Ziffern auf der Fahne. Bei jeder neuen Fassung um eins erhöhen.
@@ -37,7 +39,7 @@ Welche Datei wofür zuständig ist. [Zurück zur Übersicht](../README.md)
 - `public/source.js`, `public/device.js`: woher die Werte kommen und wie gezeichnet wird. Die Android-App tauscht nur diese beiden Dateien aus. Alle anderen Skripte, Stile und Schriften holt sie sich zu Hause über `/api/files` selbst, sobald sie sich ändern. `source.js` der App verlässt sich dabei auf `PLACES`, `conditions()`, `usual()` und `chance()`.
 - `public/schloss.apk`: die fertige Android-App, verlinkt unten auf der Startseite. Sie ist nicht Teil dieses Repos, weil die Adresse des Pi fest eingebaut ist. Ohne die Datei führt der Knopf „App“ ins Leere.
 - Neue Version: `server.py` bildet eine Prüfsumme über `public/` und `config.json`. Ändert sie sich, bietet eine geöffnete Seite das Neuladen an.
-- `tools/`: erzeugt Schrift (`make_font.py`), App-Icons und Schneekante (`make_images.py`) sowie die Lade-Animation `public/loading.svg` (`make_loading.py`).
+- `tools/`: erzeugt Schrift (`make_font.py`), App-Icons und Schneekante (`make_images.py`) sowie die Lade-Animation `public/loading.svg` (`make_loading.py`). `containers.sh` zählt auf dem Host die Container für die Anzeige bei Portainer.
 
 ## Leistung
 

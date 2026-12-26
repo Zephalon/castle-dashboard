@@ -8,7 +8,8 @@ Grundlage sind die Werte einer Wetterstation über Node-RED (`sensors.weather`),
 
 - Wechsel: Das Wetter folgt den Messwerten in ein bis zwei Minuten (`TAKES` in `weather.js`), nach einer Einstellung von Hand zwölfmal so schnell. Schnee, Schmuck und Jahreszeit blenden über.
 - Jahreszeiten: Laub, Blüte, Blumen und Felder stehen je Monat in `MONTHS` (`seasons.js`) und gehen täglich ein Stück ineinander über.
-- Dezember bis Februar: verschneite Dächer, Eiszapfen, Eisschollen, Schneemann. Bis 6. Januar mit Weihnachtsbaum.
+- Baum auf der Terrasse (`TREE` in `castle.js`): Vom 1. Dezember bis 6. Januar ist er der Weihnachtsbaum, sonst ein Kirschbaum. Rosa blüht er von Ende März bis Anfang Mai, vom 8. Juni bis 24. August trägt er Kirschen, im Herbst wird er bunt und verliert sein Laub, im Winter ist er kahl.
+- Dezember bis Februar: verschneite Dächer, Eiszapfen, Eisschollen, Schneemann.
 - Bei 0 °C oder weniger, egal in welchem Monat: mehr Schnee, zugefrorener Fluss mit Schlittschuhläufer.
 - Regen bis 0,5 °C erscheint als Schnee. Starkregen ab 12 °C ergibt ein Gewitter mit dunkler Wolkenbank und Blitzen.
 - Regenbogen: bei Regen und Sonne, und bis zu 30 Minuten nach einem Schauer verblassend. `server.py` merkt sich dafür den letzten Regen (`rained`), nach einem Neustart erst wieder ab dem nächsten.
@@ -17,6 +18,15 @@ Grundlage sind die Werte einer Wetterstation über Node-RED (`sensors.weather`),
 - Sonne und Mond: Tiefe Sonne färbt die zugewandte Seite golden und die andere blau, Mondlicht taucht alles in Silber, je voller, desto heller. Die Umrisse von Schloss, Häusern und Bäumen leuchten auf der Lichtseite. Nachts ziehen Lampen und Tor Lichtbahnen über den Fluss.
 - Licht: Alles, was nicht selbst leuchtet, bekommt über `scene.dim()` das Licht von Burg und Landschaft. Neue Figuren also immer durch `dim` oder `distant` färben.
 - Nebel ab 97 % Luftfeuchtigkeit bei weniger als 2,5 m/s Wind, Herbstlaub ab 2 m/s, Böen ab 8 m/s.
+
+## Die dunkle Nacht
+
+![Das Schloss um zwei Uhr nachts](nacht.png)
+
+Zwischen etwa 22:35 und 23:25 Uhr gehen überall die Lichter aus, zwischen 5 und 5:40 Uhr wieder an (`asleep()` in `lights.js`). Dunkel werden auch Straßenlaternen, Lichterketten und Kürbisse, Himmel und Land gleich mit (`darkened()`).
+
+- An bleibt der schwache Schein an jeder Turmspitze, denn er zeigt, dass der Dienst läuft, dazu das Tor für Pi-hole und die Kerze, mit der jemand durchs Haus geht.
+- Silvester, Halloween und die Walpurgisnacht dauern bis etwa 2:30 Uhr.
 
 ## Berge
 

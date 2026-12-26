@@ -49,6 +49,12 @@ export function guest(time, from, until, goal, right, pace = 9, wide = 5, tall =
   return { here: out > 0 && back < 1, x, down: stairs(x, wide, tall), walks: out < 1 || back > 0, right: right === back > 0 };
 }
 
+/** Where somebody is who walks to and fro: `stops` are [second, column], one after the other. */
+export function errand(time, stops) {
+  const legs = stops.slice(1).map(([until, to], i) => ({ from: stops[i][0], until, start: stops[i][1], to })), now = legs.findLast(({ from }) => time >= from) ?? legs[0], way = clamp((time - now.from) / (now.until - now.from)), last = legs.findLast(({ from, start, to }) => time >= from && start !== to) ?? now;
+  return { x: now.start + (now.to - now.start) * way, walks: way > 0 && way < 1 && now.to !== now.start, right: last.to >= last.start };
+}
+
 /** The same as `shout`, but column and row count from the corner of the castle. */
 export const call = (p, scene, text, x, y, ...how) => shout(p, scene, text, scene.left + x, scene.top + y, ...how);
 

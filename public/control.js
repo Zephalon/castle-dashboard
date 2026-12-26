@@ -2,7 +2,7 @@
 // and after loading the page again everything is as it is outside.
 import { usual } from './mountains.js';
 
-const SEASONS = { today: ['heute'], spring: ['Frühling', 3, 26], summer: ['Sommer', 6, 12], autumn: ['Herbst', 9, 22], halloween: ['Halloween', 9, 31], winter: ['Winter', 0, 20], christmas: ['Weihnachten', 11, 20], eve: ['Silvester', 11, 31, [23, 59, 40]] };   // month, day, and the time from which it is played
+const SEASONS = { today: ['heute'], spring: ['Frühling', 3, 14], summer: ['Sommer', 6, 12], autumn: ['Herbst', 9, 22], halloween: ['Halloween', 9, 31], winter: ['Winter', 0, 20], christmas: ['Weihnachten', 11, 20], eve: ['Silvester', 11, 31, [23, 59, 40]] };   // month, day, and the time from which it is played
 const WEATHERS = {
   outside: ['wie draußen'],
   sun: ['Sonne', { rain: 0, humidity: 55, wind: 2.5, cover: 0 }],

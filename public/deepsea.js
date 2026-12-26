@@ -15,6 +15,8 @@ export const DEEPSEA = {
     arms: { layer: 'depths', takes: 36, paint: paintArms, place: room(16) },
     whales: { layer: 'depths', takes: 46, paint: paintWhales, place: room(20) },
     seahorses: { layer: 'depths', takes: 34, paint: paintSeahorses, place: room(16) },
+    bedtime: { layer: 'depths', takes: 46, paint: paintBedtime, place: room(16) },
+    hiccup: { layer: 'depths', takes: 40, paint: paintHiccup, place: room(16) },
     wreck: { layer: 'depths', takes: 48, paint: paintWreck, place: ({ open, deep }) => open >= 14 && deep >= KEEL + 13 ? 0 : null },
   },
 };
@@ -187,3 +189,59 @@ function paintWreck(p, scene, { time, takes }) {
   range(10, i => p.faded(0.55, () => p.rect(x + 6 + chance(i, 871) * 44 + Math.sin(clock + i) * 3, y - 14 + chance(i, 872) * 26 + Math.sin(clock * 1.4 + i) * 2, 2, 1, eerie)));
   p.rect(x + 30, y - 2, 1, 2, tone(STEEL)), bubbles(p, scene, x + 20, y, time % 6, 5, 0.4, 7);
 }
+
+/* ---------- Good night ---------- */
+
+const ANGLER = ['......dddd.......', '...ddbbbbbdd.....', 't.dbbbbbbbbbbd...', 'ttbbbbbbbbgwwgbd.', 'ttbbbbbbbbgwkgbbb', 'ttbbbbbbbbbggbbbb', 't.bbbbbbbbbbbbbb.', '..dbbbbbbbwrwrwr.', '...dbbbbbbrrrrr..', '....ddbbbbbwbw...', '......dddd.......'];
+const LISTENERS = [[255, 170, 90], [250, 214, 80], [150, 226, 240], [255, 150, 190], [170, 226, 130]];
+
+/** An anglerfish has everything that is needed for it: glasses, a book and its own reading lamp. One of the little ones always wants to hear one more. */
+function paintBedtime(p, scene, { time, takes }) {
+  const { clock } = scene, comes = ramp(time, 0, 6), leaves = ramp(time, 38, takes), [west, east] = EVERYWHERE(scene), from = Math.max(west, 60) - 24, x = Math.round(from + (164 - from) * comes + (Math.min(east, 330) + 10 - 164) * leaves), y = Math.round(Math.max(level(scene, 0.45, 12), EDGE + 10) + Math.sin(clock * 0.8) * 1.4);
+  const lamp = clamp(1 - ramp(time, 25, 26.4) + ramp(time, 28.6, 29.4) - ramp(time, 35, 37)), tone = wet(scene, 0.2, 0.25 + lamp * 0.35), reads = time > 6.5 && time < 25 || time > 29.4 && time < 35, page = reads && time % 4 < 0.5, tip = [x + 20, y - 3 + Math.round(Math.sin(clock * 1.7))];
+  p.glow(tip[0], tip[1], 30, lamp * 0.5, [255, 232, 160]);
+  p.sprite(x, y, ANGLER, tinted({ b: [96, 88, 148], d: [66, 60, 112], t: [130, 116, 190], g: GLOW, w: WHITE, k: INK, r: [120, 40, 60] }, tone));
+  p.line(x + 10, y + 1, x + 14, y - 5, tone([66, 60, 112])).line(x + 14, y - 5, tip[0], tip[1] - 1, tone([66, 60, 112])).rect(tip[0] - 1, tip[1] - 1, 3, 3, mix(tone([90, 90, 120]), GLOW, lamp));
+  if (lamp < 0.4) p.rect(x + 11, y + 3, 2, 2, tone([96, 88, 148]));
+  if (comes === 1 && !leaves) p.rect(x + 17, y + 8, 4, 4, tone([190, 70, 70])).rect(x + 21, y + 8, 4, 4, tone([190, 70, 70])).rect(x + 18, y + 7, 3, 4, tone(WHITE)).rect(x + 21, y + 7, page ? 1 : 3, 4, tone([244, 236, 214])), page && p.line(x + 21, y + 10, x + 23, y + 5, tone(WHITE));
+  // One after the other falls asleep and sinks a little
+  LISTENERS.forEach((colour, i) => {
+    const here = ramp(time, 3 + i * 0.7, 7 + i * 0.7), nods = 12 + i * 3, wakes = i === 4 && time > 26.6 && time < 34.4, sleeps = time > nods && !wakes, gone = ramp(time, 41, takes), drowsy = sleeps ? Math.min(2, (time - nods) * 0.7) : 0;
+    const fx = Math.round(196 + i * 9 + (1 - here) * (Math.min(east, 330) - 190)), fy = Math.round(y + 3 + (i % 2) * 5 + drowsy + Math.sin(clock * (sleeps ? 0.9 : 2.2) + i) * (sleeps ? 0.6 : 1) - (wakes ? Math.abs(Math.sin(clock * 6)) * 3 : 0)), body = tone(colour);
+    if (!here) return;
+    p.faded(1 - gone, () => {
+      p.rect(fx, fy, 5, 3, body).rect(fx + 1, fy - 1, 3, 1, body).rect(fx + 5, fy - 1 + Math.floor(clock * (sleeps ? 1 : 4) + i) % 2, 1, 4, tone(mix(colour, INK, 0.25))).dot(fx + 1, fy + 1, sleeps ? tone(mix(colour, INK, 0.45)) : INK);
+      if (!sleeps) p.dot(fx + 1, fy, WHITE);
+      else { const age = (clock * 0.4 + i * 0.3) % 1; p.faded((1 - age) * clamp(age * 6), () => p.sprite(Math.round(fx + 1 + age * 5), Math.round(fy - 5 - age * 8), ['zzz', '.z.', 'zzz'], { z: [214, 226, 255] })); }
+    });
+  });
+  love(p, x + 14, y - 8, time - 36);
+}
+
+const HICS = [6, 9.4, 12.4, 15], SCARE = 20, CAUGHT = [27, 29.4, 31.6];
+
+/** With every hiccup it blows itself up. A good fright helps, only where does the hiccup go then? */
+function paintHiccup(p, scene, { time, takes }) {
+  const { clock, open } = scene, [west, east] = EVERYWHERE(scene), tone = wet(scene, 0.12, 0.4), swims = ramp(time, 0, 4.6), leaves = ramp(time, 35, takes), from = Math.max(west, 60) - 12, x = Math.round(from + (196 - from) * swims + (Math.min(east, 330) + 14 - 196) * leaves), y = Math.round(level(scene, 0.5, 14) + 6 + Math.sin(clock * 1.2) * 1.2);
+  const swells = hics => hics.reduce((most, at) => { const age = time - at; return Math.max(most, age > 0 && age < 1.6 ? Math.min(1, age * 9) * (1 - ramp(age, 0.5, 1.6)) : 0); }, 0), fright = ramp(time, SCARE, SCARE + 0.3) * (1 - ramp(time, SCARE + 1.6, SCARE + 3.4)), full = Math.max(swells(HICS), fright), radius = Math.round(4 + full * Math.min(6, open / 2 - 5)), [body, light, dark] = [[250, 206, 92], [255, 236, 170], [206, 140, 60]].map(tone);
+  // Whoever swims beside it has to give way
+  range(6, i => {
+    const side = i % 2 ? 1 : -1, here = ramp(time, 2 + i * 0.4, 6) * (1 - ramp(time, SCARE - 2.6, SCARE - 0.6) + ramp(time, 25, 27)) * (1 - ramp(time, 34, 37)), fx = x + side * (11 + (i >> 1) * 6 + full * 12 + (1 - here) * 90), fy = y - 5 + (i * 5) % 11 + Math.sin(clock * 2 + i) * 1.2 + full * (i % 3 - 1) * 4;
+    if (here > 0 && fy > EDGE + 2) p.faded(clamp(here * 3), () => facing(p, Math.round(fx) - 2, Math.round(fy), 4, here < 0.95 ? side > 0 : side < 0).sprite(0, 0, ['t.o.', 'tooo', 't.o.'], tinted({ o: SHY[i % 3], t: mix(SHY[i % 3], INK, 0.3) }, tone)));
+  });
+  p.blob(x, y, radius, [light, body, dark]).rect(x - radius + 2, y + (radius >> 1), radius * 2 - 3, Math.max(1, radius >> 2), tone([255, 250, 232]));
+  if (full > 0.3) range(12, i => { const angle = i * Math.PI / 6 + 0.2; p.rect(x + Math.cos(angle) * (radius + 1), y + Math.sin(angle) * (radius + 1), 1, 1, dark).dot(x + Math.cos(angle) * (radius + 2), y + Math.sin(angle) * (radius + 2), dark); });
+  p.rect(x - radius - 3, y - 1 + Math.floor(clock * 5) % 2, 3, 2, dark).rect(x + 1, y - 2, 2, 2, WHITE).rect(x + 4, y - 2, 2, 2, WHITE).dot(x + 2, y - (full > 0.4 ? 2 : 1), INK).dot(x + 5, y - (full > 0.4 ? 2 : 1), INK).rect(x + 3, y + 1, 2, full > 0.4 ? 2 : 1, tone([150, 60, 60]));
+  for (const at of HICS) bubbles(p, scene, x + 5, y - 2, time - at, 4, 0.12, 9);
+  // Boo! And then it is his turn
+  const near = ramp(time, SCARE - 3, SCARE), off = ramp(time, 33, 38), hic = swells(CAUGHT), sx = Math.round(x + 60 + (1 - near) * (east - x) - near * 46 + fright * 0 + ramp(time, SCARE + 2, SCARE + 4) * 14 + off * (east - x - 20)), sy = Math.round(y - 4 - hic * 5 + Math.sin(clock * 1.4));
+  if (near && off < 1) {
+    const { sprite, rect } = facing(p, sx, Math.max(EDGE + 2, sy), 20, off > 0);
+    sprite(0, 0, SHARK, tinted({ s: [112, 130, 156], w: [214, 222, 230], k: INK, r: time > SCARE - 0.6 && time < SCARE + 1.8 || hic > 0.3 ? [150, 50, 60] : [214, 222, 230] }, tone));
+    if (time > SCARE + 3) rect(15, 3, 3, 1, tone([112, 130, 156])), rect(16, 4, 1, 1, WHITE);
+    for (const at of CAUGHT) bubbles(p, scene, sx, sy, time - at, 5, 0.1, 10);
+  }
+  // Now somebody else has something to laugh about
+  if (time > CAUGHT[0] + 0.6 && time < 34) range(3, i => p.faded(clamp(Math.sin(clock * 8 + i * 2)), () => p.rect(x - 4 + i * 4, y - radius - 4, 1, 2, GLOW)));
+}
+const SHY = [[255, 150, 90], [140, 214, 236], [240, 130, 180]];

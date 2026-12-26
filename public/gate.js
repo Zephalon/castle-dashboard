@@ -60,9 +60,9 @@ export function gateShow(scene) {
 }
 
 export function paintGate(p, scene) {
-  const { state, tick, since } = scene, { x, y, width, height } = GATE, works = since.pihole !== undefined, inside = works ? mix(GLOW, scene.colours.shade, 0.35 * (1 - shine(state))) : INK;
+  const { state, tick, since } = scene, { x, y, width, height } = GATE, works = since.pihole !== undefined, low = state.asleep * 0.72, inside = works ? mix(GLOW, scene.colours.shade, Math.max(low, 0.35 * (1 - shine(state)))) : INK, bright = colour => mix(colour, scene.colours.shade, low);
   p.rect(x + 3, y - 1, width - 6, 1, inside).rect(x + 1, y, width - 2, 1, inside).rect(x, y + 1, width, height - 1, inside);
-  if (works) p.rect(x + 2, y + height - 6, width - 4, 6, BRIGHT).rect(x + 4, y + height - 9, width - 8, 3, mix(GLOW, BRIGHT, 0.5));
+  if (works) p.rect(x + 2, y + height - 6, width - 4, 6, bright(BRIGHT)).rect(x + 4, y + height - 9, width - 8, 3, bright(mix(GLOW, BRIGHT, 0.5)));
   const rattles = scene.touch.since('gate') < 1.6, target = scene.gate?.open ? 1 : rattles ? height : scene.visitors.bars() ?? Math.round(height * state.blocked / 100);
   if (rattles || tick % 2 === 0) scene.portcullis += Math.sign(target - scene.portcullis);
   range(scene.portcullis, row => range(width, column => {

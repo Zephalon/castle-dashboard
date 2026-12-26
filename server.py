@@ -30,11 +30,12 @@ try:
 except FileNotFoundError:
     sys.exit("config.json is missing. Copy config.example.json and fill in your own values.")
 SERVICES, ROOMS, SOURCE = CONFIG["services"], CONFIG["rooms"], CONFIG["sources"]
-BACKUP_STATUS = Path("/status/backup.json")
+STATUS = Path("/status")   # small files the host writes about its own jobs
 NAS = Path(SOURCE["nas"]) if SOURCE.get("nas") else None   # where the NAS is mounted, if there is one
 TLS = Path("/tls")   # server.crt, server.key and the public castle-ca.crt, made by /etc/cron.monthly/castle-cert
 TIMEOUT = 4          # seconds per source
 REFRESH = 10         # seconds between two refreshes while somebody is watching
+COUNTED = 300        # seconds after which a count of the containers is too old
 IDLE_AFTER = 60      # stop refreshing when nobody has asked for this long
 NAS_PAUSE = 86400    # seconds between two questions to the NAS, its disk shall sleep
 NAS_RETRY = 3600     # the same as long as it has not answered
@@ -126,8 +127,9 @@ def climate():
 
 
 def low_batteries():
-    # Node-RED forgets all devices on a restart, battery devices report rarely: remember the last known level
-    levels = {name: device.get("battery") for name, device in node_red("zigbee_devices").items()}
+    # Node-RED forgets all devices on a restart, battery devices report rarely: remember the last known level.
+    # Devices that are gone leave an empty text behind.
+    levels = {name: device.get("battery") for name, device in node_red("zigbee_devices").items() if device}
     BATTERIES.update({name: level for name, level in levels.items() if level is not None})
     return sum(level <= 20 for level in BATTERIES.values())
 
@@ -171,11 +173,23 @@ def host():
     }
 
 
+def report(name):
+    return json.loads((STATUS / f"{name}.json").read_text())
+
+
 def backup():
-    return json.loads(BACKUP_STATUS.read_text())
+    return report("backup")
 
 
-SOURCES = (pihole, rooms, energy, climate, low_batteries, host, nas, backup)
+def containers():
+    """How many there are, how many of them run and how many are ill, counted by tools/containers.sh."""
+    if not (STATUS / "containers.json").exists():
+        return None
+    counts = report("containers")
+    return counts if time.time() - counts["time"] < COUNTED else None
+
+
+SOURCES = (pihole, rooms, energy, climate, low_batteries, host, nas, backup, containers)
 
 
 class State:

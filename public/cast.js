@@ -1,7 +1,7 @@
 // Characters and tricks that several shows share: pupils, guards, ghosts, the flying car, the cock and everything that sparkles.
 // Nothing here needs another file before the first picture, so every show can fetch from here.
 import { GLOW, INK, Painter, WHITE, chance, facing, mix, puff, range, tinted } from './pixels.js';
-import { SKIN } from './village.js';
+import { SKIN, WALKING } from './village.js';
 import { FLOOR, GUARD, UNIFORM } from './watch.js';
 
 export const GOLD = [246, 196, 74], RED = [208, 62, 46], STEEL = [186, 192, 208], WOOD = [150, 100, 62], ROBE = [62, 56, 92], SOOT = [58, 52, 60], PALE = [226, 226, 236];
@@ -109,6 +109,24 @@ export function guard(p, scene, { x, down = 0, right = true, walks = false }, { 
   if (flat) return void p.rect(left - 2, FLOOR - 3, 6, 3, colours.b).rect(left + 4, FLOOR - 3, 3, 2, colours.f).rect(left + 7, FLOOR - 3, 1, 3, bare ? colours.k : colours.h).rect(left - 4, FLOOR - 1, 2, 1, dim(INK));
   const rows = GUARD.map(row => bare ? row.replace(/h/g, 'k') : row);
   facing(p, left, y, 5, right).sprite(0, walks ? Math.floor(scene.clock * 5) % 2 : 0, rows, colours);
+}
+
+const PURPLE = [150, 62, 116], SEATED = ['.y.y..', '.yyy..', '.hhh..', '.hff..', '.dddd.', 'dddddf', '.ddddd', '..dddd', '....dd'];
+/** The queen, `who` comes from `guest()`. `sits` on a bench with her feet on the floor. */
+export function queen(p, scene, who, { sits, ...how } = {}) {
+  const dim = scene.dim(0, 0.35), { x, down = 0, right = true } = who;
+  if (sits) return void facing(p, Math.round(x), FLOOR - 9, 6, right).sprite(0, 0, SEATED, tinted({ y: GOLD, h: HAIR[1], f: SKIN, d: PURPLE }, dim));
+  chap(p, scene, who, { hair: HAIR[1], coat: PURPLE, trousers: PURPLE, ...how });
+  facing(p, Math.round(x), FLOOR - 9 + down - (how.lift ?? 0), 5, right).sprite(0, 0, ['.y.y', '.yyy'], { y: dim(GOLD) });
+}
+
+/** One of the two royal children, their crowns are still a little too large. */
+export function royal(p, scene, { x, down = 0, right = true, walks = false }, i, { lift = 0, aims, struck } = {}) {
+  const dim = scene.dim(0, 0.35), coat = dim([[70, 116, 196], [226, 110, 150]][i]), { sprite, rect } = facing(p, Math.round(x), Math.round(FLOOR - 6 + down - lift), 4, right);
+  sprite(0, 0, WALKING[walks ? Math.floor(scene.clock * 5 + i) % 2 : 1], { h: dim(HAIR[i ? 3 : 2]), f: dim(SKIN), j: coat, p: i ? coat : dim([58, 60, 88]) });
+  if (struck) rect(1, 0, 3, 3, scene.colours.snow), rect(-2, -2, 4, 1, dim(GOLD));                                            // there it flies
+  else sprite(0, -2, ['y..y', 'yyyy'], { y: dim(GOLD) });
+  if (aims) rect(-1, 0, 1, 2, coat), rect(-1, -1, 2, 1, aims);
 }
 
 /** The cock from dawn.js. */

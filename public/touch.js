@@ -4,9 +4,10 @@ import { EDGE, paintTickle } from './depths.js';
 import { HOME, flight } from './dragon.js';
 import { breathe } from './fire.js';
 import { SPARKS, WOOD, ducksAt } from './guests.js';
-import { berthed } from './angler.js';
+import { aboard, berthed } from './angler.js';
 import { GLOW, INK, WHITE, chance, clamp, facing, mix, puff, ramp, range, tinted } from './pixels.js';
 import { call } from './stages.js';
+import { windfall } from './seasons.js';
 import { MILL } from './town.js';
 import { BELL, COATS, SKIN } from './village.js';
 import { FLOOR } from './watch.js';
@@ -30,12 +31,12 @@ const TARGETS = {
   ducks: { layer: 'front', plane: 'fore', takes: 2, hit: (scene, x, y) => scene.state.guests.ducks && y > WATER + 10 && within(x + scene.left, 0, [ducksAt(scene, scene.clock).stretch[0], 0, 43, 1], 3), words: ['QUAK!', 'QUAK QUAK!', 'NAK NAK!'] },
   boat: { layer: 'front', plane: 'fore', takes: 2, hit(scene, x, y) {
     const { guests: { boat } } = scene.state, [from, to] = boat ? berthed(scene, scene.clock, boat) : [];
-    return boat === 'fishing' && y > WATER - 6 && x + scene.left > from && x + scene.left < to;
+    return boat && aboard(scene) && y > WATER - 6 && x + scene.left > from && x + scene.left < to;
   }, words: ['PSST!', 'LEISE!', 'DIE FISCHE!'] },
   water: { layer: 'front', plane: 'wall', takes: 3, hit: (scene, x, y) => y > WATER, paint: paintWater },
   gate: { layer: 'front', plane: 'wall', takes: 2, still: true, hit: (scene, x, y) => within(x, y, [GATE.x, 133, GATE.width, WATER - 133], 2), },   // the portcullis rattles down, see gate.js
   guard: { layer: 'front', plane: 'wall', takes: 2, still: true, hit: ({ watch: { guard } }, x, y) => within(x, y, [guard.x, FLOOR - 7, 5, 8], 3), words: ['HALT!', 'WER DA?', 'PAROLE?', 'AHA!'] },
-  tree: { layer: 'front', plane: 'hall', takes: 4, still: true, hit: ({ state }, x, y) => state.festive && within(x, y, [TREE.x - 6, TREE.base - TREE.height, 13, TREE.height], 1), paint: paintPresents },
+  tree: { layer: 'front', plane: 'hall', takes: 4, still: true, hit: ({ state }, x, y) => within(x, y, state.festive ? [TREE.x - 6, TREE.base - TREE.height, 13, TREE.height] : [TREE.x - TREE.size, TREE.base - 24, TREE.size * 2, 24], 1), paint: (p, scene, touch) => (scene.state.festive ? paintPresents : paintShaken)(p, scene, touch) },
   wall: { layer: 'front', plane: 'wall', takes: 2, hit: (scene, x, y) => within(x, y, [TERRACE.left, TERRACE.top, TERRACE.right - TERRACE.left, WATER - TERRACE.top]), words: ['HEREIN!', 'WER KLOPFT DA?', 'NIEMAND DA!'] },
   magic: { layer: 'front', plane: 'wall', takes: 2, hit: (scene, x, y) => scene.visitors.here()?.enchant && built(x, y), words: ['UIUIUI!', 'ZAUBEREI!', 'HOKUSPOKUS!'] },
   clock: { layer: 'castle', plane: 'hall', takes: 6, still: true, once: true, hit: (scene, x, y) => within(x, y, [CLOCK.x - 5, CLOCK.y - 5, 11, 18]) },
@@ -121,6 +122,15 @@ function paintWater(p, scene, { x, y, time, turn }) {
     p.within([[-scene.left, -scene.top, scene.width, scene.top + line]], () => facing(p, Math.round(x + side * (3 + jump * 16)) - 3, Math.round(line - Math.sin(jump * Math.PI) * 14), rows[0].length, side > 0).sprite(0, 0, rows, tinted({ s: [255, 164, 58], w: [255, 226, 150], t: [226, 92, 48], k: INK }, dim)));
   }
   splash(p, scene, x + side * 3, line, time - 0.6), splash(p, scene, x + side * 19, line, time - 1.7);
+}
+
+/** Whatever hangs in the cherry tree comes down. */
+function paintShaken(p, scene, { time, takes, turn }) {
+  const tones = windfall(scene.state).map(scene.dim(0, 0.2));
+  range(26, i => {
+    const age = time - chance(i, turn) * 1.2, floor = TREE.base - (i % 3 ? 0 : 1), row = TREE.base - 22 + chance(i, 883) * 14 + age * age * 9;
+    if (age > 0) p.faded(takes - time, () => p.dot(TREE.x + (chance(i, 884) - 0.5) * 20 + Math.sin(age * 5 + i) * Math.min(1, age * 2), Math.min(floor, row), tones[i % tones.length]));
+  });
 }
 
 /** Under the Christmas tree it glitters, and a present drops down. */

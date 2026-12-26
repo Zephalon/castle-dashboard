@@ -93,14 +93,14 @@ function paintPanes(p, scene, over) {
   if (state.night <= 0.3 || over) return;
   const evening = state.village.hour + (state.village.hour < 12 ? 24 : 0);
   panes.forEach(([x, y, height], i) => {
-    const asleep = evening > 21.5 + chance(i, 1) * 3.5 && evening < 29 + chance(i, 2) * 2.5;
-    if (!asleep || chance(Math.floor(clock / 420), i) < 0.03) p.rect(x, y, 1, height, light).glow(x, y + 1, 5, 0.22 * state.night);
+    const asleep = evening > 21 + chance(i, 1) * 2.3 && evening < 29 + chance(i, 2) * 2.5 || state.asleep > 0.9;
+    if (!asleep || chance(Math.floor(clock / 420), i) < 0.01) p.rect(x, y, 1, height, light).glow(x, y + 1, 5, 0.22 * state.night);
   });
 }
 
-/** Lamps along the bank, they go out at midnight. */
+/** Lamps along the bank, they go out when everybody sleeps. */
 function paintStreet(p, scene, over) {
-  const { state } = scene, dim = scene.distant(0.5, 0.35), { hour } = state.village, on = shine(state) > 0.5 && !over && hour > 5;
+  const { state } = scene, dim = scene.distant(0.5, 0.35), on = shine(state) > 0.5 && !over;
   for (const x of STREET) {
     const top = ground(x) - 9;
     p.rect(x, top, 1, 10, dim([74, 70, 88])).rect(x - 1, top - 1, 3, 1, dim([74, 70, 88])).dot(x, top, on ? [255, 236, 178] : dim([150, 146, 150]));
@@ -128,7 +128,7 @@ function paintSmoke(p, scene) {
 /** Fairy lights on every roof, some of them in many colours, and a star on the church. */
 function paintGarland(p, scene) {
   const { clock, state, village: { eaves } } = scene, hazy = scene.hazy(0.55), [light, bright] = [GLOW, [255, 236, 178]].map(hazy);
-  p.faded(0.45 + shine(state) * 0.55, () => eaves.forEach(([x, y, house, row]) => {
+  p.faded((0.45 + shine(state) * 0.55) * (1 - state.asleep), () => eaves.forEach(([x, y, house, row]) => {
     const spark = chance(Math.floor(clock * 0.8 + row * 0.37), house + row);
     if (spark > 0.15) p.dot(x, y, house % 2 ? hazy(bulb(scene, row + house)) : spark > 0.6 ? bright : light);
   }));

@@ -115,7 +115,7 @@ function paintSeal(p, scene, { turn, x: start, time, takes }) {
 
 /* ---------- Banks and hills ---------- */
 
-const HARE = { run: [['......bb.', '....bb...', '...bbbk..', 'wbbbbbb..', 'bbbbb....', 'b....b...'], ['......bb.', '....bb...', '...bbbk..', 'wbbbbbb..', '.bbbbb...', '..b.b....']], sit: ['...b.b.', '...b.b.', '...bbb.', '...bkbb', '.bbbb..', 'wbbbb..', '.bb.bb.'], out: ['.........', '.........', 'w........', 'bbbbbb.bb', 'bbbbbkbb.', '.b..b....'] };
+export const HARE = { run: [['......bb.', '....bb...', '...bbbk..', 'wbbbbbb..', 'bbbbb....', 'b....b...'], ['......bb.', '....bb...', '...bbbk..', 'wbbbbbb..', '.bbbbb...', '..b.b....']], sit: ['...b.b.', '...b.b.', '...bbb.', '...bkbb', '.bbbb..', 'wbbbb..', '.bb.bb.'], out: ['.........', '.........', 'w........', 'bbbbbb.bb', 'bbbbbkbb.', '.b..b....'] };
 const HEDGEHOG = ['.hhhh..', 'hhhhhf.', 'hhhhfkf', 'hhhffff', '.f..f..'];
 
 /** They race through the garden, but wherever the hare arrives, the hedgehog is already there. */

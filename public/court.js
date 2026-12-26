@@ -5,7 +5,7 @@ import { FLOOR, UNIFORM, paintUmbrella, raid } from './watch.js';
 
 // Seconds, `every` is [usually, on the children's page]
 const AUDIENCE = { every: [700, 110], stays: 17, pace: 3.2, door: 1.2 }, POST = { every: [600, 100], climbs: 2, looks: 16, walks: 5 };
-const WAY = { left: [162, 180], right: 240 };          // where the king stops, on the left without and with the Christmas tree
+const WAY = { left: 154, right: 240 };                 // where the king stops, on the left beyond the tree
 const SPOTS = [KEEP.x - 6, KEEP.x + 6];                // where the lookout stands
 
 const CLOAK = ['....gjg', '....ggg', '....hff', '..rwww.', '..rrwbg', '.rrrbb.'];
@@ -18,7 +18,7 @@ const LOOKS = [...HELMET, '.hfgggk', 'bbbs...', ...COAT], RESTS = [...HELMET, '.
 /** Where is the king? He goes out, waves to his people and walks back. Not while there is a thief about. */
 export function audience(scene) {
   const { stays, pace, door } = AUDIENCE, every = scene.interval(AUDIENCE), turn = Math.floor(scene.clock / every), time = scene.clock % every, begin = turn * every;
-  const right = chance(turn, 51) < 0.6, from = DOORS[right ? 1 : 0], way = Math.abs((right ? WAY.right : WAY.left[scene.state.festive ? 1 : 0]) - from), walk = way / pace, end = 2 * (door + walk) + stays;
+  const right = chance(turn, 51) < 0.6, from = DOORS[right ? 1 : 0], way = Math.abs((right ? WAY.right : WAY.left) - from), walk = way / pace, end = 2 * (door + walk) + stays;
   if (time > end || !scene.comes('king', turn) || raid(scene, begin - 20, begin + end)) return null;
   const there = clamp((time - door) / walk), back = clamp((time - door - walk - stays) / walk), gone = (there - back) * way, waits = there === 1 && !back;
   return {

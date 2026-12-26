@@ -1,6 +1,6 @@
 // The land around the castle: hills with their fields, woods, and a village that has grown over the centuries.
 // Everything has its fixed place counted from the castle, so a wider window only shows more of it.
-import { bayer, chance, clamp, mix, range } from './pixels.js';
+import { bayer, chance, mix, range } from './pixels.js';
 import { paintTree } from './seasons.js';
 
 export const WATER = 160;
@@ -27,6 +27,9 @@ function field(c, x, deep, salt) {
   return pick < 0.3 ? c.crops[Math.floor((x + deep * 2) / 2) % 2 && deep > 3 ? 1 : 0] : pick < 0.5 ? c.crops[2] : pick < 0.72 ? c.crops[3] : null;
 }
 
+/** Trees on the far hill: column, size, kind. */
+export const REMOTE = [[22, 3, 2], [27, 4, 0], [47, 3, 3], [118, 3, 0], [276, 3, 1], [329, 3, 3], [333, 4, 3], [365, 3, 2], [371, 4, 1], [-30, 4, 3], [-24, 3, 3], [430, 4, 0], [437, 3, 3]];
+
 export function drawHills(p, c, from, to) {
   for (let x = from; x < to; x++) {
     [[crest(x), c.far, 1, 0.34], [near(x), c.near, 2, 0.5]].forEach(([top, [light, base], salt, share]) => {
@@ -45,7 +48,7 @@ export function drawHills(p, c, from, to) {
     p.rect(x, y, way < 0.4 ? 2 : 1, 1, c.lane);
   });
   lane(100, 150, 58, 9), lane(306, 150, MILL.x + 1, 11), lane(30, 150, -40, 12), lane(384, 150, 440, 12);
-  for (const [x, size, kind] of [[22, 3, 2], [27, 4, 0], [47, 3, 3], [118, 3, 0], [276, 3, 1], [329, 3, 3], [333, 4, 3], [365, 3, 2], [371, 4, 1], [-30, 4, 3], [-24, 3, 3], [430, 4, 0], [437, 3, 3]]) paintTree(p, c, x, crest(x) + 3, size, kind, c.remote);
+  for (const [x, size, kind] of REMOTE) paintTree(p, c, x, crest(x) + 3, size, kind, c.remote);
 }
 
 /** Ridge with small groups of trees between the railway and the town. */

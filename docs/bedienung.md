@@ -14,6 +14,7 @@ Das Feld mit der Nummer eines Dienstes ist zugleich sein Lämpchen, in der Leist
 
 ![Unterwegs: fünf Dienste nicht erreichbar, einer offline](unterwegs.png)
 
+- Unter vier Diensten steht statt der Beschreibung ein aktueller Wert: wie viele Container laufen oder krank sind (Portainer), wie viel Strom das Haus gerade aus dem Netz bezieht, bei Einspeisung mit Minus (Energy-Dashboard), wie voll die Batterie ist und wie viel Pi-hole blockt. Zigbee2MQTT meldet sich nur bei schwachen Batterien.
 - Im Titel des Tabs steht, wie viele Dienste gerade nicht laufen, zum Beispiel „castle (1 offline)“.
 - Ob ein Dienst läuft, meldet der Server. Ob dieses Gerät ihn erreicht, fragt der Browser selbst nach (`public/reach.js`): alle zwei Minuten, solange etwas fehlt alle 30 Sekunden, und sofort, wenn sich das Netz ändert.
 - Über `https://` darf der Browser keine `http://`-Adressen abfragen. Für solche Dienste zählt dort nur die Meldung des Servers.
@@ -34,7 +35,7 @@ Fast alles im Bild antwortet auf Finger oder Maus, auf der Startseite und im Kin
 
 ![Neun Antworten auf Antippen: Fenster, Tor, Fluss, Drache, Sonne, Mond, Fenster um Mitternacht, Hügel bei Frost und Eis](antippen.png)
 
-- Schloss: Fenster schalten für zwei Minuten ihr Licht um, und jemand winkt. Aus Dächern und Mauern fliegen Tauben auf, das Fallgitter am Tor rasselt, der Wachmann ruft. Ein Tipp auf die Uhr holt den Kuckuck heraus.
+- Schloss: Fenster schalten für zwei Minuten ihr Licht um, und jemand winkt. Aus Dächern und Mauern fliegen Tauben auf, das Fallgitter am Tor rasselt, der Wachmann ruft. Ein Tipp auf die Uhr holt den Kuckuck heraus. Aus dem Baum auf der Terrasse rieselt es je nach Jahreszeit Blütenblätter, Kirschen, Laub oder Schnee.
 - Fluss: Ringe und Spritzer, manchmal springt ein Goldfisch. Auf dem Eis knackt es.
 - Unter Wasser: Blasen steigen auf, und die Fische nehmen Reißaus.
 - Land: Die Kirche läutet, die Mühle dreht sich schneller, auf den Hügeln wachsen Blumen oder bei Frost ein Schneemann, der Drache niest, die Berge antworten.

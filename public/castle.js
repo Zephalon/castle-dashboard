@@ -1,6 +1,6 @@
 // The static drawing: the castle with its terrace, and the shades of everything around it. Every service lives in one part of the building.
-import { Layer, WHITE, bayer, chance, clamp, mix, random, range } from './pixels.js';
-import { paintPennants, paintBoxes, paintTerrace, paintTree, paintVine } from './seasons.js';
+import { Layer, WHITE, chance, clamp, mix, random, range } from './pixels.js';
+import { CHERRIES, CHERRY, paintCherryTree, paintPennants, paintBoxes, paintTerrace, paintTree, paintVine } from './seasons.js';
 import { light } from './sky.js';
 import { WATER, drawBank, drawGround, drawHills, drawMill, drawReeds, drawTown } from './town.js';
 export { WATER, crest, near, track } from './town.js';
@@ -27,10 +27,10 @@ export const DOORS = [192, 208];                      // onto the terrace, besid
 export const KEEP = { x: 184, y: 58, half: 7 };       // its battlements
 export const CHIMNEY = [153, 90];
 export const SPIRES = { zigbee: [265, 44], flag: [184, 30] };
-export const TREE = { x: 166, base: 141, height: 17 };
+export const TREE = { x: 166, base: 141, height: 17, size: 9 }, BENCH = { x: 171, wide: 9 };       // in Advent a fir so high, otherwise a cherry tree with a crown of that size, and the bench below it
 export const LAMPS = [122, 146, 170, 230, 254, 278];   // on the wall of the terrace
 const VINES = { tower: [[126, 142, 46, 9]], wall: [[113, 160, 17, 10], [181, 160, 15, 7], [287, 160, 18, 9], [262, 160, 12, 8]] };   // root, base, height, width
-const FLANK = [[101, 158, 9, 0], [300, 158, 9, 1]];     // the great trees beside the terrace
+export const FLANK = [[101, 158, 9, 0], [300, 158, 9, 1]];     // the great trees beside the terrace
 export const PANELS = range(10, i => [218 + (i % 5) * 6 + (i < 5 ? 0 : 2), i < 5 ? 100 : 105]);
 
 /** Share of white on roofs, hills and leaves and thickness of the snow: none, winter, hard frost. */
@@ -50,9 +50,10 @@ export function shades({ colours: natural, frost, cover: clouds, season, mountai
   const veiled = (share, tones) => tones.map(tone => mix(tone, air, veil * share));
   const outside = colour => colour.map((value, i) => value * sun.far[i]), three = colour => [mix(colour, outside(WHITE), 0.2), colour, mix(colour, black, 0.36)];
   // Leaves of three kinds of trees and of the fir, by season
-  const foliage = [...season.foliage.map(colour => mix(tree, outside(colour), 0.3 + season.leaves * 0.6)), mix(tree, outside([50, 104, 76]), 0.6)].map(colour => mix(colour, snow, cover.leaves * 0.5));
-  const planted = (share, haze) => ({
-    tones: foliage.map(colour => veiled(haze, three(mix(colour, colours.hill1, share)))),
+  const pink = CHERRY.map(colour => mix(tree, outside(colour), 0.92)), leafy = season.foliage.map(colour => mix(tree, outside(colour), 0.3 + season.leaves * 0.6)).map((colour, i) => i < 2 ? mix(colour, pink[i], season.cherry) : colour);
+  const foliage = [...leafy, mix(tree, outside([50, 104, 76]), 0.6)].map(colour => mix(colour, snow, cover.leaves * 0.5));
+  const planted = (share, haze, kinds = foliage) => ({
+    tones: kinds.map(colour => veiled(haze, three(mix(colour, colours.hill1, share)))),
     bark: veiled(haze, [mix(outside([104, 78, 66]), colours.hill1, share)])[0],
     bloom: veiled(haze, BLOOM.map(colour => mix(outside(colour), colours.hill1, share * 0.8))),
     season,
@@ -77,6 +78,8 @@ export function shades({ colours: natural, frost, cover: clouds, season, mountai
     ridge: veiled(0.45, [mix(colours.hill1, colours.hill0, 0.25), mix(colours.hill1, tree, 0.2)]),
     rail: veiled(0.5, [mix(colours.hill1, black, 0.24)])[0],
     ...planted(0, 0.1), garden: planted(0.2, 0.35), grove: planted(0.38, 0.45), remote: planted(0.55, 0.6),
+    sakura: { near: planted(0, 0.1, pink), garden: planted(0.12, 0.3, pink), remote: planted(0.4, 0.5, pink) },   // whatever the calendar says, see blossom.js
+    cherries: CHERRIES.map(outside),
     crops: [season.crop, mix(season.crop, black, 0.16), mix(season.crop, season.foliage[0], 0.6), season.foliage[2]].map(field), hedge: mix(tree, colours.hill1, 0.35), fields: (1 - veil) * (1 - cover.hill * 0.9) * (0.45 + daylight * 0.55),
     lane: veiled(0.5, [mix(colours.hill1, field([222, 202, 160]), 0.4)])[0],
     turf: veiled(0.3, [mix(grass, colours.hill1, 0.25), mix(grass, colours.hill1, 0.12)].map(colour => mix(colour, snow, cover.hill))),
@@ -337,8 +340,13 @@ export function* drawLand({ hills: back, land, bank, towers, hall: house, corner
   part(gable, list);
   shadows(p, c);
   if (c.season.summer) paintPennants(p, HOOKS.pennants, tone => dimmed(c, tone));
+  // Behind the crown and the bench nobody can see whether there is light
+  const { x: middle, base, height, size } = TREE, hides = ({ x, y }) => festive ? Math.abs(x + 1 - middle) < (y - base + height) * 0.36 && y > base - height + 2 : c.season.leaves > 0.5 || c.season.cherry > 0.5 ? ((x + 1 - middle) / (size + 2)) ** 2 + ((y + 2 - base + 15) / (size + 1)) ** 2 < 1 : false;
+  const shown = list.filter(pane => !hides(pane));
+  list.splice(0, list.length, ...shown);
   // All of this stands at the wall, behind whoever plays on the terrace
   if (festive) part(festiveTree);
+  else part(paintCherryTree);
   if (c.depth) p.sprite(225, 131, SNOWMAN, { w: c.snow, s: mix(c.snow, c.hill1, 0.3), k: c.outline, o: dimmed(c, [240, 140, 60]), r: dimmed(c, [208, 62, 46]) });
   paintTerrace(p, c, tone => dimmed(c, tone));
   if (c.depth) for (const place of [[147, 182, 113], [219, 253, 113]]) icicles(eaves, c, tips, 'hall', ...place);

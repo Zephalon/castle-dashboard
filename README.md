@@ -2,9 +2,17 @@
 
 Startseite für einen Raspberry Pi als lebendiges Pixelbild. Jeder Gebäudeteil des Schlosses steht für einen Dienst im Haus, Himmel, Wetter und Jahreszeit folgen echten Messwerten. Fällt ein Dienst aus, geht in seinem Turm das Licht aus. Vorn schneidet das Bild den Fluss auf wie ein Aquarium, und das Wasser reicht hinter dem Menü bis zum Seitenende.
 
-Langweilig wird es nicht: 144 Ereignisse wechseln sich ab, über und unter Wasser. Zahme kommen oft, die großen Spektakel nur an wenigen Tagen.
+Langweilig wird es nicht: 177 Ereignisse wechseln sich ab, über und unter Wasser. Zahme kommen oft, die großen Spektakel nur an wenigen Tagen.
 
 ![Startseite an einem Sommernachmittag, unter Wasser sucht ein Taucher mit seiner Lampe](docs/sommer.png)
+
+Auf der Terrasse steht immer ein Baum: rosa im Frühling, voller Kirschen im Sommer, bunt im Herbst und als Weihnachtsbaum im Dezember. Ab und zu setzt sich die Königin darunter.
+
+![Große Kirschblüte auf der Terrasse an einem Aprilmorgen](docs/kirschbluete.png)
+
+Nachts schläft das Schloss, und alle Lichter gehen aus.
+
+![Dunkles Schloss um zwei Uhr nachts, nur an den Turmspitzen glimmt es](docs/nacht.png)
 
 | Heiligabend | Gewitter, die Haus-Batterie ist nicht erreichbar |
 |---|---|
@@ -19,6 +27,10 @@ Der Kindermodus kommt ohne Menü aus und zeigt mehr Himmel. Dort passiert mehr, 
 | <img src="docs/handy.png" alt="Startseite auf dem Handy, ein Schwarm schlägt einen Hai in die Flucht" width="260"> | <img src="docs/kindermodus.png" alt="Kindermodus auf dem Handy mit zwei Walen" width="260"> |
 
 Alle Bilder zeigen Beispieldaten.
+
+![Kirschblüte, Königin auf der Bank, Königskinder, Ostereier, Vogelscheuche, Schneemann, Sternsinger](docs/jahreszeiten.png)
+
+![Hundefamilie mit Ballon, Stopptanz und Greifautomat, dazu Gäste aus dem Zuckerland](docs/besuch.png)
 
 ![Zwölf Szenen unter Wasser, vom Taucher bis zum Geisterschiff](docs/unterwasser.png)
 
@@ -65,9 +77,10 @@ Es braucht nur Python ab 3.11, keine weiteren Pakete und keinen Build-Schritt.
          - "443:8443"    # nur mit Zertifikat
        volumes:
          - ./castle-dashboard:/app:ro
-         # optional: Zertifikat, Stand des letzten Backups und das eingebundene NAS
+         # optional: Zertifikat, Stand des letzten Backups, Zählung der Container und das eingebundene NAS
          # - ./startpage-tls:/tls:ro
          # - ./backup.status.json:/status/backup.json:ro
+         # - ./containers.status.json:/status/containers.json:ro
          # - /media:/media:ro,rslave
    ```
 
@@ -92,8 +105,19 @@ Jede Quelle darf fehlen, die Seite lässt den Wert dann einfach weg.
 | Quelle | Erwartete Werte |
 |---|---|
 | Node-RED, globale Variable `sensors` | je Raum `temperature`, dazu `weather` mit `temperature`, `windspeed`, `humidity`, `rain`, `solar_radiation` |
-| Node-RED, globale Variable `battery_data` | `grid_power`, `soc` |
+| Node-RED, globale Variable `battery_data` | `grid_power` in Watt, bei Einspeisung negativ, und `soc` in Prozent |
 | Node-RED, globale Variable `zigbee_devices` | je Gerät `battery` |
 | Pi-hole ab Version 6 | `/api/stats/summary` |
 | `/status/backup.json` | `state` (`ok` oder etwas anderes) und `time` als Unix-Zeit |
+| `/status/containers.json` | `total`, `running`, `ill` und `time`, siehe [Container zählen](#container-zählen). Nach fünf Minuten ohne neue Zählung gilt sie als veraltet. |
 | NAS, Ordner `nas` aus `sources` | Gezeigt wird, wie voll es ist. Dem Container den Ordner darüber geben, also `/media` statt `/media/nas`: Sonst startet er nicht, wenn das NAS gerade aus ist. Gefragt wird nur einmal am Tag und nach einem Neustart des Containers, damit die Platte schlafen kann. Kommt keine Antwort, folgt nach einer Stunde der nächste Versuch. Liegt der Ordner auf der eigenen Platte, ist das NAS nicht eingebunden und der Wert fehlt. |
+
+### Container zählen
+
+Unter dem Link zu Portainer steht, wie viele Container laufen und ob einer krank ist (`unhealthy`, `restarting` oder `dead`). Die Seite selbst bekommt dafür keinen Zugriff auf Docker, denn der käme Root-Rechten gleich. Stattdessen zählt der Host einmal pro Minute und schreibt eine kleine Datei:
+
+```cron
+* * * * * /pfad/zu/castle-dashboard/tools/containers.sh /pfad/zu/containers.status.json
+```
+
+Das Skript einmal von Hand starten, bevor der Container die Datei einbindet. Fehlt sie dann noch, legt Docker an ihrer Stelle einen Ordner an.

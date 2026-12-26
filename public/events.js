@@ -192,6 +192,46 @@ const EVENTS = {
   blocks: ['rare', ({ awake, storm, fog }) => awake && !storm && !fog ? 1 : 0, CHILDREN],
   // Stops at the gate like the pirates, see harbour.js
   steamer: ['regular', ({ open, awake, storm, fog, sunny }) => open && awake && !storm && !fog ? sunny ? 1.4 : 1 : 0],
+  // Cherry blossom, only while the trees really bloom, a picnic and Easter, see blossom.js
+  blossom: ['often', ({ awake, storm, rain, snow, season: { cherry } }) => awake && !storm && (!rain || snow) && cherry > 0.3 ? 1 : 0],
+  picnic: ['often', ({ day, dry, cold, wind, season: { cherry } }) => day && dry && !cold && wind < 8 ? cherry ? 3 : 1 : 0],
+  eggs: ['often', ({ light, storm, easter }) => light && !storm && easter ? 2.5 : 0],
+  queen: ['often', ({ light, storm, dry, snow, wind }) => light && !storm && (dry || snow) && wind < 9 ? 1.2 : 0],
+  royals: ['often', ({ light, storm, dry, wind, frost }) => light && !storm && dry && wind < 9 && !frost ? 1.5 : 0],       // when it freezes, they throw snowballs
+  // Tales for bedtime, see nursery.js
+  goose: ['often', ({ awake, storm, rain, snow }) => awake && !storm && (!rain || snow) ? 1 : 0],
+  pea: ['often', ({ awake, dusk, evening, dry }) => awake && dusk && evening && dry ? 1.5 : 0],
+  brownies: ['often', ({ awake, dark, evening, rain }) => !dark || rain ? 0 : !awake ? 5 : evening ? 0.6 : 0],              // while everybody sleeps
+  sandman: ['often', ({ dark, dry, alone, evening }) => dark && dry && alone ? evening ? 1.5 : 1 : 0],
+  starkeeper: ['often', ({ dark, dry, stars, wind }) => dark && dry && wind < 8 && stars > 0.3 ? 1.2 : 0],
+  // Only in the cold, see frosty.js
+  snowman: ['often', ({ frost, light, storm, rain, snow }) => frost && light && !storm && (!rain || snow) ? 1.2 : 0],
+  prank: ['often', ({ frost, light, awake, storm, rain, snow }) => frost && awake && !storm && (!rain || snow) ? light ? 1.4 : 0.7 : 0],
+  carolers: ['often', ({ kings, awake, storm, rain, snow }) => kings && awake && !storm && (!rain || snow) ? 2 : 0],
+  floe: ['often', ({ frost, light, storm }) => frost && light && !storm ? 1 : 0],
+  frostwork: ['often', ({ frost, altitude, awake }) => frost && awake && altitude < 3 ? 1.2 : 0],
+  // Mishaps and acrobatics, see pranks.js
+  kitten: ['often', ({ light, dry, wind }) => light && dry && wind < 9 ? 1 : 0],
+  piano: ['regular', ({ day, dry, wind }) => day && dry && wind < 7 ? 1.5 : 0],
+  gargoyles: ['often', ({ rain, snow, awake, clearing }) => !awake || snow ? 0 : rain ? 1.5 : clearing ? 1 : 0],
+  lumberjack: ['often', ({ open, light, storm, frost }) => open && light && !storm && !frost ? 1 : 0],
+  crocodile: ['often', ({ open, light, storm, frost }) => open && light && !storm && !frost ? 1 : 0],
+  unicorn: ['regular', ({ light, storm, fog, clearing }) => !light || storm || fog ? 0 : clearing ? 6 : 1],
+  scarecrow: ['often', ({ season: { month }, light, dry, wind }) => month > 7 && month < 11 && light && dry && wind < 9 ? 1.4 : 0],
+  // Two more below the water line, see deepsea.js
+  bedtime: ['often', ({ dusk, evening }) => dusk && evening ? 2 : 0],
+  hiccup: ['often', ({ awake }) => awake ? 1 : 0],
+  // From the land of candy, see candy.js
+  stretchy: ['regular', ({ awake, dry, wind }) => awake && dry && wind < 9 ? 1.4 : 0],
+  gumdrops: ['regular', ({ awake, dry }) => awake && dry ? 1.4 : 0],
+  icebeard: ['regular', ({ awake, storm, rain, snow, frost }) => !awake || storm || rain && !snow ? 0 : frost ? 2 : 1],
+  bassist: ['regular', ({ dark, dry }) => dark && dry ? 2 : 0],
+  // A family of dogs, see pups.js
+  keepup: ['often', ({ awake, dry, wind }) => awake && dry && wind < 7 ? 0.8 : 0],
+  freezers: ['often', ({ awake, dry }) => awake && dry ? 0.8 : 0],
+  grannies: ['often', ({ awake, storm, rain, snow }) => awake && !storm && (!rain || snow) ? 0.8 : 0],
+  claw: ['often', ({ awake, dry }) => awake && dry ? 0.8 : 0],
+  dreamer: ['often', ({ dark, dry, alone, evening }) => dark && dry && alone ? evening ? 1.5 : 1 : 0],
 };
 
 const REST = [[0, 0.2], [5, 0.2], [6.5, 1], [21, 1], [23, 0.2], [24, 0.2]];   // hour -> how much of all this is left, at night the country sleeps
@@ -210,6 +250,8 @@ export function events(now, mood) {
     alone: !guests.sleigh && !guests.fireworks,                                   // nobody else in the night sky
     eerie: date === 931 || date === 330,                                          // Halloween, Walpurgis Night
     lucky: date === 1131 || date === 1,                                           // turn of the year
+    kings: date > 1126 || date < 7,                                               // three of them go from door to door
+    easter: date > 214 && date < 326,                                             // whenever it is exactly
     awake: hour > 5 && hour < 23,
     evening: hour > 14 && hour < 23,
     morning: hour < 10 && (hour > 5 || altitude > -4),
@@ -223,7 +265,7 @@ export function events(now, mood) {
   return { ...Object.fromEntries(list), bustle: weather.bustle };
 }
 
-const CYCLE = 24, MEMORY = 4;                      // turns after which nobody remembers what has really been on, and cycles after which not even the last ones matter
+const CYCLE = 24, MEMORY = 4, FRESH = 8;           // turns after which nobody remembers what has really been on, cycles after which not even the last ones matter, and how many turns these are
 
 /**
  * Draws lots among events that share one beat: whatever suits the weather, preferably what has not been on for a long time.
@@ -243,10 +285,10 @@ export class Programme {
     const { visits, rest } = this, first = turn - turn % CYCLE, past = new Map();
     if (visits.has(turn)) return visits.get(turn);
     for (let next = first - 2 * rest; next < first; next++) past.set(next, this.order(scene, past, next)[0]);
-    // Only the last two must not come again at once
-    const last = first / CYCLE % MEMORY ? [2, 1].map(ago => this.at(scene, first - ago)?.name) : [];
+    // Only the last ones must not come again so soon. Where nobody remembers them, those who would have been the first to come stay away for a moment
+    const last = first / CYCLE % MEMORY ? range(FRESH, i => [this.at(scene, first - 1 - i)?.name]) : range(2, i => this.order(scene, past, first - 1 - i).slice(0, 8 - i * 4));
     for (let next = first; next <= turn; next++) {
-      if (!visits.has(next)) visits.set(next, this.draw(scene, past, next, next < first + 2 ? last : []));
+      if (!visits.has(next)) visits.set(next, this.draw(scene, past, next, last.slice(0, Math.max(0, last.length - next + first)).flat()));
       past.set(next, visits.get(next)?.name);
     }
     for (const known of visits.keys()) if (known < first - 2 * CYCLE) visits.delete(known);
@@ -264,12 +306,11 @@ export class Programme {
 
   /** Everybody who may come, the winner first. Each one has a lot of its own, so a missing candidate does not change the order of the others. */
   order({ state }, past, turn) {
-    const { names, rest } = this, lots = [];
+    const { names, rest } = this, lots = [], seen = new Map();
     if (chance(turn, 380 + rest) >= state.events.bustle) return lots;           // a turn off, mostly at night
+    for (let ago = rest; ago; ago--) seen.set(past.get(turn - ago), ago);
     for (const name of names) {
-      const { odds, salt, weight, rest: share } = state.events[name], full = rest * share;
-      let age = 1;
-      while (age < full && past.get(turn - age) !== name) age++;
+      const { odds, salt, weight, rest: share } = state.events[name], full = rest * share, age = Math.min(seen.get(name) ?? full, full);
       if (odds && age >= full / 4) lots.push([name, -Math.log(chance(turn, 400 + salt)) / odds / weight / (age / full) ** 2]);
     }
     return lots.sort(([, a], [, b]) => a - b).map(([name]) => name);

@@ -1,13 +1,15 @@
 // Small scenes between the great events: with every beat lots are drawn for the next one. Every place is a stage of its own with one scene at a time, so they never get in each other's way.
-// Odds and weather are in events.js, the scenes on the river, the banks and in the sky in tales.js, everything with fire in flames.js, some more in fables.js and capers.js, those of the morning in dawn.js, the school of magic, the cinema and the ring in wizards.js, films.js and fellows.js.
+// Odds and weather are in events.js, the scenes on the river, the banks and in the sky in tales.js, everything with fire in flames.js, some more in fables.js and capers.js, those of the morning in dawn.js, the school of magic, the cinema and the ring in wizards.js, films.js and fellows.js, spring and the royal family in blossom.js, tales for bedtime in nursery.js, the winter in frosty.js, mishaps in pranks.js, the land of candy in candy.js and the family of dogs in pups.js.
 import { CHIMNEY, TERRACE } from './castle.js';
 import { NOTICE, Programme, loose, on } from './events.js';
 import { SPARKS } from './guests.js';
 import { paintGhost } from './haunted.js';
 import { GLOW, INK, WHITE, chance, clamp, facing, lamp, mix, puff, ramp, range, tinted } from './pixels.js';
-import { COATS, SKIN, WALKING } from './village.js';
+import { COATS, SKIN } from './village.js';
 import { FLOOR } from './watch.js';
 import { BLOCKS } from './blocks.js';
+import { BLOSSOM } from './blossom.js';
+import { CANDY } from './candy.js';
 import { CAPERS } from './capers.js';
 import { DAWN } from './dawn.js';
 import { DEEPSEA } from './deepsea.js';
@@ -15,12 +17,17 @@ import { FABLES } from './fables.js';
 import { FELLOWS } from './fellows.js';
 import { FILMS } from './films.js';
 import { FLAMES } from './flames.js';
+import { FROSTY } from './frosty.js';
+import { NURSERY } from './nursery.js';
+import { PRANKS } from './pranks.js';
+import { PUPS } from './pups.js';
 import { SEABED } from './seabed.js';
 import { ROSE, both, calm, free, love, onstage, shown, sky, stairs, stroll, tune, whole } from './stages.js';
+import { royal } from './cast.js';
 import { TALES } from './tales.js';
 import { WIZARDS } from './wizards.js';
 
-const BEAT = { every: [60, 30], late: 0.3 }, REST = 16;   // seconds [usually, on the children's page] and up to which share of them it may take longer, turns until the same may come again
+const BEAT = { every: [60, 30], late: 0.3 }, REST = 32;   // seconds [usually, on the children's page] and up to which share of them it may take longer, turns until the same may come again
 const HAIR = [92, 62, 48], GOLD = [246, 196, 74], RED = [208, 62, 46], STONE = [150, 154, 168];
 
 /** `takes` are seconds, `place` gives the column or nothing if there is no room, the guard keeps away from whoever `crowds` (all of them need the same room, others name the column where he waits), `also` is a second layer, `plane` says on which plane of the castle they stand (see scene.js), without one, or if somebody `joins` them, its parts move together. At the castle and in the hills everything counts from the corner of the castle, on the river and in the sky from that of the picture. */
@@ -50,7 +57,7 @@ const STAGES = {
   ...TALES,
   depths: { cast: {} },
 };
-for (const [stage, cast] of [FLAMES, FABLES, CAPERS, DAWN, WIZARDS, FILMS, FELLOWS, SEABED, DEEPSEA, BLOCKS].flatMap(Object.entries)) Object.assign(STAGES[stage].cast, cast);
+for (const [stage, cast] of [FLAMES, FABLES, CAPERS, DAWN, WIZARDS, FILMS, FELLOWS, SEABED, DEEPSEA, BLOCKS, BLOSSOM, NURSERY, FROSTY, PRANKS, CANDY, PUPS].flatMap(Object.entries)) Object.assign(STAGES[stage].cast, cast);
 
 const STAGE = Object.fromEntries(Object.entries(STAGES).flatMap(([stage, { cast }]) => Object.keys(cast).map(name => [name, stage]))), LONGEST = Math.max(...Object.values(STAGES).flatMap(({ cast }) => Object.values(cast).map(({ takes }) => takes)));
 
@@ -304,16 +311,13 @@ function paintMusicians(p, scene, { time, takes }) {
   });
 }
 
-/** Two children, not every ball hits. */
+/** The children of the king, not every ball hits. */
 function paintSnowballs(p, scene, { time, takes }) {
-  const { clock, colours } = scene, dim = scene.dim(0, 0.15), throws = 2.1, begin = 6.5, number = Math.floor((time - begin) / throws), share = clamp((time - begin) / throws % 1), playing = time > begin && time < takes - 8;
+  const { colours } = scene, throws = 2.1, begin = 6.5, number = Math.floor((time - begin) / throws), share = clamp((time - begin) / throws % 1), playing = time > begin && time < takes - 8;
   const kids = [stroll(time, takes, 118), stroll(time, takes, 154, 9)], thrower = number % 2 ? 1 : 0, hits = chance(number, 39) < 0.6, high = 8 + chance(number, 40) * 7;
   onstage(p, () => kids.forEach(({ x, walks, right }, i) => {
     const struck = playing && i !== thrower && hits && share > 0.62, aims = playing && i === thrower && share < 0.2, looks = walks ? right : i === 0, ducks = playing && i !== thrower && !hits && share > 0.4 && share < 0.8 ? 2 : 0;
-    const { sprite, rect } = facing(p, Math.round(x), FLOOR - 6 + ducks + stairs(x), 4, looks), coat = COATS[i ? 1 : 0];
-    sprite(0, 0, WALKING[walks ? Math.floor(clock * 5) % 2 : 1], tinted({ h: COATS[i ? 3 : 2], f: SKIN, j: coat, p: [58, 60, 88] }, dim));
-    if (aims) rect(-1, 0, 1, 2, dim(coat)), rect(-1, -1, 2, 1, colours.snow);
-    if (struck) rect(1, 0, 3, 3, colours.snow);
+    royal(p, scene, { x, down: stairs(x) + ducks, right: looks, walks }, i, { aims: aims && colours.snow, struck });
   }));
   if (!playing) return;
   const [a, b] = thrower ? [kids[1].x, kids[0].x] : [kids[0].x, kids[1].x], flight = clamp((share - 0.15) / 0.47), over = hits ? 1 : 1.35, y = FLOOR - 5 - Math.sin(flight * over * Math.PI * 0.86) * high;

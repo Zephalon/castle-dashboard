@@ -26,7 +26,7 @@ export function guests(now, { altitude, wind, rain, storm, fog, frost, busy }) {
   const today = Math.floor((now - now.getTimezoneOffset() * 6e4) / 864e5), open = frost < 2, spring = month > 2 && month < 7;
   const shower = month === 7 && day > 8 && day < 15 || month === 11 && day > 11 && day < 16;   // Perseids, Geminids
   return {
-    boat: open && (!storm && wind < 9 && hour >= 5 && hour < 23 ? 'fishing' : 'moored'),
+    boat: open && (!storm && wind < 9 ? 'fishing' : 'moored'),                                               // he keeps his own hours, see angler.js
     barge: open && !fog,
     ducks: open && !storm && altitude > -3 && (spring ? 'family' : chance(today, 2) < 0.7 && 'friends'),
     balloon: !rain && !fog && wind < 5.5 && altitude > -5 && Math.floor(chance(today, 3) * STRIPES.length) + 1,

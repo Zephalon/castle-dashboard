@@ -13,6 +13,7 @@ import { INK, clamp, css, mix, step } from './pixels.js';
 import { Reach } from './reach.js';
 import { Scene } from './scene.js';
 import { season } from './seasons.js';
+import { asleep, darkened } from './lights.js';
 import { across, cloudCover, moonPhase, palette, sun } from './sky.js';
 import { load } from './source.js';
 import { prowling } from './watch.js';
@@ -166,7 +167,7 @@ function updateScene() {
   }, { leap: !state.updated || calm.matches || !scene.state?.settled, hurry: control.hurry });
   const wet = clamp(falling * 6.7), snow = falling > 0 && flakes > 0.5, frost = rain > 0 && snowy || temperature <= 0 ? 2 : month === 11 || month < 2 ? 1 : 0;
   const night = clamp((-altitude - 5) / 8), low = clamp((13 - altitude) / 6) * clamp((altitude + 2) / 3), dry = !falling && mist < 0.3;
-  const colours = palette(step(altitude, 0.5), step(cover, 0.05), step((1 - flakes) * wet * (0.35 + falling * 0.65), 0.05));
+  const sleep = asleep(now), colours = darkened(palette(step(altitude, 0.5), step(cover, 0.05), step((1 - flakes) * wet * (0.35 + falling * 0.65), 0.05)), sleep);
   // The page goes on with the colour the picture ends with
   for (const [name, colour] of Object.entries({ sky0: colours.sky0, water1: scene.deep && scene.water ? scene.water[2] : colours.water1, shade: mix(colours.sky0, INK, 0.5) })) root.style.setProperty(`--${name}`, css(colour));
   $('meta[name=theme-color]')?.setAttribute('content', css(colours.sky0));     // the bar of the browser or of the phone continues the sky
@@ -175,7 +176,7 @@ function updateScene() {
   root.classList.toggle('frost', frost > 0);
   const mood = {
     now: now.getTime(), place, settled: Boolean(state.updated) && !calm.matches, hurry: control.hurry,
-    colours, cover, altitude, wind: breeze, snow, frost, clearing, night,
+    colours, cover, altitude, wind: breeze, snow, frost, clearing, night, asleep: sleep,
     sunny: altitude > 5 && cover < 0.5,
     rain: falling, flakes, mist, thunder,
     rainbow: rainbow * clamp((altitude - 2) / 3),        // never without the sun, even if the time jumps
@@ -204,9 +205,13 @@ function updateScene() {
 
 /* ---------- Values ---------- */
 
+const watts = value => `${number(value)} W`;
+
 const NOTES = {
   pihole: ({ pihole }) => pihole && `${number(pihole.blocked)} % geblockt`,
   battery: ({ energy }) => known(energy?.soc, v => `${number(v)} % geladen`),
+  energy: ({ energy }) => known(energy?.grid, watts),
+  portainer: ({ containers: all }) => all && (all.ill ? `${all.ill} von ${all.total} nicht gesund` : all.running < all.total ? `${all.running} von ${all.total} laufen` : `${all.total} Container laufen`),
   zigbee: ({ low_batteries: low }) => low ? `${low} ${low > 1 ? 'Batterien' : 'Batterie'} schwach` : null,
 };
 
@@ -253,7 +258,7 @@ function showValues() {
 
   fill('#house', [
     ...Object.entries(rooms ?? {}).map(([id, value]) => [names[id] ?? id, known(value, v => `${number(v, 1)} °C`)]),
-    ['Netzbezug', known(energy?.grid, v => `${number(v)} W`)],
+    ['Netzbezug', known(energy?.grid, watts)],
     ['Akku', share(energy?.soc)],
   ]);
   fill('#host', [
