@@ -1,8 +1,13 @@
 // Which services can be reached from this device? The server only knows which of them run, on the road their addresses may lead nowhere.
 const PATIENCE = 6000, PACE = { all: 120_000, some: 30_000 };   // milliseconds: for an answer, and until the next look if all or only some have answered
 
-/** Any answer counts, its content stays hidden from this page. Nothing if the browser does not let a page ask: with https only for https. */
-const knock = url => location.protocol === 'https:' && url.startsWith('http:') ? null
+const PRIVATE = /^(10|127|192\.168|172\.(1[6-9]|2\d|3[01]))\./;
+
+/** Does the browser forbid to ask? With https everything else. With http private addresses, if the page itself comes from a public one: `castle.local` often leads to the public IPv6 address of the server. */
+const barred = url => location.protocol === 'https:' ? url.startsWith('http:') : PRIVATE.test(new URL(url).hostname) && !PRIVATE.test(location.hostname);
+
+/** Any answer counts, its content stays hidden from this page. Nothing if this page must not ask, then the word of the server counts. */
+const knock = url => barred(url) ? null
   : fetch(url, { mode: 'no-cors', credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(PATIENCE) }).then(() => true, () => false);
 
 export class Reach {
