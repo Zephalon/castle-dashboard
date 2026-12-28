@@ -40,9 +40,23 @@ Welche Datei wofür zuständig ist. [Zurück zur Übersicht](../README.md)
 - `public/source.js`, `public/device.js`: woher die Werte kommen und wie gezeichnet wird. Die Android-App tauscht nur diese beiden Dateien aus. Alle anderen Skripte, Stile und Schriften holt sie sich zu Hause über `/api/files` selbst, sobald sie sich ändern. `source.js` der App verlässt sich dabei auf `dream()`, bis App 4 auf `PLACES`, `conditions()`, `usual()` und `chance()`.
 - `public/worker.js`: der Service Worker, hält die ganze Seite auf dem Gerät. Jede Fassung liegt vollständig in einem eigenen Speicher, geholt werden nur geänderte Dateien, geprüft mit den Prüfsummen aus `/api/files`. Eine Seite besteht immer aus einer einzigen Fassung. Klappt eine Aktualisierung nicht, kommt alles direkt vom Server.
 - `public/dream.js`: ausgedachtes Wetter für Geräte ohne Server, gemeinsam mit der Android-App.
-- `public/schloss.apk`: die fertige Android-App, verlinkt unten auf der Startseite. Sie ist nicht Teil dieses Repos, weil die Adresse des Pi fest eingebaut ist. Ohne die Datei führt der Knopf „App“ ins Leere.
+- `public/castle.apk`, `public/schloss.apk`: die fertigen Android-Apps, verlinkt unten auf der Startseite und im Kindermodus. Sie sind nicht Teil dieses Repos, weil die Adresse des Pi fest eingebaut ist. Ohne die Dateien führen die Knöpfe ins Leere. „castle“ zeigt die Startseite des Servers und ist damit immer aktuell, „Schloss“ bringt den Kindermodus mit.
 - Neue Version: `server.py` bildet eine Prüfsumme über `public/` und `config.json`. Ändert sie sich, bietet eine geöffnete Seite das Neuladen an.
 - `tools/`: erzeugt Schrift (`make_font.py`), App-Icons und Schneekante (`make_images.py`) sowie die Lade-Animation `public/loading.svg` (`make_loading.py`). `containers.sh` zählt auf dem Host die Container für die Anzeige bei Portainer.
+
+## Android-Apps
+
+Quellcode und fertige Apps liegen nicht in diesem Repo, denn sie enthalten die Adresse des Pi, das Zertifikat und den Signaturschlüssel. Der Ordner heißt `castle-apps`, seine `README.md` beschreibt alles genau. Kurz:
+
+```bash
+./build.sh <dieses Repo>/public <Android-SDK> <JDK>
+```
+
+- Nötig sind ein JDK ab 17 und vom Android-SDK `platforms;android-36` und `build-tools;36.0.0`, kein Gradle.
+- Vorher `versionCode` und `versionName` in der `AndroidManifest.xml` der App erhöhen. Signiert wird immer mit demselben Schlüssel, sonst lassen sich installierte Apps nicht aktualisieren.
+- Die fertigen Dateien `castle.apk` und `schloss.apk` kommen nach `public/`.
+- „castle“ ist ein Fenster auf `/` mit eingebautem Vertrauen in die eigene CA. Neu bauen nur bei neuer CA oder Adresse.
+- „Schloss“ packt `public/*.js`, `*.css`, Schrift und `kind/index.html` ein und holt sich geänderte Dateien über `/api/files`. Neu bauen auch nach Änderungen an `kind/index.html`.
 
 ## Leistung
 

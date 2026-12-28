@@ -1,4 +1,4 @@
-// Where the values come from. The Android app brings its own version of this file, see schloss-app/web/source.js.
+// Where the values come from. The Android app brings its own version of this file, see castle-apps/schloss/web/source.js.
 const PATIENCE = 6_000;      // milliseconds: on the road a question may get lost without any answer
 
 export const load = async path => (await fetch(`/api/${path}`, { signal: AbortSignal.timeout(PATIENCE) })).json();

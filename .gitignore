@@ -1,5 +1,5 @@
 # Private values of this house, see config.example.json
 config.json
-# The Android app contains the address of the Pi
-public/schloss.apk
+# The Android apps contain the address of the Pi
+public/*.apk
 __pycache__/

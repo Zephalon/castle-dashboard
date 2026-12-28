@@ -24,7 +24,7 @@ Das Feld mit der Nummer eines Dienstes ist zugleich sein Lämpchen, in der Leist
 
 ## Bild einstellen
 
-Der Knopf mit den Reglern unten rechts öffnet auf beiden Seiten ein Menü für Uhrzeit, Jahreszeit und Wetter. Auf der Startseite liegen daneben das Vorhängeschloss (nur über `http://`, siehe [HTTPS einrichten](#https-einrichten)), der Teddy (Kindermodus) und der Pfeil (Android-App laden).
+Der Knopf mit den Reglern unten rechts öffnet auf beiden Seiten ein Menü für Uhrzeit, Jahreszeit und Wetter. Auf der Startseite liegen daneben das Vorhängeschloss (nur über `http://`, siehe [HTTPS einrichten](#https-einrichten)), der Teddy (Kindermodus) und der Pfeil (Android-App laden). Der Pfeil im Kindermodus lädt dessen eigene App.
 
 - Es ändert nur das Bild auf diesem Gerät. Messwerte, die große Uhrzeit und Dienste bleiben echt, nur die Uhr im Giebel geht mit, nach dem Neuladen ist alles wieder wie draußen.
 - Solange etwas eingestellt ist, wird der Knopf hell und ein rotes Lämpchen blinkt darauf. Was eingestellt ist, steht im Hinweis beim Darüberfahren. „Zurück zu jetzt“ hebt alles auf.
@@ -75,6 +75,15 @@ Himmel und Berge stehen still. Je näher etwas ist, desto weiter bewegt es sich,
 ## Installation als App
 
 Chrome installiert nur Seiten mit HTTPS, also vorher [HTTPS einrichten](#https-einrichten).
+
+## Android-Apps
+
+| App | Laden | Zeigt |
+|---|---|---|
+| castle | Pfeil auf der Startseite | die Startseite und die Dienste auf dem Pi, ohne dass das Gerät dem Zertifikat vertrauen muss. Alles andere (FRITZ!Box, Haus-Batterie, Energy-Dashboard) öffnet der Browser. |
+| Schloss | Pfeil im Kindermodus | den Kindermodus im Vollbild, auch als Live-Hintergrund und ohne Netz |
+
+Beide brauchen Android 9 oder neuer. Beim ersten Mal fragt Android, ob der Browser Apps installieren darf. Eine neue Fassung einfach laden und über die alte installieren.
 
 ## HTTPS einrichten
 

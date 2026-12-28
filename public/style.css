@@ -147,7 +147,7 @@ nav { grid-area: legend; z-index: 1; margin: 0 var(--edge); --corner: linear-gra
 .setup details { margin-bottom: 10px; padding: 14px 18px; background: var(--panel-light); clip-path: var(--notch); }
 .setup summary { color: var(--glow); cursor: pointer; }
 .setup ol { padding-left: 1.6rem; list-style: decimal; }
-.setup li { margin-top: 14px; }
+.setup :is(li, details p) { margin-top: 14px; }
 .setup .button { display: inline-block; margin-top: 8px; }
 .setup code { display: block; margin-top: 8px; padding: 10px; font: 14px/1.4 ui-monospace, monospace; overflow-wrap: anywhere; background: var(--panel); user-select: all; -webkit-user-select: all; }
 #result { color: var(--fine); }
