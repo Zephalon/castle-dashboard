@@ -8,11 +8,13 @@ import gzip
 import hashlib
 import json
 import os
+import plistlib
 import socket
 import ssl
 import sys
 import threading
 import time
+import uuid
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
@@ -34,6 +36,7 @@ SERVICES, ROOMS, SOURCE = CONFIG["services"], CONFIG["rooms"], CONFIG["sources"]
 STATUS = Path("/status")   # small files the host writes about its own jobs
 NAS = Path(SOURCE["nas"]) if SOURCE.get("nas") else None   # where the NAS is mounted, if there is one
 TLS = Path("/tls")   # server.crt, server.key and the public castle-ca.crt, made by /etc/cron.monthly/castle-cert
+CA = TLS / "castle-ca.crt"
 TIMEOUT = 4          # seconds per source
 REFRESH = 10         # seconds between two refreshes while somebody is watching
 COUNTED = 300        # seconds after which a count of the containers is too old
@@ -49,6 +52,27 @@ NAS_SPACE = {}       # when the NAS was asked last, and its answer
 RAIN = {"last": 0}   # when it rained for the last time, a rainbow may follow
 WEATHER = deque()    # (does it rain?, [time, *values of climate()]), so a page that is opened later draws the same lots, see public/lots.js
 KEPT, APART = 50400, 300   # seconds until a row is forgotten, and between two of them unless the rain starts or stops
+
+
+def profile(certificate):
+    """The certificate authority as a profile for iPhone and iPad. The same certificate always gets the same ids, so a second one replaces the first."""
+    der = ssl.PEM_cert_to_DER_cert(certificate.decode())
+    name, checksum = "castle (Heimnetz)", hashlib.sha256(der).hexdigest()
+
+    def payload(kind, identifier, **content):
+        return {"PayloadType": kind, "PayloadIdentifier": identifier, "PayloadUUID": str(uuid.uuid5(uuid.NAMESPACE_URL, identifier + checksum)).upper(),
+                "PayloadVersion": 1, "PayloadDisplayName": name, **content}
+
+    root = payload("com.apple.security.root", "local.castle.ca.root", PayloadContent=der)
+    return plistlib.dumps(payload("Configuration", "local.castle.ca", PayloadContent=[root],
+                                  PayloadDescription="Vertraut dem Zertifikat der Startseite. Es gilt nur für castle."))
+
+
+# path -> content type, and how the file is made of the certificate
+CERTIFICATES = {
+    "/castle-ca.crt": ("application/x-x509-ca-cert", bytes),
+    "/castle.mobileconfig": ("application/x-apple-aspen-config", profile),
+}
 
 
 class File(NamedTuple):
@@ -264,12 +288,13 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_json(STATE.read())
         elif path == "/api/services":
             services = [{key: value for key, value in service.items() if key != "check"} for service in SERVICES]
-            self.send_json({"version": version(), "place": CONFIG["place"], "rooms": ROOMS, "services": services, "parallax": CONFIG.get("parallax", True)})
+            self.send_json({"version": version(), "place": CONFIG["place"], "rooms": ROOMS, "services": services, "parallax": CONFIG.get("parallax", True), "https": CA.exists()})
         elif path == "/api/files":
             files = checksums()
             self.send_json({"version": version(files), "files": files})
-        elif path == "/castle-ca.crt" and (TLS / "castle-ca.crt").exists():
-            self.send_body((TLS / "castle-ca.crt").read_bytes(), "application/x-x509-ca-cert")
+        elif path in CERTIFICATES and CA.exists():
+            content_type, make = CERTIFICATES[path]
+            self.send_body(make(CA.read_bytes()), content_type)
         else:
             super().do_GET()
 

@@ -36,6 +36,7 @@ Welche Datei wofür zuständig ist. [Zurück zur Übersicht](../README.md)
 - `public/harbour.js`: Raddampfer und Piratenschiff mit ihrem Halt am Tor.
 - `public/gate.js`, `public/knights.js`: das Tor, das selten ein Gesicht bekommt, und die beiden Ritter.
 - `public/kind/`: der Kindermodus, nur HTML, Manifest und Symbole. Der Code ist derselbe.
+- `public/zertifikat/`: hilft einem Gerät, der CA zu vertrauen. Das Profil für iPhone und iPad baut `profile()` in `server.py` aus dem Zertifikat.
 - `public/source.js`, `public/device.js`: woher die Werte kommen und wie gezeichnet wird. Die Android-App tauscht nur diese beiden Dateien aus. Alle anderen Skripte, Stile und Schriften holt sie sich zu Hause über `/api/files` selbst, sobald sie sich ändern. `source.js` der App verlässt sich dabei auf `dream()`, bis App 4 auf `PLACES`, `conditions()`, `usual()` und `chance()`.
 - `public/worker.js`: der Service Worker, hält die ganze Seite auf dem Gerät. Jede Fassung liegt vollständig in einem eigenen Speicher, geholt werden nur geänderte Dateien, geprüft mit den Prüfsummen aus `/api/files`. Eine Seite besteht immer aus einer einzigen Fassung. Klappt eine Aktualisierung nicht, kommt alles direkt vom Server.
 - `public/dream.js`: ausgedachtes Wetter für Geräte ohne Server, gemeinsam mit der Android-App.

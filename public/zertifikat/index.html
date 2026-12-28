@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#12152e">
+  <title>castle: HTTPS einrichten</title>
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../castle.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="../style.css">
+  <script type="module" src="setup.js"></script>
+</head>
+<body>
+  <main class="setup">
+    <h1>HTTPS einrichten</h1>
+    <p>Jedes Gerät muss dem Zertifikat von castle einmal vertrauen. Danach öffnet sich die Startseite auch unterwegs. Das Zertifikat gilt nur für castle, nicht für andere Seiten.</p>
+    <p id="result" role="status"></p>
+    <div id="devices">
+      <details data-device="apple">
+        <summary>iPhone und iPad</summary>
+        <ol>
+          <li>Diese Seite in Safari öffnen und das Profil laden.<br><a class="button" href="/castle.mobileconfig">Profil laden</a></li>
+          <li>Einstellungen öffnen, oben „Profil geladen“ antippen und installieren.</li>
+          <li>Einstellungen, Allgemein, Info, ganz unten „Zertifikats&shy;vertrauens&shy;einstellungen“: „castle (Heimnetz)“ einschalten.</li>
+          <li>Hierher zurückkehren.</li>
+        </ol>
+      </details>
+      <details data-device="android">
+        <summary>Android</summary>
+        <ol>
+          <li>Zertifikat laden.<br><a class="button" href="/castle-ca.crt" download>Zertifikat laden</a></li>
+          <li>In den Einstellungen nach „CA-Zertifikat“ suchen, antippen und „Trotzdem installieren“ wählen.</li>
+          <li>Unter Downloads „castle-ca.crt“ auswählen.</li>
+          <li>Hierher zurückkehren.</li>
+        </ol>
+      </details>
+      <details data-device="mac">
+        <summary>Mac</summary>
+        <ol>
+          <li>Diesen Befehl im Terminal ausführen und mit dem Passwort des Macs bestätigen.
+            <code>curl -so /tmp/castle-ca.crt http://castle.local/castle-ca.crt &amp;&amp; security add-trusted-cert -r trustRoot -p ssl -k ~/Library/Keychains/login.keychain-db /tmp/castle-ca.crt</code></li>
+          <li>Hierher zurückkehren.</li>
+        </ol>
+      </details>
+      <details data-device="windows">
+        <summary>Windows</summary>
+        <ol>
+          <li>Diesen Befehl in der Eingabeaufforderung (cmd) ausführen und mit „Ja“ bestätigen.
+            <code>curl -so %TEMP%\castle-ca.crt http://castle.local/castle-ca.crt &amp;&amp; certutil -user -addstore Root %TEMP%\castle-ca.crt</code></li>
+          <li>Hierher zurückkehren.</li>
+        </ol>
+      </details>
+    </div>
+    <p><a class="button" href="../">Zurück zum Schloss</a></p>
+  </main>
+</body>
+</html>

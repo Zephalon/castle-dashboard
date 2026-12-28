@@ -50,7 +50,7 @@ function element(tag, attributes = {}, ...children) {
   return node;
 }
 
-let services = [], names = {}, place, version, parallax, arrange;
+let services = [], names = {}, place, version, parallax, https, arrange;
 let state = {}, reach, served = null;   // does the server answer right now?
 const scene = new Scene($('#scene'));
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -115,6 +115,7 @@ function fit() {
 
 function build() {
   if (menu) buildMenu();
+  if (https && location.protocol === 'http:') $('#lock')?.removeAttribute('hidden');
   if ('popover' in HTMLElement.prototype) control.mount($('#control'), $('#adjust'), element, updateScene);
   else $('#adjust').remove();
   // Only where something can give the direction
@@ -343,7 +344,7 @@ document.addEventListener('visibilitychange', () => document.hidden || (showTime
 showTime();
 setInterval(() => showTime(), 1000);
 const first = ask();
-({ services, rooms: names = {}, place, version, parallax } = await load('services'));
+({ services, rooms: names = {}, place, version, parallax, https } = await load('services'));
 const early = await Promise.race([first, new Promise(done => setTimeout(done, PATIENCE))]);
 if (early?.updated) take(early);      // so the first picture has the right weather
 build();

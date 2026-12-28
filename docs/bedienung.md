@@ -18,13 +18,13 @@ Das Feld mit der Nummer eines Dienstes ist zugleich sein Lämpchen, in der Leist
 - Im Titel des Tabs steht, wie viele Dienste gerade nicht laufen, zum Beispiel „castle (1 offline)“.
 - Ob ein Dienst läuft, meldet der Server. Ob dieses Gerät ihn erreicht, fragt der Browser selbst nach (`public/reach.js`): alle zwei Minuten, solange etwas fehlt alle 30 Sekunden, und sofort, wenn sich das Netz ändert.
 - Über `https://` geöffnet verlinkt die Seite auf die HTTPS-Adressen der Dienste, sofern in der `config.json` ein `tls`-Port steht. Über `http://` bleibt es bei HTTP.
-- Über `https://` darf der Browser keine `http://`-Adressen abfragen. Für Dienste ohne `tls` zählt dort nur die Meldung des Servers.
-- Wer die Seite über `https://` öffnet, ohne der CA zu vertrauen, sieht die Dienste mit `tls` als nicht erreichbar. Abhilfe: [CA installieren](#installation-als-app) oder `http://` nehmen.
+- Manches darf der Browser nicht abfragen, dann zählt nur die Meldung des Servers: über `https://` alle Dienste ohne `tls`, über `http://castle.local` alle mit privater IP-Adresse (Pi-hole, FRITZ!Box). Chrome erreicht `castle.local` nämlich oft über die öffentliche IPv6-Adresse und sperrt von dort aus private Ziele.
+- Wer die Seite über `https://` öffnet, ohne der CA zu vertrauen, sieht die Dienste mit `tls` als nicht erreichbar. Abhilfe: [CA installieren](#https-einrichten) oder `http://` nehmen.
 - Für jede vergebliche Anfrage schreibt der Browser einen Netzwerkfehler in seine Konsole. Das lässt sich nicht abschalten.
 
 ## Bild einstellen
 
-Der Knopf mit den Reglern unten rechts öffnet auf beiden Seiten ein Menü für Uhrzeit, Jahreszeit und Wetter. Auf der Startseite liegen daneben der Teddy (Kindermodus) und der Pfeil (Android-App laden).
+Der Knopf mit den Reglern unten rechts öffnet auf beiden Seiten ein Menü für Uhrzeit, Jahreszeit und Wetter. Auf der Startseite liegen daneben das Vorhängeschloss (nur über `http://`, siehe [HTTPS einrichten](#https-einrichten)), der Teddy (Kindermodus) und der Pfeil (Android-App laden).
 
 - Es ändert nur das Bild auf diesem Gerät. Messwerte, die große Uhrzeit und Dienste bleiben echt, nur die Uhr im Giebel geht mit, nach dem Neuladen ist alles wieder wie draußen.
 - Solange etwas eingestellt ist, wird der Knopf hell und ein rotes Lämpchen blinkt darauf. Was eingestellt ist, steht im Hinweis beim Darüberfahren. „Zurück zu jetzt“ hebt alles auf.
@@ -74,7 +74,17 @@ Himmel und Berge stehen still. Je näher etwas ist, desto weiter bewegt es sich,
 
 ## Installation als App
 
-Chrome installiert nur Seiten mit HTTPS. `https://castle.local/` hat ein eigenes Zertifikat, dem jedes Gerät einmal vertrauen muss: `http://castle.local/castle-ca.crt` laden und als CA-Zertifikat installieren. Liegen `server.crt`, `server.key` und `castle-ca.crt` in `/tls`, startet `server.py` zusätzlich HTTPS. Das Skript, das sie erzeugt und erneuert, ist nicht Teil dieses Repos.
+Chrome installiert nur Seiten mit HTTPS, also vorher [HTTPS einrichten](#https-einrichten).
+
+## HTTPS einrichten
+
+`https://castle.local/` hat ein eigenes Zertifikat, dem jedes Gerät einmal vertrauen muss. `http://castle.local/zertifikat/` (Vorhängeschloss unten auf der Startseite) führt durch die Schritte und zeigt die für das eigene Gerät zuerst.
+
+- iPhone und iPad laden ein Profil (`/castle.mobileconfig`), Android das Zertifikat (`/castle-ca.crt`), Mac und Windows brauchen einen Befehl.
+- Die Seite prüft alle drei Sekunden, ob das Gerät dem Zertifikat vertraut, und wechselt dann zu `https://`. Bis dahin schreibt der Browser für jede Prüfung einen Fehler in seine Konsole.
+- Die Schritte in den Einstellungen bleiben: iOS und Android lassen eine Webseite das Vertrauen nicht selbst setzen.
+
+Liegen `server.crt`, `server.key` und `castle-ca.crt` in `/tls`, startet `server.py` zusätzlich HTTPS. Das Skript, das sie erzeugt und erneuert, ist nicht Teil dieses Repos.
 
 ## Unterwegs
 
