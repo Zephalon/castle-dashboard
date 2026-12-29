@@ -56,6 +56,7 @@ Quellcode und fertige Apps liegen nicht in diesem Repo, denn sie enthalten die A
 - Vorher `versionCode` und `versionName` in der `AndroidManifest.xml` der App erhöhen. Signiert wird immer mit demselben Schlüssel, sonst lassen sich installierte Apps nicht aktualisieren.
 - Die fertigen Dateien `castle.apk` und `schloss.apk` kommen nach `public/`.
 - „castle“ ist ein Fenster auf `/` mit eingebautem Vertrauen in die eigene CA. Neu bauen nur bei neuer CA oder Adresse.
+- „castle“ hängt `castle-app` an den User-Agent. `app.js` entfernt dann alles mit `data-web` (Kindermodus und Download), das nur im Browser sinnvoll ist.
 - „Schloss“ packt `public/*.js`, `*.css`, Schrift und `kind/index.html` ein und holt sich geänderte Dateien über `/api/files`. Neu bauen auch nach Änderungen an `kind/index.html`.
 
 ## Leistung

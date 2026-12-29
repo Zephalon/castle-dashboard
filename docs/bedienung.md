@@ -80,10 +80,10 @@ Chrome installiert nur Seiten mit HTTPS, also vorher [HTTPS einrichten](#https-e
 
 | App | Laden | Zeigt |
 |---|---|---|
-| castle | Pfeil auf der Startseite | die Startseite und die Dienste auf dem Pi, ohne dass das Gerät dem Zertifikat vertrauen muss. Alles andere (FRITZ!Box, Haus-Batterie, Energy-Dashboard) öffnet der Browser. |
+| castle | Pfeil auf der Startseite | die Startseite und die Dienste auf dem Pi, ohne dass das Gerät dem Zertifikat vertrauen muss. Alles andere (FRITZ!Box, Haus-Batterie, Energy-Dashboard) öffnet der Browser. Unterwegs verbindet sie sich per WireGuard, sobald einmal eine Verbindungsdatei der FRITZ!Box gewählt ist. |
 | Schloss | Pfeil im Kindermodus | den Kindermodus im Vollbild, auch als Live-Hintergrund und ohne Netz |
 
-Beide brauchen Android 9 oder neuer. Beim ersten Mal fragt Android, ob der Browser Apps installieren darf. Eine neue Fassung einfach laden und über die alte installieren.
+Beide brauchen Android 9 oder neuer. Beim ersten Mal fragt Android, ob der Browser Apps installieren darf. Eine neue Fassung einfach laden und über die alte installieren. In der App castle fehlen die Knöpfe für Download und Kindermodus, neue Fassungen lädt man deshalb im Browser.
 
 ## HTTPS einrichten
 

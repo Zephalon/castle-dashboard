@@ -35,6 +35,9 @@ const $ = selector => document.querySelector(selector);
 const each = (selector, run) => document.querySelectorAll(selector).forEach(run);
 const root = document.documentElement, { title } = document;
 
+// The Android app castle names itself, what only makes sense in a browser is left out there
+if (navigator.userAgent.includes('castle-app')) each('[data-web]', node => node.remove());
+
 const number = (value, digits = 0) => value.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const known = (value, format) => value == null ? null : format(value);
 
