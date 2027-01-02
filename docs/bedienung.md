@@ -14,7 +14,7 @@ Das Feld mit der Nummer eines Dienstes ist zugleich sein Lämpchen, in der Leist
 
 ![Unterwegs: fünf Dienste nicht erreichbar, einer offline](unterwegs.png)
 
-- Unter vier Diensten steht statt der Beschreibung ein aktueller Wert: wie viele Container laufen oder krank sind (Portainer), wie viel Strom das Haus gerade aus dem Netz bezieht, bei Einspeisung mit Minus (Energy-Dashboard), wie voll die Batterie ist und wie viel Pi-hole blockt. Zigbee2MQTT meldet sich nur bei schwachen Batterien.
+- Unter fünf Diensten steht statt der Beschreibung ein aktueller Wert: wie viele Container laufen oder krank sind (Portainer), wie viel Strom das Haus gerade aus dem Netz bezieht, bei Einspeisung mit Minus (Energy-Dashboard), wie voll die Batterie ist wie viel Pi-hole blockt und was Kinderkram gerade macht oder wie viele Folgen dort anstehen. Zigbee2MQTT meldet sich nur bei schwachen Batterien.
 - Im Titel des Tabs steht, wie viele Dienste gerade nicht laufen, zum Beispiel „castle (1 offline)“.
 - Ob ein Dienst läuft, meldet der Server. Ob dieses Gerät ihn erreicht, fragt der Browser selbst nach (`public/reach.js`): alle zwei Minuten, solange etwas fehlt alle 30 Sekunden, und sofort, wenn sich das Netz ändert.
 - Über `https://` geöffnet verlinkt die Seite auf die HTTPS-Adressen der Dienste, sofern in der `config.json` ein `tls`-Port steht. Über `http://` bleibt es bei HTTP.
@@ -24,7 +24,7 @@ Das Feld mit der Nummer eines Dienstes ist zugleich sein Lämpchen, in der Leist
 
 ## Bild einstellen
 
-Der Knopf mit den Reglern unten rechts öffnet auf beiden Seiten ein Menü für Uhrzeit, Jahreszeit und Wetter. Auf der Startseite liegen daneben das Vorhängeschloss (nur über `http://`, siehe [HTTPS einrichten](#https-einrichten)), der Teddy (Kindermodus) und der Pfeil (Android-App laden). Der Pfeil im Kindermodus lädt dessen eigene App.
+Der Knopf mit den Reglern unten rechts öffnet auf beiden Seiten ein Menü für Uhrzeit, Jahreszeit und Wetter. Auf der Startseite liegen daneben das Vorhängeschloss (nur über `http://`, siehe [HTTPS einrichten](#https-einrichten)), der Teddy (Kindermodus) und der Knopf „App“ mit allen [Android-Apps](#android-apps). Der Pfeil im Kindermodus lädt dessen eigene App.
 
 - Es ändert nur das Bild auf diesem Gerät. Messwerte, die große Uhrzeit und Dienste bleiben echt, nur die Uhr im Giebel geht mit, nach dem Neuladen ist alles wieder wie draußen.
 - Solange etwas eingestellt ist, wird der Knopf hell und ein rotes Lämpchen blinkt darauf. Was eingestellt ist, steht im Hinweis beim Darüberfahren. „Zurück zu jetzt“ hebt alles auf.
@@ -80,10 +80,12 @@ Chrome installiert nur Seiten mit HTTPS, also vorher [HTTPS einrichten](#https-e
 
 | App | Laden | Zeigt |
 |---|---|---|
-| castle | Pfeil auf der Startseite | die Startseite und die Dienste auf dem Pi, ohne dass das Gerät dem Zertifikat vertrauen muss. Alles andere (FRITZ!Box, Haus-Batterie, Energy-Dashboard) öffnet der Browser. Unterwegs verbindet sie sich per WireGuard, sobald einmal eine Verbindungsdatei der FRITZ!Box gewählt ist. |
-| Schloss | Pfeil im Kindermodus | den Kindermodus im Vollbild, auch als Live-Hintergrund und ohne Netz |
+| castle | Knopf „App“ auf der Startseite | die Startseite und die Dienste auf dem Pi, ohne dass das Gerät dem Zertifikat vertrauen muss. Alles andere (FRITZ!Box, Haus-Batterie, Energy-Dashboard) öffnet der Browser. Unterwegs verbindet sie sich per WireGuard, sobald einmal eine Verbindungsdatei der FRITZ!Box gewählt ist. |
+| Schloss | Knopf „App“ oder Pfeil im Kindermodus | den Kindermodus im Vollbild, auch als Live-Hintergrund und ohne Netz |
 
-Beide brauchen Android 9 oder neuer. Beim ersten Mal fragt Android, ob der Browser Apps installieren darf. Eine neue Fassung einfach laden und über die alte installieren. In der App castle fehlen die Knöpfe für Download und Kindermodus, neue Fassungen lädt man deshalb im Browser.
+Bietet ein Dienst selbst eine Android-App an, steht ihr Pfad als `"apk"` bei diesem Dienst in der `config.json`. Sie erscheint dann ebenfalls unter „App“.
+
+castle und Schloss brauchen Android 9 oder neuer. Beim ersten Mal fragt Android, ob der Browser Apps installieren darf. Eine neue Fassung einfach laden und über die alte installieren. In der App castle fehlen die Knöpfe „App“ und Kindermodus, neue Fassungen lädt man deshalb im Browser.
 
 ## HTTPS einrichten
 

@@ -81,11 +81,11 @@ header { justify-self: start; }
 
 /* ---------- Legend, built like the menu of an old role-playing game ---------- */
 
-nav, #update, #control { padding: 4px; background: var(--frame); clip-path: var(--notch); }
-#legend, #update > div, #control > form { display: grid; padding: 10px 6px; background: var(--panel); border: 4px solid var(--panel); box-shadow: inset 0 0 0 4px var(--panel-light); clip-path: var(--notch); }
+nav, #update, #control, #apps { padding: 4px; background: var(--frame); clip-path: var(--notch); }
+#legend, #update > div, #control > form, #apps > div { display: grid; padding: 10px 6px; background: var(--panel); border: 4px solid var(--panel); box-shadow: inset 0 0 0 4px var(--panel-light); clip-path: var(--notch); }
 /* A window into the deep: only its frame is solid, the four corners belong to it */
 nav { grid-area: legend; z-index: 1; margin: 0 var(--edge); --corner: linear-gradient(var(--frame) 0 0); padding: 0; border: 4px solid var(--frame); background: var(--corner) 0 0, var(--corner) 100% 0, var(--corner) 0 100%, var(--corner) 100% 100%; background-size: 4px 4px; background-repeat: no-repeat; }
-#legend { grid-template-columns: repeat(4, 1fr); background-clip: padding-box; }
+#legend { grid-template-columns: repeat(var(--half, 4), 1fr); background-clip: padding-box; }
 @supports (color: color-mix(in srgb, red, blue)) { #legend { background-color: color-mix(in srgb, var(--panel) 84%, transparent); } }
 #legend li { padding: 8px 6px 8px 0; }
 #legend li > a:first-child { display: grid; grid-template-columns: 22px 30px 1fr; row-gap: 2px; outline: none; }
@@ -94,6 +94,8 @@ nav { grid-area: legend; z-index: 1; margin: 0 var(--edge); --corner: linear-gra
 @keyframes blink { 70% { visibility: hidden; } }
 
 .key { grid-row: span 2; align-self: start; width: 22px; padding-left: 2px; text-align: center; color: var(--muted); background: var(--panel-light); box-shadow: inset 2px 2px 0 var(--lit, transparent), inset -2px -2px 0 var(--dark, transparent); clip-path: polygon(0 2px, 2px 2px, 2px 0, 20px 0, 20px 2px, 100% 2px, 100% 22px, 20px 22px, 20px 100%, 2px 100%, 2px 22px, 0 22px); }
+/* Two digits grow towards the arrow, so the names stay in line */
+.key.wide { width: 30px; margin-left: -8px; clip-path: polygon(0 2px, 2px 2px, 2px 0, 28px 0, 28px 2px, 100% 2px, 100% 22px, 28px 22px, 28px 100%, 2px 100%, 2px 22px, 0 22px); }
 /* The number is the lamp of the service: green runs, red does not, a hollow one cannot be reached from here */
 .up .key { --lit: #c4f2b4; --dark: #3c8c50; color: var(--panel); background: var(--fine); }
 .down .key { --lit: #ff9a8c; --dark: #8e2030; color: var(--text); background: var(--signal); }
@@ -121,6 +123,13 @@ nav { grid-area: legend; z-index: 1; margin: 0 var(--edge); --corner: linear-gra
 
 #control { position: fixed; inset: auto var(--edge) calc(max(var(--foot), env(safe-area-inset-bottom)) + 10px) auto; width: min(31rem, 100% - 2 * var(--edge)); max-height: calc(100svh - 4rem); margin: 0; border: 0; color: inherit; overflow: auto; touch-action: pan-y; }
 #control:empty { display: none; }
+#apps { position: fixed; inset: auto var(--edge) calc(max(var(--foot), env(safe-area-inset-bottom)) + 10px) auto; width: min(31rem, 100% - 2 * var(--edge)); max-width: none; max-height: calc(100svh - 4rem); margin: 0; border: 0; color: inherit; overflow: auto; }
+#apps::backdrop { background: rgb(8 10 28 / 0.45); }
+#apps > div { gap: 16px; padding: 18px 20px; }
+#apps ul { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
+#apps li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 14px; }
+#apps li .button { grid-area: 1 / 2 / span 2; }
+#apps > div > .button { justify-self: end; color: var(--text); background: var(--panel-light); }
 #control > form { gap: 12px 32px; padding: 14px 18px 16px; }
 #control .row { display: flex; justify-content: space-between; }
 #control fieldset { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; border: 0; }
@@ -170,7 +179,7 @@ footer .button:not(:hover, :focus-visible, .on) { color: var(--text); background
 .offline :is(#house, #host) { opacity: 0.45; }
 
 @media (min-width: 1900px) {
-  #legend { grid-template-columns: repeat(8, auto); }
+  #legend:not(.many) { grid-template-columns: repeat(8, auto); }
 }
 
 /* Common screens and phones held sideways: the menu lies exactly on the legend and leaves the castle free */

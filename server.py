@@ -135,6 +135,11 @@ def pihole():
     return {"queries": queries["total"], "blocked": queries["percent_blocked"]}
 
 
+def kinderkino():
+    """Whether it is loading something and how many episodes wait, only if its address is set."""
+    return get_json(f"{SOURCE['kinderkino']}/api/status") if SOURCE.get("kinderkino") else None
+
+
 def rooms():
     sensors = node_red("sensors")
     return {name: sensors.get(name, {}).get("temperature") for name in ROOMS}
@@ -226,7 +231,7 @@ def containers():
     return counts if time.time() - counts["time"] < COUNTED else None
 
 
-SOURCES = (pihole, rooms, energy, climate, low_batteries, host, nas, backup, containers)
+SOURCES = (pihole, kinderkino, rooms, energy, climate, low_batteries, host, nas, backup, containers)
 
 
 class State:

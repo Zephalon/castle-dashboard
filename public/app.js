@@ -64,7 +64,7 @@ const menu = $('#legend');   // kind/index.html has none: a mere picture without
 
 function legendItem(service, index) {
   const link = element('a', { href: href(service) },
-    element('span', { className: 'key', role: 'img', textContent: index + 1 }),
+    element('span', { className: index < 9 ? 'key' : 'key wide', role: 'img', textContent: index + 1 }),
     element('span', { className: 'name', textContent: service.name }),
     element('span', { className: 'note', textContent: service.info }));
   const item = element('li', {}, link);
@@ -134,8 +134,23 @@ function build() {
   setInterval(() => document.hidden || calm.matches || updateScene(), SKY);
 }
 
+/** The window with the Android apps. Services may offer one as well. castle leaves all of it out, see above. */
+function appWindow() {
+  const button = $('#get'), window = $('#apps');
+  if (!button) return;
+  const offers = services.filter(({ apk }) => apk).map(service => element('li', {},
+    element('span', { className: 'name', textContent: service.name }), element('span', { className: 'note', textContent: service.info }),
+    element('a', { className: 'button', href: href({ ...service, path: service.apk }), download: '', textContent: 'Laden', ariaLabel: `${service.name} laden` })));
+  window.querySelector('ul').append(...offers);
+  button.addEventListener('click', () => window.showModal());
+  window.addEventListener('click', event => { if (event.target === window || event.target.closest('a, button')) window.close(); });
+}
+
 function buildMenu() {
   menu.replaceChildren(...services.map(legendItem));
+  menu.style.setProperty('--half', Math.ceil(services.length / 2));   // two full rows
+  menu.classList.toggle('many', services.length > 8);
+  appWindow();
   $('#places').replaceChildren(...hotspots());
   scene.numbered = true;
   // Whoever does not run needs no question
@@ -152,8 +167,8 @@ function buildMenu() {
     });
   }
   document.addEventListener('keydown', event => {
-    if (event.metaKey || event.ctrlKey || event.altKey || event.target.closest?.('#control')) return;
-    const service = services[event.key - 1];
+    if (event.metaKey || event.ctrlKey || event.altKey || event.target.closest?.('#control, #apps')) return;
+    const service = services[event.key === '0' ? 9 : event.key - 1];
     if (service) location.href = href(service);
   });
 }
@@ -233,6 +248,7 @@ const NOTES = {
   battery: ({ energy }) => known(energy?.soc, v => `${number(v)} % geladen`),
   energy: ({ energy }) => known(energy?.grid, watts),
   portainer: ({ containers: all }) => all && (all.ill ? `${all.ill} von ${all.total} nicht gesund` : all.running < all.total ? `${all.running} von ${all.total} laufen` : `${all.total} Container laufen`),
+  mediathek: ({ kinderkino: now }) => now && (now.stage === 'load' ? 'lädt gerade Folgen' : now.stage === 'library' ? 'macht Vorschaubilder' : now.waiting ? `${number(now.waiting)} ${now.waiting > 1 ? 'Folgen stehen' : 'Folge steht'} an` : now.running ? 'arbeitet gerade' : 'nichts steht an'),
   zigbee: ({ low_batteries: low }) => low ? `${low} ${low > 1 ? 'Batterien' : 'Batterie'} schwach` : null,
 };
 
